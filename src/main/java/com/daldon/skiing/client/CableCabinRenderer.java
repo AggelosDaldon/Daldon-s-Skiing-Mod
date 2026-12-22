@@ -36,9 +36,16 @@ public final class CableCabinRenderer extends EntityRenderer<CableCabin> {
         for(Batch b:batches){
             VertexConsumer v=buffers.getBuffer(b.material==6?RenderType.entityTranslucent(texture(b.material)):RenderType.entityCutoutNoCull(texture(b.material)));
             int brightness=b.material==12?LightTexture.FULL_BRIGHT:light;
-            float offset=b.door*.66f*e.door(partial);
+            float o=e.door(partial);float offset=b.door*.76f*Math.max(0,(o-.22f)/.78f);float slide=b.door==0?0:-.24f*Math.min(1,o/.22f);
             float[] vs=b.vertices;for(int i=0;i<vs.length;i+=8)
-                v.vertex(p.pose(),vs[i]+offset,vs[i+1],vs[i+2]).color(255,255,255,255).uv(vs[i+6],vs[i+7]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(brightness).normal(p.normal(),vs[i+3],vs[i+4],vs[i+5]).endVertex();
+                v.vertex(p.pose(),vs[i]+offset,vs[i+1],vs[i+2]+slide).color(255,255,255,255).uv(vs[i+6],vs[i+7]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(brightness).normal(p.normal(),vs[i+3],vs[i+4],vs[i+5]).endVertex();
+        }
+        // Painted fleet number on the two side panels, not floating above the cabin.
+        for(int side:new int[]{-1,1}){
+            pose.pushPose();pose.translate(side*1.226,0.65,0);pose.mulPose(Axis.YP.rotationDegrees(side*90));pose.scale(.016f,-.016f,.016f);
+            String n=String.format(java.util.Locale.ROOT,"%02d",e.number());var font=Minecraft.getInstance().font;
+            font.drawInBatch(n,-font.width(n)/2f,-4,0xffeee6d4,false,pose.last().pose(),buffers,net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,light);
+            pose.popPose();
         }
         pose.popPose();super.render(e,yaw,partial,pose,buffers,light);
     }

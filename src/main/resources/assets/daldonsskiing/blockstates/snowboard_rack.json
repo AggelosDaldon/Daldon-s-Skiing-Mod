@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "daldonsskiing:block/snowboard_rack"
+    },
+    "facing=east": {
+      "model": "daldonsskiing:block/snowboard_rack",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "daldonsskiing:block/snowboard_rack",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "daldonsskiing:block/snowboard_rack",
+      "y": 270
+    }
+  }
+}

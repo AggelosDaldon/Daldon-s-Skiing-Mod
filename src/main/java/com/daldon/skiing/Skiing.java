@@ -54,8 +54,16 @@ public final class Skiing {
  public static final RegistryObject<Item> DISPLAY_ITEM=ITEMS.register("cable_display",()->new BlockItem(DISPLAY.get(),new Item.Properties()));
  public static final RegistryObject<BlockEntityType<CableControllerEntity>> CONTROLLER_ENTITY=ENTITIES.register("cable_controller",()->BlockEntityType.Builder.of(CableControllerEntity::new,CONTROLLER.get(),DISPLAY.get()).build(null));
  public static final RegistryObject<MenuType<CableControlMenu>> CONTROL_MENU=MENUS.register("cable_controller",()->IForgeMenuType.create(CableControlMenu::new));
+ public static final RegistryObject<GearRackBlock> POLE_RACK=BLOCKS.register("pole_rack",()->new GearRackBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(2).noOcclusion(),0));
+ public static final RegistryObject<GearRackBlock> SKI_RACK=BLOCKS.register("ski_rack",()->new GearRackBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(2).noOcclusion(),1));
+ public static final RegistryObject<GearRackBlock> BOARD_RACK=BLOCKS.register("snowboard_rack",()->new GearRackBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(2).noOcclusion(),2));
+ public static final RegistryObject<Item> POLE_RACK_ITEM=ITEMS.register("pole_rack",()->new BlockItem(POLE_RACK.get(),new Item.Properties()));
+ public static final RegistryObject<Item> SKI_RACK_ITEM=ITEMS.register("ski_rack",()->new BlockItem(SKI_RACK.get(),new Item.Properties()));
+ public static final RegistryObject<Item> BOARD_RACK_ITEM=ITEMS.register("snowboard_rack",()->new BlockItem(BOARD_RACK.get(),new Item.Properties()));
+ public static final RegistryObject<BlockEntityType<GearRackEntity>> RACK_ENTITY=ENTITIES.register("gear_rack",()->BlockEntityType.Builder.of(GearRackEntity::new,POLE_RACK.get(),SKI_RACK.get(),BOARD_RACK.get()).build(null));
+ public static final RegistryObject<MenuType<GearRackMenu>> RACK_MENU=MENUS.register("gear_rack",()->IForgeMenuType.create(GearRackMenu::new));
  public static final RegistryObject<CreativeModeTab> TAB=TABS.register("skiing",()->CreativeModeTab.builder().title(Component.translatable("itemGroup.daldonsskiing")).icon(()->new ItemStack(SNOWBOARD.get())).displayItems((p,o)->{
-  o.accept(CABLE_STATION_ITEM.get());o.accept(CABLE_SUPPORT_ITEM.get());o.accept(CABLE_LINKER.get());o.accept(CONTROLLER_ITEM.get());o.accept(DISPLAY_ITEM.get());o.accept(SNOWMOBILE.get());o.accept(SNOWBOARD.get());o.accept(SKIS.get());o.accept(SKI_POLE.get());for(var c:DyeColor.values()){o.accept(SNOWMOBILE_COLORS.get(c).get());o.accept(BOARD_COLORS.get(c).get());o.accept(SKI_COLORS.get(c).get());}
+  o.accept(CABLE_STATION_ITEM.get());o.accept(CABLE_SUPPORT_ITEM.get());o.accept(CABLE_LINKER.get());o.accept(CONTROLLER_ITEM.get());o.accept(DISPLAY_ITEM.get());o.accept(SNOWMOBILE.get());o.accept(SNOWBOARD.get());o.accept(SKIS.get());o.accept(SKI_POLE.get());o.accept(POLE_RACK_ITEM.get());o.accept(SKI_RACK_ITEM.get());o.accept(BOARD_RACK_ITEM.get());for(var c:DyeColor.values()){o.accept(SNOWMOBILE_COLORS.get(c).get());o.accept(BOARD_COLORS.get(c).get());o.accept(SKI_COLORS.get(c).get());}
  }).build());
  public Skiing(){var b=FMLJavaModLoadingContext.get().getModEventBus();BLOCKS.register(b);ITEMS.register(b);VEHICLES.register(b);ENTITIES.register(b);MENUS.register(b);SOUNDS.register(b);TABS.register(b);SnowmobileNetwork.init();}
 }

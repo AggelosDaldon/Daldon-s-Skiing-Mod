@@ -17,8 +17,8 @@ public final class CableAnchorRenderer implements BlockEntityRenderer<CableAncho
   for(int side:new int[]{-1,1}){
    Vec3 a=CableRoute.lane(b.prev,pos,b.next,side);
 
-   beam(v,pose.last(),Vec3.atCenterOf(pos).subtract(origin).add(0,.35,0),a.subtract(origin).add(0,.35,0),.105,132,108,76,light);
-   beam(v,pose.last(),a.subtract(origin).add(0,.35,0),a.subtract(origin),.09,93,99,96,light);
+
+
   }
 
  }

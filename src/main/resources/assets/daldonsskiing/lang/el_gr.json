@@ -65,5 +65,8 @@
   "block.daldonsskiing.cable_display": "Cable Status Display",
   "item.daldonsskiing.ski_pole": "Ski Pole",
   "key.daldonsskiing.drift": "Ski / Snowboard Drift",
-  "key.categories.daldonsskiing": "Daldon's Skiing"
+  "key.categories.daldonsskiing": "Daldon's Skiing",
+  "block.daldonsskiing.pole_rack": "Ski Pole Rack",
+  "block.daldonsskiing.ski_rack": "Ski Rack",
+  "block.daldonsskiing.snowboard_rack": "Snowboard Wall Mount"
 }

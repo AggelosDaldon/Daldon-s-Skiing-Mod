@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
 import net.minecraftforge.network.NetworkHooks;
 public final class CableCabin extends Entity {
+ static final EntityDataAccessor<Integer> NUMBER=SynchedEntityData.defineId(CableCabin.class,EntityDataSerializers.INT);
  static final EntityDataAccessor<Integer> SIDE=SynchedEntityData.defineId(CableCabin.class,EntityDataSerializers.INT);
  static final EntityDataAccessor<Integer> DOOR=SynchedEntityData.defineId(CableCabin.class,EntityDataSerializers.INT);
  static final EntityDataAccessor<Boolean> STOPPED=SynchedEntityData.defineId(CableCabin.class,EntityDataSerializers.BOOLEAN);
@@ -24,12 +25,13 @@ public final class CableCabin extends Entity {
  int lerpSteps;double lx,ly,lz;float lyaw;float lastDoor,visualDoor;
  final Map<UUID,Vec3> standing=new HashMap<>();final Map<UUID,Integer> inputs=new HashMap<>(),inputTime=new HashMap<>();
  public CableCabin(EntityType<? extends CableCabin> t,Level l){super(t,l);setNoGravity(true);}
- @Override protected void defineSynchedData(){entityData.define(SIDE,0);entityData.define(DOOR,20);entityData.define(STOPPED,true);entityData.define(RIDERS,"");}
+ @Override protected void defineSynchedData(){entityData.define(NUMBER,1);entityData.define(SIDE,0);entityData.define(DOOR,20);entityData.define(STOPPED,true);entityData.define(RIDERS,"");}
  void configure(CableRoute.Line line,int start){route=line.id;point=start;entityData.set(SIDE,line.door[line.path.get(point).node()]);dwell=line.wait[line.path.get(point).node()]*20;Vec3 a=line.path.get(point).floor();setPos(a.x,a.y,a.z);setYRot(yawFor(line,point));}
  float yawFor(CableRoute.Line l,int i){Vec3 d=l.path.get((i+1)%l.path.size()).floor().subtract(l.path.get(i).floor());return (float)Math.toDegrees(Math.atan2(-d.x,d.z));}
+ public int number(){return entityData.get(NUMBER);}
  public int doorSide(){return entityData.get(SIDE);}
  public float door(float partial){return Mth.lerp(partial,lastDoor,visualDoor)/20f;}
- public boolean canDismount(Player p){return evacuating||canExit()&&exitPosition(p)!=null;}
+ public boolean canDismount(Player p){return evacuating||entityData.get(STOPPED);}
  public boolean canExit(){return evacuating||entityData.get(STOPPED)&&entityData.get(DOOR)>=18;}
  @Override public boolean shouldRiderSit(){return false;}
  public void input(Player p,int keys){if(hasPassenger(p)){inputs.put(p.getUUID(),keys&31);inputTime.put(p.getUUID(),tickCount);}}
@@ -43,7 +45,7 @@ public final class CableCabin extends Entity {
    if(v.lengthSqr()>1)v=v.normalize();
    // Exit by walking through the selected open door, or sneak to dismount.
    Vec3 localDoor=q.yRot(doorSide()*Mth.HALF_PI),movement=v.yRot(doorSide()*Mth.HALF_PI);
-   if(canExit()&&Math.abs(localDoor.x)<.63&&localDoor.z<-.77&&movement.z<-.3&&exitPosition(p)!=null){p.stopRiding();continue;}
+   if(canExit()&&Math.abs(localDoor.x)<.63&&localDoor.z<-.77&&movement.z<-.3){p.stopRiding();continue;}
    // Stand-up cabin: keep players inside the walls, off the door track.
    Vec3 proposed=new Vec3(Mth.clamp(q.x+v.x*.095,-.83,.83),0,Mth.clamp(q.z+v.z*.095,-.91,.91));
    boolean occupied=false;for(var other:standing.entrySet())if(!other.getKey().equals(id)&&other.getValue().distanceToSqr(proposed)<.30&&other.getValue().distanceToSqr(proposed)<other.getValue().distanceToSqr(q))occupied=true;
@@ -70,6 +72,7 @@ public final class CableCabin extends Entity {
   ServerLevel l=(ServerLevel)level();var data=CableRoute.get(l);var line=route==null?null:data.find(route);var car=line==null?null:line.car(getUUID());
   if(line==null||car==null||point<0||point>=line.path.size()){evacuate();return;}
   if(tickCount%100==0)recentExit.entrySet().removeIf(x->x.getValue()+100<tickCount);
+  if(entityData.get(NUMBER)!=line.cars.indexOf(car)+1)entityData.set(NUMBER,line.cars.indexOf(car)+1);
   if(stopped&&canExit())boardWalkers();
   updateRiders();int next=(point+1)%line.path.size();
   var a=line.path.get(point);var b=line.path.get(next);
@@ -106,10 +109,10 @@ public final class CableCabin extends Entity {
  @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps,boolean teleport){if(teleport){setPos(x,y,z);setYRot(yaw);lerpSteps=0;return;}lx=x;ly=y;lz=z;lyaw=yaw;lerpSteps=2;}
  // A real walkable floor, not a rider pose. Collision is only the floor slab.
  @Override public boolean canBeCollidedWith(){return !isRemoved();}
- @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(.5,3,.5);}
+ @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(.8,3.8,.8);}
  @Override public boolean isPickable(){return !isRemoved();}
  @Override public boolean isPushable(){return false;}
- @Override protected boolean canAddPassenger(Entity e){return e instanceof Player&&getPassengers().size()<6&&canExit();}
+ @Override protected boolean canAddPassenger(Entity e){return e instanceof Player&&getPassengers().size()<4&&canExit();}
  @Override public InteractionResult interact(Player p,InteractionHand hand){
   if(!level().isClientSide){if(!canExit())CableLinkItem.msg(p,"Wait for the doors.");else if(p.startRiding(this)){standing.put(p.getUUID(),Vec3.ZERO);dwell=Math.max(dwell,80);}}
   return InteractionResult.sidedSuccess(level().isClientSide);
@@ -117,7 +120,7 @@ public final class CableCabin extends Entity {
  @Override protected void positionRider(Entity p,MoveFunction move){Vec3 rel=offset(p);if(level().isClientSide){rel=standing.getOrDefault(p.getUUID(),rel).lerp(rel,.65);standing.put(p.getUUID(),rel);}Vec3 v=rel.yRot(-getYRot()*Mth.DEG_TO_RAD);move.accept(p,getX()+v.x,getY()+.26,getZ()+v.z);}
  private void boardWalkers(){
   for(Player p:level().getEntitiesOfClass(Player.class,getBoundingBox().inflate(.25,1.8,.25))){
-   if(p.isPassenger()||p.isSpectator()||p.getAbilities().flying||p.isShiftKeyDown()||recentExit.getOrDefault(p.getUUID(),-100)+30>tickCount)continue;
+   if(p.isPassenger()||p.isSpectator()||p.getAbilities().flying||p.isShiftKeyDown()||recentExit.getOrDefault(p.getUUID(),-100)+60>tickCount)continue;
    Vec3 q=p.position().subtract(position()).yRot(getYRot()*Mth.DEG_TO_RAD);
    if(q.y>=.12&&q.y<.85&&Math.abs(q.x)<.85&&Math.abs(q.z)<.85&&p.startRiding(this))standing.put(p.getUUID(),new Vec3(q.x,0,q.z));
   }
@@ -138,7 +141,7 @@ public final class CableCabin extends Entity {
   }
   return null;
  }
- @Override public Vec3 getDismountLocationForPassenger(LivingEntity p){recentExit.put(p.getUUID(),tickCount);Vec3 q=exitPosition(p);return q==null?position().add(0,.27,0):q;}
+ @Override public Vec3 getDismountLocationForPassenger(LivingEntity p){recentExit.put(p.getUUID(),tickCount);Vec3 q=exitPosition(p);return q==null?position().add(new Vec3(0,.27,-1.62).yRot(-getYRot()*Mth.DEG_TO_RAD-doorSide()*Mth.HALF_PI)):q;}
  @Override public boolean hurt(DamageSource s,float a){return false;}
  @Override protected void readAdditionalSaveData(CompoundTag t){if(t.hasUUID("Route"))route=t.getUUID("Route");point=t.getInt("Point");progress=Math.max(0,t.getDouble("Progress"));stopped=t.getBoolean("Stopped");dwell=Math.max(20,t.getInt("Dwell"));entityData.set(STOPPED,stopped);entityData.set(DOOR,stopped?20:0);entityData.set(SIDE,Math.floorMod(t.getInt("DoorSide"),4));}
  @Override protected void addAdditionalSaveData(CompoundTag t){if(route!=null)t.putUUID("Route",route);t.putInt("Point",point);t.putDouble("Progress",progress);t.putBoolean("Stopped",stopped);t.putInt("Dwell",dwell);t.putInt("DoorSide",doorSide());}

@@ -4,15 +4,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.*;
 import net.minecraftforge.network.simple.SimpleChannel;
 public final class SnowmobileNetwork {
-    private static final String VERSION="2";
+    private static final String VERSION="3";
     public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(new ResourceLocation(Skiing.ID,"snowmobile"),()->VERSION,VERSION::equals,VERSION::equals);
     public record Input(int keys){}
     public static void init(){
         CHANNEL.registerMessage(1,CableVisualData.Snapshot.class,(p,b)->{
             b.writeUtf(p.dimension());b.writeVarInt(p.spans().size());
-            for(var s:p.spans()){b.writeDouble(s.a().x);b.writeDouble(s.a().y);b.writeDouble(s.a().z);b.writeDouble(s.b().x);b.writeDouble(s.b().y);b.writeDouble(s.b().z);}
+            for(var s:p.spans()){b.writeDouble(s.a().x);b.writeDouble(s.a().y);b.writeDouble(s.a().z);b.writeDouble(s.b().x);b.writeDouble(s.b().y);b.writeDouble(s.b().z);b.writeByte(s.kind());}
         },b->{String dim=b.readUtf(256);int count=b.readVarInt();if(count<0||count>4096)throw new IllegalArgumentException("Invalid cable snapshot");var spans=new java.util.ArrayList<CableVisualData.Span>();
-            for(int i=0;i<count;i++)spans.add(new CableVisualData.Span(new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble()),new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble())));
+            for(int i=0;i<count;i++)spans.add(new CableVisualData.Span(new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble()),new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble()),b.readUnsignedByte()));
             return new CableVisualData.Snapshot(dim,spans);
         },(p,s)->{var c=s.get();c.enqueueWork(()->CableVisualData.snapshot=p);c.setPacketHandled(true);},Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(0,Input.class,(p,b)->b.writeByte(p.keys()),b->new Input(b.readUnsignedByte()),(p,s)->{

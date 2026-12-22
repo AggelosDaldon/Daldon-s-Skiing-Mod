@@ -2,7 +2,7 @@ package com.daldon.skiing;
 import java.util.*;
 import net.minecraft.world.phys.Vec3;
 public final class CableVisualData {
- public record Span(Vec3 a,Vec3 b){}
+ public record Span(Vec3 a,Vec3 b,int kind){public Span(Vec3 a,Vec3 b){this(a,b,0);}}
  public record Snapshot(String dimension,List<Span> spans){}
  public static volatile Snapshot snapshot=new Snapshot("",List.of());
  public static double distanceSquared(Vec3 p,Span s){

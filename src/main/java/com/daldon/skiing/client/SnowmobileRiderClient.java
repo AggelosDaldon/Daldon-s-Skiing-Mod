@@ -20,7 +20,7 @@ public final class SnowmobileRiderClient {
             SAVED.put(p,new float[]{p.yBodyRot,p.yBodyRotO,p.yHeadRot,p.yHeadRotO});
             float angle=gear.board()?90f:0f;p.yBodyRot=gear.getYRot()+angle;p.yBodyRotO=gear.yRotO+angle;
             p.yHeadRot=p.yBodyRot+Mth.clamp(Mth.wrapDegrees(p.getYRot()-p.yBodyRot),-95,95);p.yHeadRotO=p.yBodyRotO+Mth.clamp(Mth.wrapDegrees(p.yRotO-p.yBodyRotO),-95,95);
-            var pose=event.getPoseStack();pose.pushPose();float yaw=Mth.rotLerp(event.getPartialTick(),gear.yRotO,gear.getYRot());pose.mulPose(Axis.YP.rotationDegrees(180-yaw));pose.mulPose(Axis.XP.rotationDegrees(gear.pitch(event.getPartialTick())));pose.mulPose(Axis.ZP.rotationDegrees(gear.lean(event.getPartialTick())));pose.mulPose(Axis.YP.rotationDegrees(yaw-180));return;
+            var pose=event.getPoseStack();pose.pushPose();pose.translate(0,gear.height(event.getPartialTick()),0);float yaw=Mth.rotLerp(event.getPartialTick(),gear.yRotO,gear.getYRot());pose.mulPose(Axis.YP.rotationDegrees(180-yaw));pose.mulPose(Axis.XP.rotationDegrees(gear.pitch(event.getPartialTick())));pose.mulPose(Axis.ZP.rotationDegrees(gear.lean(event.getPartialTick())));pose.mulPose(Axis.YP.rotationDegrees(yaw-180));return;
         }
         if(!(p.getVehicle() instanceof SnowmobileEntity sled))return;
         SAVED.put(p,new float[]{p.yBodyRot,p.yBodyRotO,p.yHeadRot,p.yHeadRotO});

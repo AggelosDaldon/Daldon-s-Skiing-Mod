@@ -19,8 +19,8 @@ public final class CableService {
  // Compare actual block collision volumes at the next position; floor and roof
  // supports outside the passenger compartment aren't corridor obstructions.
  public static BlockPos obstacle(Level l,Vec3 old,Vec3 next){
-  AABB a=new AABB(old.x-1.08,old.y+.34,old.z-1.08,old.x+1.08,old.y+2.19,old.z+1.08);
-  AABB b=new AABB(next.x-1.08,next.y+.34,next.z-1.08,next.x+1.08,next.y+2.19,next.z+1.08);
+  AABB a=new AABB(old.x-1.08,old.y+.34,old.z-1.08,old.x+1.08,old.y+2.48,old.z+1.08);
+  AABB b=new AABB(next.x-1.08,next.y+.34,next.z-1.08,next.x+1.08,next.y+2.48,next.z+1.08);
   for(BlockPos k:BlockPos.betweenClosed(BlockPos.containing(b.minX,b.minY,b.minZ),BlockPos.containing(b.maxX,b.maxY,b.maxZ))){
    if(!l.hasChunkAt(k))continue;
    var state=l.getBlockState(k);if(state.isAir()||state.is(Skiing.CABLE_STATION.get())||state.is(Skiing.CABLE_SUPPORT.get())||state.is(net.minecraft.world.level.block.Blocks.SNOW))continue;
@@ -72,7 +72,17 @@ public final class CableService {
   if(e.phase!=TickEvent.Phase.END||!(e.level instanceof ServerLevel l))return;
   if(l.getGameTime()%20==0){
    var all=new ArrayList<CableVisualData.Span>();
-   for(var line:CableRoute.get(l).lines.values())for(int i=0;i<line.path.size();i++)all.add(new CableVisualData.Span(line.path.get(i).anchor(),line.path.get((i+1)%line.path.size()).anchor()));
+   for(var line:CableRoute.get(l).lines.values()){
+    for(int i=0;i<line.path.size();i++)all.add(new CableVisualData.Span(line.path.get(i).anchor(),line.path.get((i+1)%line.path.size()).anchor()));
+    for(int i=0;i<line.nodes.size();i++){
+      var pos=line.nodes.get(i).pos();var prev=i==0?null:line.nodes.get(i-1).pos();var next=i+1==line.nodes.size()?null:line.nodes.get(i+1).pos();
+      Vec3 center=Vec3.atCenterOf(pos);
+      for(int side:new int[]{-1,1}){Vec3 end=CableRoute.lane(prev,pos,next,side);
+       all.add(new CableVisualData.Span(center.add(0,.35,0),end.add(0,.35,0),1));
+       all.add(new CableVisualData.Span(end.add(0,.35,0),end,2));
+      }
+    }
+   }
    for(ServerPlayer player:l.players()){
     var visible=all.stream().filter(s->CableVisualData.distanceSquared(player.position(),s)<384*384).limit(4096).toList();
     SnowmobileNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(()->player),new CableVisualData.Snapshot(l.dimension().location().toString(),visible));
