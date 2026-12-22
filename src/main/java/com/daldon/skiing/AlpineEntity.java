@@ -29,7 +29,7 @@ public final class AlpineEntity extends Entity {
  public boolean board(){return entityData.get(BOARD);}public int color(){return entityData.get(COLOR);}
  public float speed(){return entityData.get(SPEED);}public boolean drifting(){return entityData.get(DRIFT);}public int charge(){return entityData.get(CHARGE);}public boolean snow(){return entityData.get(SNOW);}
  public float pitch(float p){return Mth.lerp(p,lastPitch,renderPitch);}public float lean(float p){return Mth.lerp(p,lastLean,renderLean);}
- public void input(Player p,int k){if(getFirstPassenger()==p){keys=k&31;last=tickCount;}}
+ public void input(Player p,int k){if(getFirstPassenger()==p){keys=k&63;last=tickCount;}}
  boolean snowy(BlockPos p){var s=level().getBlockState(p);return s.is(SNOW_TAG)||s.is(Blocks.SNOW)||s.is(Blocks.SNOW_BLOCK)||s.is(Blocks.POWDER_SNOW)||s.is(Blocks.ICE)||s.is(Blocks.PACKED_ICE)||s.is(Blocks.BLUE_ICE);}
  double ground(double x,double z){
   for(int y=Mth.floor(getY()+1.05);y>=Mth.floor(getY()-3);y--){BlockPos p=BlockPos.containing(x,y,z);var state=level().getBlockState(p);if(snowy(p)&&state.hasProperty(SnowLayerBlock.LAYERS)){double top=y+state.getValue(SnowLayerBlock.LAYERS)/8d;if(top<=getY()+1.1)return top;}var s=state.getCollisionShape(level(),p);for(AABB b:s.toAabbs())if(x-p.getX()>=b.minX&&x-p.getX()<=b.maxX&&z-p.getZ()>=b.minZ&&z-p.getZ()<=b.maxZ&&p.getY()+b.maxY<=getY()+1.08)return p.getY()+b.maxY;}return Double.NaN;
@@ -43,15 +43,15 @@ public final class AlpineEntity extends Entity {
   double grade=Double.isFinite(front)&&Double.isFinite(rear)?Mth.clamp((rear-front)/1.6,-1.3,1.3):0;
   double under=ground(getX(),getZ());boolean supported=onGround()||Double.isFinite(under)&&Math.abs(getY()-under)<.22;
   boolean snow=snowy(BlockPos.containing(getX(),getY()-.03,getZ()))||snowy(BlockPos.containing(getX(),getY()-.4,getZ()));
-  entityData.set(SNOW,snow&&supported);float cap=snow?(board()?1.10f:1.26f):.32f;
-  if(supported&&rider){float downhill=(float)(grade*(snow?.047:.018));physics.gravity(downhill,cap);}
+  entityData.set(SNOW,snow&&supported);float cap=snow?(board()?1.92f:2.08f):.44f;
+  if(supported&&rider){float downhill=(float)(grade*(snow?.115:.030));physics.gravity(downhill,cap);}
   int control=input;
   // W is a kick/pole push at low speed; gravity provides the high-speed acceleration.
-  if(physics.engineSpeed()>.15f)control&=~1;
+  if(physics.engineSpeed()>(snow?.74f:.30f))control&=~1;
   if((control&2)!=0){physics.gravity(-.10f,cap);control&=~2;}
-  var surface=new SnowmobilePhysics.Surface(cap,snow?.96f:.98f,snow?.026f:.085f);
-  boolean press=(input&16)!=0;boolean steering=(input&12)!=0;boolean jump=false;
-  if(press&&!steering&&supported){jumpCharge=Math.min(16,jumpCharge+1);control&=~16;}
+  var surface=new SnowmobilePhysics.Surface(cap,snow?.84f:.98f,snow?.007f:.065f);
+  boolean press=(input&32)!=0;boolean jump=false;
+  if(press&&supported){jumpCharge=Math.min(16,jumpCharge+1);}
   if(!press&&jumpHeld&&jumpCharge>0&&supported){fall=.28+Math.min(.48,Math.abs(physics.actualSpeed())*.38)+jumpCharge*.009;jump=true;}
   if(!press)jumpCharge=0;jumpHeld=press;
   setMaxUpStep(Math.abs(physics.actualSpeed())>.32f?1.05f:.35f);
@@ -66,9 +66,12 @@ public final class AlpineEntity extends Entity {
   }
   Vec3 moved=position().subtract(before);physics.afterMove(moved.x,moved.z,wall);
   if(onGround()&&fall<0)fall=0;
-  entityData.set(SPEED,physics.actualSpeed());entityData.set(DRIFT,physics.drifting());entityData.set(CHARGE,physics.driftCharge());entityData.set(LEAN,motion.steering()*(physics.drifting()?23f:12f));entityData.set(PITCH,(float)Math.toDegrees(Math.atan(grade)));
+  if(rider&&snow&&!jump&&moved.y<-.075&&Math.hypot(moved.x,moved.z)>.08)physics.gravity((float)Math.min(.33,-moved.y*.28),cap);
+  entityData.set(SPEED,physics.actualSpeed());entityData.set(DRIFT,physics.drifting());entityData.set(CHARGE,physics.driftCharge());entityData.set(LEAN,motion.steering()*(physics.drifting()?23f:12f));entityData.set(PITCH,(float)Mth.clamp(-Math.toDegrees(Math.atan(grade)),-27,27));
   setDeltaMovement(moved.x,fall,moved.z);
  }
+ public boolean polePush(Player who){if(board()||getFirstPassenger()!=who||tickCount-lastPole<12)return false;lastPole=tickCount;physics.gravity(.27f,1.25f);return true;}
+ int lastPole=-100;
  @Override public boolean shouldRiderSit(){return false;}
  @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps,boolean teleport){if(teleport){setPos(x,y,z);setYRot(yaw);lerp=0;return;}lx=x;ly=y;lz=z;lyaw=yaw;lerp=2;}
  @Override public boolean isPickable(){return !isRemoved();}

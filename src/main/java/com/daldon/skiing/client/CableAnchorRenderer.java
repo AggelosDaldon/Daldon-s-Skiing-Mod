@@ -16,11 +16,11 @@ public final class CableAnchorRenderer implements BlockEntityRenderer<CableAncho
   VertexConsumer v=buffers.getBuffer(RenderType.entityCutoutNoCull(STEEL));
   for(int side:new int[]{-1,1}){
    Vec3 a=CableRoute.lane(b.prev,pos,b.next,side);
-   if(b.next!=null)beam(v,pose.last(),a.subtract(origin),CableRoute.lane(pos,b.next,b.after,side).subtract(origin),.038,80,82,84,light);
+
    beam(v,pose.last(),Vec3.atCenterOf(pos).subtract(origin).add(0,.35,0),a.subtract(origin).add(0,.35,0),.105,132,108,76,light);
    beam(v,pose.last(),a.subtract(origin).add(0,.35,0),a.subtract(origin),.09,93,99,96,light);
   }
-  if(b.prev==null||b.next==null){var turn=CableRoute.turn(b.prev,pos,b.next,b.next==null);for(int i=1;i<turn.size();i++)beam(v,pose.last(),turn.get(i-1).subtract(origin),turn.get(i).subtract(origin),.045,90,91,92,light);}
+
  }
  static void beam(VertexConsumer v,PoseStack.Pose p,Vec3 start,Vec3 end,double radius,int r,int g,int b,int light){
   if(start.distanceToSqr(end)<.00001)return;

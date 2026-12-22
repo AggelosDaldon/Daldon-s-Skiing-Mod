@@ -15,7 +15,22 @@ public final class CableService {
  static final TicketType<UUID> TICKET=TicketType.create("daldon_skiing_cable",Comparator.<UUID>naturalOrder(),40);
  static void ticket(ServerLevel l,BlockPos p,UUID id){l.getChunkSource().addRegionTicket(TICKET,new ChunkPos(p),2,id);}
  public static AABB box(Vec3 p){return new AABB(p.x-1.28,p.y+.24,p.z-1.28,p.x+1.28,p.y+2.45,p.z+1.28);}
- public static boolean clear(Level l,Vec3 p){return !l.getBlockCollisions(null,box(p)).iterator().hasNext();}
+ public static boolean clear(Level l,Vec3 p){return obstacle(l,p,p)==null;}
+ // Compare actual block collision volumes at the next position; floor and roof
+ // supports outside the passenger compartment aren't corridor obstructions.
+ public static BlockPos obstacle(Level l,Vec3 old,Vec3 next){
+  AABB a=new AABB(old.x-1.08,old.y+.34,old.z-1.08,old.x+1.08,old.y+2.19,old.z+1.08);
+  AABB b=new AABB(next.x-1.08,next.y+.34,next.z-1.08,next.x+1.08,next.y+2.19,next.z+1.08);
+  for(BlockPos k:BlockPos.betweenClosed(BlockPos.containing(b.minX,b.minY,b.minZ),BlockPos.containing(b.maxX,b.maxY,b.maxZ))){
+   if(!l.hasChunkAt(k))continue;
+   var state=l.getBlockState(k);if(state.isAir()||state.is(Skiing.CABLE_STATION.get())||state.is(Skiing.CABLE_SUPPORT.get())||state.is(net.minecraft.world.level.block.Blocks.SNOW))continue;
+   for(AABB shape:state.getCollisionShape(l,k).toAabbs()){AABB w=shape.move(k);if(!w.intersects(b))continue;
+    double v=intersection(b,w),prior=intersection(a,w);
+    if(v>.0001&&(old.equals(next)||v>prior+.0001))return k.immutable();
+   }
+  }return null;
+ }
+ static double intersection(AABB a,AABB b){return Math.max(0,Math.min(a.maxX,b.maxX)-Math.max(a.minX,b.minX))*Math.max(0,Math.min(a.maxY,b.maxY)-Math.max(a.minY,b.minY))*Math.max(0,Math.min(a.maxZ,b.maxZ)-Math.max(a.minZ,b.minZ));}
  public static boolean segmentClear(Level l,Vec3 a,Vec3 b,boolean requireLoaded){
   int steps=Math.max(1,(int)Math.ceil(a.distanceTo(b)*1.5));
   for(int j=0;j<=steps;j++){Vec3 v=a.lerp(b,(double)j/steps);BlockPos p=BlockPos.containing(v);
@@ -55,10 +70,18 @@ public final class CableService {
  }
  @SubscribeEvent public static void tick(TickEvent.LevelTickEvent e){
   if(e.phase!=TickEvent.Phase.END||!(e.level instanceof ServerLevel l))return;
+  if(l.getGameTime()%20==0){
+   var all=new ArrayList<CableVisualData.Span>();
+   for(var line:CableRoute.get(l).lines.values())for(int i=0;i<line.path.size();i++)all.add(new CableVisualData.Span(line.path.get(i).anchor(),line.path.get((i+1)%line.path.size()).anchor()));
+   for(ServerPlayer player:l.players()){
+    var visible=all.stream().filter(s->CableVisualData.distanceSquared(player.position(),s)<384*384).limit(4096).toList();
+    SnowmobileNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(()->player),new CableVisualData.Snapshot(l.dimension().location().toString(),visible));
+   }
+  }
   if(l.getGameTime()%15!=0)return;
   for(var line:CableRoute.get(l).lines.values())if(line.running)for(var car:line.cars)ticket(l,car.last,car.id);
  }
  @SubscribeEvent public static void dismount(EntityMountEvent e){
-  if(e.isDismounting()&&e.getEntityBeingMounted() instanceof CableCabin c&&e.getEntityMounting() instanceof Player p&&p.isAlive()&&!c.canExit())e.setCanceled(true);
+  if(e.isDismounting()&&e.getEntityBeingMounted() instanceof CableCabin c&&e.getEntityMounting() instanceof Player p&&p.isAlive()&&!c.canDismount(p))e.setCanceled(true);
  }
 }

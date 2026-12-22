@@ -32,7 +32,7 @@ public final class CableCabinRenderer extends EntityRenderer<CableCabin> {
     }
     @Override public ResourceLocation getTextureLocation(CableCabin e){return texture(0);}
     @Override public void render(CableCabin e,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light){
-        pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw));var p=pose.last();
+        pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw-e.doorSide()*90f));var p=pose.last();
         for(Batch b:batches){
             VertexConsumer v=buffers.getBuffer(b.material==6?RenderType.entityTranslucent(texture(b.material)):RenderType.entityCutoutNoCull(texture(b.material)));
             int brightness=b.material==12?LightTexture.FULL_BRIGHT:light;

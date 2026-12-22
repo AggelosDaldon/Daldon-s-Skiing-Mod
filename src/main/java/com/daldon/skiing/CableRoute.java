@@ -30,17 +30,17 @@ public final class CableRoute extends SavedData {
   return p;
  }
  public static final class Car {
-  public UUID id;public BlockPos last;public int point;public int location;public int progress;public boolean moving,error;
+  public UUID id;public BlockPos last;public int point;public int location;public int progress;public boolean moving,error;public BlockPos obstacle;
   Car(UUID id,BlockPos last,int point){this.id=id;this.last=last;this.point=point;}
   CompoundTag save(){CompoundTag t=new CompoundTag();t.putUUID("Id",id);t.putLong("Last",last.asLong());t.putInt("Point",point);t.putInt("Location",location);t.putInt("Progress",progress);return t;}
  }
  public static final class Line {
   public final UUID id;public final List<Node> nodes;public final List<Point> path;public final List<Car> cars=new ArrayList<>();
-  public final boolean[] stops;public final int[] wait;public boolean running=false,blocked=false;public int speed=28;
-  public Line(UUID id,List<Node> n){this.id=id;nodes=List.copyOf(n);path=CableRoute.path(nodes);stops=new boolean[n.size()];wait=new int[n.size()];for(int i=0;i<n.size();i++){stops[i]=n.get(i).station;wait[i]=8;}}
+  public final boolean[] stops;public final int[] wait,door;public boolean running=false,blocked=false;public int speed=28;
+  public Line(UUID id,List<Node> n){this.id=id;nodes=List.copyOf(n);path=CableRoute.path(nodes);stops=new boolean[n.size()];wait=new int[n.size()];door=new int[n.size()];for(int i=0;i<n.size();i++){stops[i]=n.get(i).station;wait[i]=8;}}
   public Car car(UUID id){for(Car c:cars)if(c.id.equals(id))return c;return null;}
   public boolean stopAt(int p){Point point=path.get(p);return point.stop&&stops[point.node];}
-  CompoundTag save(){CompoundTag t=new CompoundTag();t.putUUID("Id",id);t.put("Nodes",encode(nodes));t.putBoolean("Running",running);t.putInt("Speed",speed);int[] s=new int[stops.length];for(int i=0;i<s.length;i++)s[i]=stops[i]?1:0;t.putIntArray("Stops",s);t.putIntArray("Wait",wait);ListTag cs=new ListTag();for(Car c:cars)cs.add(c.save());t.put("Cars",cs);return t;}
+  CompoundTag save(){CompoundTag t=new CompoundTag();t.putUUID("Id",id);t.put("Nodes",encode(nodes));t.putBoolean("Running",running);t.putInt("Speed",speed);int[] s=new int[stops.length];for(int i=0;i<s.length;i++)s[i]=stops[i]?1:0;t.putIntArray("Stops",s);t.putIntArray("Wait",wait);t.putIntArray("Door",door);ListTag cs=new ListTag();for(Car c:cars)cs.add(c.save());t.put("Cars",cs);return t;}
  }
  final Map<UUID,Line> lines=new HashMap<>();
  public static CableRoute get(ServerLevel l){return l.getDataStorage().computeIfAbsent(CableRoute::load,CableRoute::new,"daldons_skiing_cable_routes");}
@@ -49,7 +49,7 @@ public final class CableRoute extends SavedData {
  static CableRoute load(CompoundTag t){CableRoute d=new CableRoute();ListTag ls=t.getList("Lines",10);for(int i=0;i<ls.size();i++){
   CompoundTag q=ls.getCompound(i);List<Node> n=decode(q.getList("Nodes",10));if(n.size()<2||!q.hasUUID("Id"))continue;
   Line l=new Line(q.getUUID("Id"),n);l.running=q.getBoolean("Running");l.speed=Math.max(5,Math.min(60,q.getInt("Speed")));
-  int[] s=q.getIntArray("Stops"),w=q.getIntArray("Wait");for(int j=0;j<n.size();j++){if(j<s.length)l.stops[j]=s[j]!=0;if(j<w.length)l.wait[j]=Math.max(3,Math.min(120,w[j]));}l.stops[0]=l.stops[n.size()-1]=true;
+  int[] s=q.getIntArray("Stops"),w=q.getIntArray("Wait"),ds=q.getIntArray("Door");for(int j=0;j<n.size();j++){if(j<s.length)l.stops[j]=s[j]!=0;if(j<w.length)l.wait[j]=Math.max(3,Math.min(120,w[j]));if(j<ds.length)l.door[j]=Math.floorMod(ds[j],4);}l.stops[0]=l.stops[n.size()-1]=true;
   ListTag cs=q.getList("Cars",10);for(int j=0;j<Math.min(MAX_CABINS,cs.size());j++){CompoundTag x=cs.getCompound(j);if(!x.hasUUID("Id"))continue;Car car=new Car(x.getUUID("Id"),BlockPos.of(x.getLong("Last")),Math.max(0,Math.min(l.path.size()-1,x.getInt("Point"))));car.location=x.getInt("Location");car.progress=x.getInt("Progress");l.cars.add(car);}d.lines.put(l.id,l);
  }return d;}
  @Override public CompoundTag save(CompoundTag t){ListTag list=new ListTag();for(Line l:lines.values())list.add(l.save());t.put("Lines",list);return t;}

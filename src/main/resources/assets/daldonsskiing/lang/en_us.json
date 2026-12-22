@@ -62,5 +62,8 @@
   "item.daldonsskiing.green_skis": "Green Skis",
   "item.daldonsskiing.red_skis": "Red Skis",
   "item.daldonsskiing.black_skis": "Black Skis",
-  "block.daldonsskiing.cable_display": "Cable Status Display"
+  "block.daldonsskiing.cable_display": "Cable Status Display",
+  "item.daldonsskiing.ski_pole": "Ski Pole",
+  "key.daldonsskiing.drift": "Ski / Snowboard Drift",
+  "key.categories.daldonsskiing": "Daldon's Skiing"
 }

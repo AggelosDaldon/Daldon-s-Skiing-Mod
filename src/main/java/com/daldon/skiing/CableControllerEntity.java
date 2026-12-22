@@ -12,7 +12,7 @@ public final class CableControllerEntity extends BlockEntity {
   if(!(level instanceof net.minecraft.server.level.ServerLevel l)||l.getGameTime()%10!=0)return;
   var line=c.route==null?null:CableRoute.get(l).find(c.route);
   String status=line==null?"UNLINKED":line.blocked?"OBSTRUCTED":line.running?"RUNNING":"STOPPED";
-  StringBuilder locations=new StringBuilder();if(line!=null)for(int i=0;i<line.cars.size();i++){var car=line.cars.get(i);if(i>0)locations.append(" | ");locations.append("C").append(i+1).append(": ").append(car.error?"BLOCK ":car.moving?"A":"Station ").append(car.location+1);if(car.moving&&!car.error)locations.append(" ").append(car.progress/10).append("%");}
+  StringBuilder locations=new StringBuilder();if(line!=null)for(int i=0;i<line.cars.size();i++){var car=line.cars.get(i);if(i>0)locations.append(" | ");locations.append("C").append(i+1).append(": ").append(car.error?"BLOCK ":car.moving?"A":"Station ").append(car.location+1);if(car.error&&car.obstacle!=null)locations.append(" @").append(car.obstacle.getX()).append(",").append(car.obstacle.getY()).append(",").append(car.obstacle.getZ());if(car.moving&&!car.error)locations.append(" ").append(car.progress/10).append("%");}
   if(!status.equals(c.status)||!locations.toString().equals(c.locations)){c.status=status;c.locations=locations.toString();l.sendBlockUpdated(pos,state,state,3);}
  }
  @Override public CompoundTag getUpdateTag(){return saveWithoutMetadata();}

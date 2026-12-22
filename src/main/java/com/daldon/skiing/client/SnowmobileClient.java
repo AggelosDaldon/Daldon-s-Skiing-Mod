@@ -20,12 +20,14 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid=Skiing.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.FORGE)
 public final class SnowmobileClient {
+    public static final net.minecraft.client.KeyMapping ALPINE_DRIFT=new net.minecraft.client.KeyMapping("key.daldonsskiing.drift",org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT,"key.categories.daldonsskiing");
     private static int previous=-1, lastVehicle=-1, ticks;
     private static ClientLevel lastLevel;
     private static final Map<Integer,EngineSound> SOUNDS=new HashMap<>(), REVS=new HashMap<>();
     private static final Map<Integer,Vec3> TRAIL_POS=new HashMap<>();
     @Mod.EventBusSubscriber(modid=Skiing.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
     public static final class Registration{
+        @SubscribeEvent public static void keys(net.minecraftforge.client.event.RegisterKeyMappingsEvent e){e.register(ALPINE_DRIFT);}
         @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e){
             e.registerEntityRenderer(Skiing.SNOWMOBILE_ENTITY.get(),SnowmobileRenderer::new);
             e.registerEntityRenderer(Skiing.ALPINE.get(),AlpineRenderer::new);
@@ -48,7 +50,7 @@ public final class SnowmobileClient {
                 if(mc.options.keyDown.isDown())keys|=2;
                 if(mc.options.keyLeft.isDown())keys|=4;
                 if(mc.options.keyRight.isDown())keys|=8;
-                if(mc.options.keyJump.isDown())keys|=16;
+                if(e instanceof AlpineEntity){if(mc.options.keyJump.isDown())keys|=32;if(ALPINE_DRIFT.isDown())keys|=16;}else if(mc.options.keyJump.isDown())keys|=16;
             }
             if(keys!=previous||lastVehicle!=e.getId()||++ticks%5==0){
                 SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.Input(keys));

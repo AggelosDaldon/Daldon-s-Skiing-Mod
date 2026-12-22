@@ -35,6 +35,7 @@ public final class Skiing {
   BOARD_COLORS.put(c,ITEMS.register(c.getName()+"_snowboard",()->new AlpineItem(true,c.getId())));
   SKI_COLORS.put(c,ITEMS.register(c.getName()+"_skis",()->new AlpineItem(false,c.getId())));
  }}
+ public static final RegistryObject<Item> SKI_POLE=ITEMS.register("ski_pole",SkiPoleItem::new);
  public static final RegistryObject<Item> SNOWBOARD=ITEMS.register("snowboard",()->new AlpineItem(true,-1)), SKIS=ITEMS.register("skis",()->new AlpineItem(false,-1));
  public static final RegistryObject<EntityType<AlpineEntity>> ALPINE=VEHICLES.register("alpine_gear",()->EntityType.Builder.<AlpineEntity>of(AlpineEntity::new,MobCategory.MISC).sized(.9f,.24f).clientTrackingRange(12).updateInterval(1).build(ID+":alpine_gear"));
  public static final RegistryObject<SoundEvent> SNOWMOBILE_ENGINE=SOUNDS.register("snowmobile_engine",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"snowmobile_engine")));
@@ -54,7 +55,7 @@ public final class Skiing {
  public static final RegistryObject<BlockEntityType<CableControllerEntity>> CONTROLLER_ENTITY=ENTITIES.register("cable_controller",()->BlockEntityType.Builder.of(CableControllerEntity::new,CONTROLLER.get(),DISPLAY.get()).build(null));
  public static final RegistryObject<MenuType<CableControlMenu>> CONTROL_MENU=MENUS.register("cable_controller",()->IForgeMenuType.create(CableControlMenu::new));
  public static final RegistryObject<CreativeModeTab> TAB=TABS.register("skiing",()->CreativeModeTab.builder().title(Component.translatable("itemGroup.daldonsskiing")).icon(()->new ItemStack(SNOWBOARD.get())).displayItems((p,o)->{
-  o.accept(CABLE_STATION_ITEM.get());o.accept(CABLE_SUPPORT_ITEM.get());o.accept(CABLE_LINKER.get());o.accept(CONTROLLER_ITEM.get());o.accept(DISPLAY_ITEM.get());o.accept(SNOWMOBILE.get());o.accept(SNOWBOARD.get());o.accept(SKIS.get());for(var c:DyeColor.values()){o.accept(SNOWMOBILE_COLORS.get(c).get());o.accept(BOARD_COLORS.get(c).get());o.accept(SKI_COLORS.get(c).get());}
+  o.accept(CABLE_STATION_ITEM.get());o.accept(CABLE_SUPPORT_ITEM.get());o.accept(CABLE_LINKER.get());o.accept(CONTROLLER_ITEM.get());o.accept(DISPLAY_ITEM.get());o.accept(SNOWMOBILE.get());o.accept(SNOWBOARD.get());o.accept(SKIS.get());o.accept(SKI_POLE.get());for(var c:DyeColor.values()){o.accept(SNOWMOBILE_COLORS.get(c).get());o.accept(BOARD_COLORS.get(c).get());o.accept(SKI_COLORS.get(c).get());}
  }).build());
  public Skiing(){var b=FMLJavaModLoadingContext.get().getModEventBus();BLOCKS.register(b);ITEMS.register(b);VEHICLES.register(b);ENTITIES.register(b);MENUS.register(b);SOUNDS.register(b);TABS.register(b);SnowmobileNetwork.init();}
 }

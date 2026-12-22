@@ -26,6 +26,6 @@ public final class AlpineRenderer extends EntityRenderer<AlpineEntity> {
  @Override public void render(AlpineEntity e,float yaw,float p,PoseStack pose,MultiBufferSource buffers,int light){
   pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(180-yaw));pose.mulPose(Axis.XP.rotationDegrees(e.pitch(p)));pose.mulPose(Axis.ZP.rotationDegrees(e.lean(p)));pose.scale(-1,-1,1);
   var v=buffers.getBuffer(RenderType.entityCutoutNoCull(TEX));float[] c=e.color()<0?new float[]{.24f,.61f,.65f}:DyeColor.byId(e.color()).getTextureDiffuseColors();
-  (e.board()?board:skis).render(pose,v,light,OverlayTexture.NO_OVERLAY,c[0],c[1],c[2],1);var hardware=buffers.getBuffer(RenderType.entityCutoutNoCull(new ResourceLocation(Skiing.ID,"textures/entity/alpine_hardware.png")));(e.board()?boardHardware:skiHardware).render(pose,hardware,light,OverlayTexture.NO_OVERLAY,.48f,.5f,.5f,1);if(!e.board()&&e.isVehicle())poles.render(pose,hardware,light,OverlayTexture.NO_OVERLAY,.9f,.9f,.9f,1);pose.popPose();super.render(e,yaw,p,pose,buffers,light);
+  (e.board()?board:skis).render(pose,v,light,OverlayTexture.NO_OVERLAY,c[0],c[1],c[2],1);var hardware=buffers.getBuffer(RenderType.entityCutoutNoCull(new ResourceLocation(Skiing.ID,"textures/entity/alpine_hardware.png")));(e.board()?boardHardware:skiHardware).render(pose,hardware,light,OverlayTexture.NO_OVERLAY,.48f,.5f,.5f,1);pose.popPose();super.render(e,yaw,p,pose,buffers,light);
  }
 }
