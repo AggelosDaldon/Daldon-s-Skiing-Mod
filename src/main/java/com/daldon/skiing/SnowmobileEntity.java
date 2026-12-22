@@ -297,7 +297,7 @@ public final class SnowmobileEntity extends Entity {
     }
     @Override public ItemStack getPickResult(){return asItem();}
     @Override public InteractionResult interactAt(Player p,Vec3 hit,InteractionHand hand){
-      if(p.getItemInHand(hand).isEmpty()&&p.mayBuild()){double front=hit.dot(Vec3.directionFromRotation(0,getYRot()));int b=attachment(4)&&hit.y>1.3?8:attachment(1)&&front>.6?2:0;if(b!=0){if(!level().isClientSide){flag(b,!attachment(b));level().playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.LEVER_CLICK,net.minecraft.sounds.SoundSource.BLOCKS,.7f,1f);}return InteractionResult.sidedSuccess(level().isClientSide);}}
+      if(p.getItemInHand(hand).isEmpty()&&p.mayBuild()){double front=hit.dot(Vec3.directionFromRotation(0,getYRot()));int b=attachment(4)&&(hit.y>1.2||front<-.60)?8:attachment(1)&&front>.55?2:0;if(b!=0){if(!level().isClientSide){flag(b,!attachment(b));level().playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.LEVER_CLICK,net.minecraft.sounds.SoundSource.BLOCKS,.7f,1f);}return InteractionResult.sidedSuccess(level().isClientSide);}}
       return InteractionResult.PASS;
     }
     @Override public InteractionResult interact(Player player,InteractionHand hand){
@@ -308,7 +308,7 @@ public final class SnowmobileEntity extends Entity {
          flag(bit,true);if(!player.getAbilities().instabuild)held.shrink(1);
         }return InteractionResult.sidedSuccess(level().isClientSide);}
         if(held.is(Skiing.ATTACHMENT_TOOL.get())&&(attachment(1)||attachment(4))){if(!level().isClientSide&&player.mayBuild()){int b=attachment(1)?1:4;flag(b,false);flag(b*2,false);ItemStack stack=new ItemStack(b==1?Skiing.PLOW_ITEM.get():Skiing.BEACON_ITEM.get());if(!player.addItem(stack))player.drop(stack,false);}return InteractionResult.sidedSuccess(level().isClientSide);}
-        if(player.isShiftKeyDown()&&held.isEmpty()&&(attachment(1)||attachment(4))){if(!level().isClientSide){int b=attachment(1)?2:8;flag(b,!attachment(b));level().playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.LEVER_CLICK,net.minecraft.sounds.SoundSource.BLOCKS,.7f,1f);}return InteractionResult.sidedSuccess(level().isClientSide);}
+        if(player.isShiftKeyDown()&&held.isEmpty()&&(attachment(1)||attachment(4))){if(!level().isClientSide){double side=player.position().subtract(position()).dot(Vec3.directionFromRotation(0,getYRot()));int b=attachment(1)&&(!attachment(4)||side>=0)?2:8;flag(b,!attachment(b));level().playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.LEVER_CLICK,net.minecraft.sounds.SoundSource.BLOCKS,.7f,1f);}return InteractionResult.sidedSuccess(level().isClientSide);}
 
         if(player.isShiftKeyDown()&&held.isEmpty()&&!isVehicle()&&!attachment(16)&&Math.abs(speed())<0.03F){
             if(!level().isClientSide && player.mayBuild()){

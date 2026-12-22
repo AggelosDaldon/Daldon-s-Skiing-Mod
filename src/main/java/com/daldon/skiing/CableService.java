@@ -106,11 +106,22 @@ public final class CableService {
     SnowmobileNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(()->player),new CableVisualData.Snapshot(l.dimension().location().toString(),visible));
    }
   }
+  if(l.getGameTime()%4==0&&!l.players().isEmpty()){
+   var cars=new ArrayList<CableVisualData.CarVisual>();
+   for(var line:CableRoute.get(l).lines.values())for(var c:line.cars){
+    if(l.getEntity(c.id) instanceof CableCabin cabin)cars.add(new CableVisualData.CarVisual(cabin.getId(),c.id,cabin.position(),cabin.getYRot(),line.cars.indexOf(c)+1,cabin.doorSide(),cabin.serverDoor(),cabin.chair()));
+    else {int i=Math.max(0,Math.min(line.path.size()-1,c.point));Vec3 a=line.path.get(i).floor(),b=line.path.get((i+1)%line.path.size()).floor(),d=b.subtract(a);cars.add(new CableVisualData.CarVisual(-1,c.id,a.lerp(b,Math.max(0,Math.min(1,c.progress/1000d))),(float)Math.toDegrees(Math.atan2(-d.x,d.z)),line.cars.indexOf(c)+1,line.door[line.path.get(i).node()],line.running?0:1,line.chair));}
+   }
+   for(ServerPlayer player:l.players()){
+    var visible=cars.stream().filter(c->c.pos().distanceToSqr(player.position())<400*400).sorted(Comparator.comparingDouble(c->c.pos().distanceToSqr(player.position()))).limit(128).toList();
+    SnowmobileNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(()->player),new CableVisualData.CarSnapshot(l.dimension().location().toString(),visible));
+   }
+  }
   if(l.getGameTime()%5!=0)return;
   for(var line:CableRoute.get(l).lines.values())for(var car:line.cars){
-   boolean active=line.running || (l.getEntity(car.id) instanceof CableCabin c && (!c.stopped||c.isVehicle()));
+   boolean active=line.running || car.moving || (l.getEntity(car.id) instanceof CableCabin c && (!c.stopped||c.isVehicle()));
    keepCabinChunks(l,line,car,active);
-   if(active)ticket(l,car.last,car.id);
+   
   }
  }
 }

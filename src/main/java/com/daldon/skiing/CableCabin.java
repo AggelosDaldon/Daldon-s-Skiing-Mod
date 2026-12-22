@@ -34,6 +34,7 @@ public final class CableCabin extends Entity {
  public List<BlockPos> lightPositions(){return List.of(BlockPos.containing(position().add(0,1.2,0)),BlockPos.containing(position().add(0,2.1,0)));}
  public int number(){return entityData.get(NUMBER);}
  public int doorSide(){return entityData.get(SIDE);}
+ public float serverDoor(){return entityData.get(DOOR)/20f;}
  public float door(float partial){return Mth.lerp(partial,lastDoor,visualDoor)/20f;}
  public boolean canDismount(Player p){return true;}
  public boolean canExit(){return evacuating||entityData.get(STOPPED)&&entityData.get(DOOR)>=18;}
@@ -94,7 +95,7 @@ public final class CableCabin extends Entity {
   int next=(point+1)%line.path.size();
   var a=line.path.get(point);var b=line.path.get(next);
   car.last=blockPosition();car.point=point;car.location=a.node();car.progress=(int)(progress/Math.max(.001,a.floor().distanceTo(b.floor()))*1000);car.moving=!stopped&&!car.error;if(tickCount%20==0)data.setDirty();
-  if(line.running||!stopped||!occupants.isEmpty())CableService.ticket(l,blockPosition(),car.id);
+  
   if(stopped){
    entityData.set(STOPPED,true);
    if(entityData.get(DOOR)==0||occupants.isEmpty())entityData.set(SIDE,line.door[a.node()]);
@@ -113,7 +114,7 @@ public final class CableCabin extends Entity {
   double max=stop?Math.min(cap,Math.sqrt(Math.max(.001,2*.02*remaining))):cap;
   speed=Math.max(.025,Math.min(max,speed+.014));
   double np=Math.min(len,progress+speed);Vec3 pos=a.floor().lerp(b.floor(),len<.0001?1:np/len);
-  CableService.ticket(l,BlockPos.containing(pos),car.id);
+  
   // Maintain distance along the physical route, including terminal curves.
   for(var other:line.cars)if(other!=car&&l.getEntity(other.id) instanceof CableCabin c){double gap=-progress;int i=point;while(i!=c.point){gap+=line.path.get(i).floor().distanceTo(line.path.get((i+1)%line.path.size()).floor());i=(i+1)%line.path.size();}gap+=c.progress;if(gap>0&&gap<3.05+speed){speed=0;car.moving=false;carry(people);return;}}
   var blockedAt=CableService.obstacle(l,position(),pos);if(blockedAt!=null){speed=0;car.moving=false;car.error=true;car.obstacle=blockedAt;line.blocked=true;data.setDirty();return;}

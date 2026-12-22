@@ -26,13 +26,13 @@ public abstract class SnowmobileRiderMixin {
         HumanoidModel<?> model=(HumanoidModel<?>)(Object)this;
         model.body.xRot=0;model.body.yRot=0;model.body.zRot=0;
         model.rightArm.xRot=-1.18F;model.leftArm.xRot=-1.18F;
-        if(sled.getFirstPassenger()!=entity){model.rightArm.xRot=-.35f;model.leftArm.xRot=-.35f;model.rightLeg.xRot=-.5f;model.leftLeg.xRot=-.5f;return;}
+        if(sled.getFirstPassenger()!=entity){model.rightArm.xRot=-.35f;model.leftArm.xRot=-.35f;model.rightLeg.xRot=-1.05f;model.leftLeg.xRot=-1.05f;model.rightLeg.zRot=.30f;model.leftLeg.zRot=-.30f;return;}
         float turn=sled.steer()*.314F;
         gadgets$aim(model.rightArm,-1,turn);
         gadgets$aim(model.leftArm,1,turn);
-        model.rightLeg.xRot=-0.30F;model.leftLeg.xRot=-0.30F;
+        model.rightLeg.xRot=-1.0F;model.leftLeg.xRot=-1.0F;
         model.rightLeg.yRot=0;model.leftLeg.yRot=0;
-        model.rightLeg.zRot=0.60F;model.leftLeg.zRot=-0.60F;
+        model.rightLeg.zRot=0.32F;model.leftLeg.zRot=-0.32F;
     }
     @Unique private static void gadgets$aim(net.minecraft.client.model.geom.ModelPart arm,int side,float turn){
         // Grip centers relative to the steering pivot, transformed to player pixels.
