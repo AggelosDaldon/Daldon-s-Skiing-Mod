@@ -21,23 +21,23 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
         PartDefinition b=root.addOrReplaceChild("body",CubeListBuilder.create(),PartPose.ZERO);
         box(b,"track",2,-4.75F,18F,-1F,9.5F,5.25F,18F);
         box(b,"chassis",3,-5.7F,15.2F,-11F,11.4F,2.4F,27F);
-        box(b,"rear_tunnel",5,-5.5F,12.2F,0,11,3,16.3F);
-        box(b,"rear_fender",0,-5.65F,10.8F,6.1F,11.3F,1.4F,10.4F);
+        box(b,"rear_tunnel",0,-5.5F,12.2F,0,11,3,16.3F);
+        box(b,"rear_fender",0,-5.8F,10.2F,5.2F,11.6F,2.0F,11.3F);
         box(b,"seat_base",8,-2.8F,9.1F,-.2F,5.6F,1.7F,12.4F);
         box(b,"saddle",1,-2.55F,7.3F,.3F,5.1F,1.8F,10.5F);
         box(b,"seat_end",1,-2.2F,7.9F,10.8F,4.4F,1.2F,1.4F);
         box(b,"rear_handle",3,-4.8F,10F,15.3F,9.6F,1.0F,1.2F);
-        box(b,"engine_cradle",8,-5.8F,12.8F,-12.5F,11.6F,2.4F,12.5F);
-        b.addOrReplaceChild("bonnet",add(CubeListBuilder.create(),0,-5.35F,-2F,-7F,10.7F,3.8F,14F),PartPose.offsetAndRotation(0,9.3F,-8.6F,.25F,0,0));
-        b.addOrReplaceChild("bonnet_ridge",add(CubeListBuilder.create(),0,-3.7F,-2.6F,-5.8F,7.4F,.6F,11.6F),PartPose.offsetAndRotation(0,9.3F,-8.6F,.25F,0,0));
-        box(b,"nose",0,-4.6F,10.5F,-16.1F,9.2F,3.6F,2.2F);
-        box(b,"lamp_bezel",8,-4.1F,10.55F,-16.4F,8.2F,2F,.4F);
+        box(b,"engine_cradle",0,-5.8F,12.8F,-12.5F,11.6F,2.4F,12.5F);
+        b.addOrReplaceChild("bonnet",add(CubeListBuilder.create(),0,-5.7F,-2.8F,-5.9F,11.4F,4.6F,11.8F),PartPose.offsetAndRotation(0,9.5F,-8.1F,.40F,0,0));
+        b.addOrReplaceChild("bonnet_nose",add(CubeListBuilder.create(),0,-4.45F,-1.8F,-2.8F,8.9F,3.8F,5.6F),PartPose.offsetAndRotation(0,11.4F,-14.2F,.19F,0,0));
+        box(b,"nose",0,-4.6F,11.3F,-16.7F,9.2F,2.9F,2.0F);
+        box(b,"lamp_bezel",8,-4.1F,10.55F,-16.85F,8.2F,2F,.4F);
         box(b,"bumper",3,-5.4F,14.4F,-17.2F,10.8F,1F,1.3F);
-        box(b,"console",8,-3.8F,5.9F,-4.3F,7.6F,2.5F,3.8F);
-        b.addOrReplaceChild("windscreen",add(CubeListBuilder.create(),4,-3.5F,-4F,-.3F,7F,4F,.6F),PartPose.offsetAndRotation(0,6.1F,-4.6F,-.48F,0,0));
+        box(b,"console",0,-3.8F,5.9F,-4.3F,7.6F,2.5F,3.8F);
+        b.addOrReplaceChild("windscreen",add(CubeListBuilder.create(),4,-3.75F,-5F,-.3F,7.5F,5F,.6F),PartPose.offsetAndRotation(0,6.1F,-4.6F,-.48F,0,0));
         for(int side:new int[]{-1,1}){
          float x=side<0?-6.65F:5.25F;
-         b.addOrReplaceChild("side_panel"+side,add(CubeListBuilder.create(),0,-.75F,-2F,-5.1F,1.5F,4F,10.2F),PartPose.offsetAndRotation(side*5.25F,11.3F,-6F,.22F,0,side*.13F));
+         b.addOrReplaceChild("side_panel"+side,add(CubeListBuilder.create(),0,-.75F,-2.4F,-5.4F,1.5F,4.8F,10.8F),PartPose.offsetAndRotation(side*5.25F,11.3F,-6F,.22F,0,side*.13F));
          box(b,"floor"+side,3,x,14.1F,0,1.4F,1.1F,11.2F);
          box(b,"running_board"+side,5,side<0?-7.7F:5.7F,14.1F,0,2F,.4F,10.8F);
          for(int j=0;j<4;j++)box(b,"cleat"+side+"_"+j,3,side<0?-7.65F:5.75F,13.85F,1+j*2.7F,1.9F,.25F,.65F);
@@ -94,18 +94,60 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
             root.addOrReplaceChild("tread"+i,tread,PartPose.ZERO);
         }
         CubeListBuilder lamp=CubeListBuilder.create();
-        add(lamp,6,-3.65F,10.85F,-16.62F,7.3F,1.35F,0.35F);
+        add(lamp,6,-3.65F,10.85F,-17.02F,7.3F,1.35F,0.35F);
         add(lamp,7,-2.55F,11.4F,17.03F,5.1F,0.85F,0.25F);
         root.addOrReplaceChild("lamps",lamp,PartPose.ZERO);
         root.addOrReplaceChild("lit",lamp,PartPose.ZERO);
-        ModelPart r=LayerDefinition.create(mesh,512,192).bakeRoot();
+        ModelPart r=LayerDefinition.create(mesh,512,512).bakeRoot();
         body=r.getChild("body");lamps=r.getChild("lamps");lit=r.getChild("lit");
         leftSki=r.getChild("leftSki");rightSki=r.getChild("rightSki");bars=r.getChild("bars");
         for(int i=0;i<wheels.length;i++)wheels[i]=r.getChild("wheel"+i);
         for(int i=0;i<treads.length;i++)treads[i]=r.getChild("tread"+i);
     }
+    private static final java.util.Map<String,int[]> UV=new java.util.HashMap<>();
+    static {
+        UV.put("0:150:480:1080",new int[]{1,225});
+        UV.put("0:760:250:380",new int[]{31,225});
+        UV.put("0:890:380:560",new int[]{59,225});
+        UV.put("0:920:290:200",new int[]{93,225});
+        UV.put("0:1100:300:1630",new int[]{121,225});
+        UV.put("0:1140:460:1180",new int[]{181,225});
+        UV.put("0:1160:200:1130",new int[]{233,225});
+        UV.put("0:1160:240:1250",new int[]{285,225});
+        UV.put("1:160:400:400",new int[]{339,225});
+        UV.put("1:280:150:160",new int[]{355,225});
+        UV.put("1:440:120:140",new int[]{369,225});
+        UV.put("1:510:180:1050",new int[]{387,225});
+        UV.put("2:950:525:1800",new int[]{425,225});
+        UV.put("3:8:25:300",new int[]{485,225});
+        UV.put("3:110:860:100",new int[]{497,225});
+        UV.put("3:140:110:1120",new int[]{1,253});
+        UV.put("3:176:310:170",new int[]{33,253});
+        UV.put("3:190:25:65",new int[]{45,253});
+        UV.put("3:210:90:90",new int[]{55,253});
+        UV.put("3:316:105:400",new int[]{67,253});
+        UV.put("3:340:115:1640",new int[]{87,253});
+        UV.put("3:960:100:120",new int[]{133,253});
+        UV.put("3:996:86:130",new int[]{161,253});
+        UV.put("3:1080:100:130",new int[]{189,253});
+        UV.put("3:1140:240:2700",new int[]{219,253});
+        UV.put("4:750:500:60",new int[]{301,253});
+        UV.put("5:90:40:1480",new int[]{323,253});
+        UV.put("5:130:400:130",new int[]{359,253});
+        UV.put("5:130:800:120",new int[]{371,253});
+        UV.put("5:190:264:264",new int[]{383,253});
+        UV.put("5:200:40:1080",new int[]{397,253});
+        UV.put("5:900:105:160",new int[]{427,253});
+        UV.put("5:1060:100:100",new int[]{453,253});
+        UV.put("6:730:135:35",new int[]{481,253});
+        UV.put("7:510:85:25",new int[]{1,287});
+        UV.put("8:30:260:360",new int[]{19,287});
+        UV.put("8:220:75:920",new int[]{33,287});
+        UV.put("8:560:170:1240",new int[]{63,287});
+        UV.put("8:820:200:40",new int[]{105,287});
+    }
     private static CubeListBuilder add(CubeListBuilder c,int mat,float x,float y,float z,float w,float h,float d){
-        return c.texOffs((mat%4)*128,(mat/4)*64).addBox(x,y,z,w,h,d);
+        int[] uv=UV.get(mat+":"+Math.round(w*100)+":"+Math.round(h*100)+":"+Math.round(d*100));return c.texOffs(uv==null?(mat%4)*128:uv[0],uv==null?(mat/4)*64:uv[1]).addBox(x,y,z,w,h,d);
     }
     private static void box(PartDefinition p,String name,int mat,float x,float y,float z,float w,float h,float d){
         p.addOrReplaceChild(name,add(CubeListBuilder.create(),mat,x,y,z,w,h,d),PartPose.ZERO);

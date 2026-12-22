@@ -54,11 +54,12 @@ public final class AlpineEntity extends Entity {
   var surface=new SnowmobilePhysics.Surface(cap,snow?.84f:.98f,snow?.012f:.050f);
   boolean press=(input&32)!=0;boolean jump=false;
   if(press&&supported){jumpCharge=Math.min(16,jumpCharge+1);}
-  if(!press&&jumpHeld&&jumpCharge>0&&supported){fall=.28+Math.min(.48,Math.abs(physics.actualSpeed())*.38)+jumpCharge*.009;jump=true;}
+  if(!press&&jumpHeld&&jumpCharge>0&&supported){fall=.28+Math.min(.48,Math.abs(physics.actualSpeed())*.38)+jumpCharge*.009;jump=true;level().playSound(null,blockPosition(),Skiing.POWER_JUMP.get(),net.minecraft.sounds.SoundSource.PLAYERS,.8f,.9f+(float)Math.min(.4,Math.abs(physics.actualSpeed())*.2));}
   if(!press)jumpCharge=0;jumpHeld=press;
   setMaxUpStep(Math.abs(physics.actualSpeed())>.18f?1.05f:.35f);
   if(supported&&!jump)setOnGround(true);
-  var motion=physics.tick(surface,getYRot(),supported||near&&!jump&&fall<=0,rider&&!isInWater(),isInWater(),control);
+  boolean wasDrifting=physics.drifting();var motion=physics.tick(surface,getYRot(),supported||near&&!jump&&fall<=0,rider&&!isInWater(),isInWater(),control);
+  if(!wasDrifting&&physics.drifting())level().playSound(null,blockPosition(),Skiing.ALPINE_DRIFT.get(),net.minecraft.sounds.SoundSource.PLAYERS,.65f,.9f);
   setYRot(Mth.wrapDegrees(getYRot()+motion.yawChange()*(board()?.8f:1.1f)));
   if(!jump)fall=supported&&fall<=0?-.08:Math.max(-1.1,fall-.08);
   Vec3 before=position();setDeltaMovement(motion.x(),fall,motion.z());int steps=Math.max(1,(int)Math.ceil(Math.hypot(motion.x(),motion.z())/.3));boolean wall=false;

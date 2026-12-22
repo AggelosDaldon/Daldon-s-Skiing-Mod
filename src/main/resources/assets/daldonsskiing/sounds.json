@@ -24,5 +24,15 @@
         "stream": false
       }
     ]
+  },
+  "alpine_drift": {
+    "sounds": [
+      "daldonsskiing:alpine/drift"
+    ]
+  },
+  "power_jump": {
+    "sounds": [
+      "daldonsskiing:alpine/jump"
+    ]
   }
 }

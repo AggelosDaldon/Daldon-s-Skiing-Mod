@@ -6,7 +6,8 @@
   "refmap": "daldonsskiing.refmap.json",
   "mixins": [],
   "client": [
-    "SnowmobileRiderMixin"
+    "SnowmobileRiderMixin",
+    "ParticleEngineMixin"
   ],
   "injectors": {
     "defaultRequire": 1

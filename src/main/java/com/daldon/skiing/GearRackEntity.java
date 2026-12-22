@@ -27,5 +27,5 @@ public final class GearRackEntity extends BlockEntity implements Container{
  @Override public void load(CompoundTag t){super.load(t);ContainerHelper.loadAllItems(t,items);}
  @Override public CompoundTag getUpdateTag(){return saveWithoutMetadata();}
  @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
- @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(){return new net.minecraft.world.phys.AABB(worldPosition).inflate(1.1);}
+ @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(){return new net.minecraft.world.phys.AABB(worldPosition).inflate(2.0);}
 }

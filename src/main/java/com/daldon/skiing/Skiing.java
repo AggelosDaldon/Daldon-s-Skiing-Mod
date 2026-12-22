@@ -40,6 +40,8 @@ public final class Skiing {
  public static final RegistryObject<EntityType<AlpineEntity>> ALPINE=VEHICLES.register("alpine_gear",()->EntityType.Builder.<AlpineEntity>of(AlpineEntity::new,MobCategory.MISC).sized(.9f,.24f).clientTrackingRange(12).updateInterval(1).build(ID+":alpine_gear"));
  public static final RegistryObject<SoundEvent> SNOWMOBILE_ENGINE=SOUNDS.register("snowmobile_engine",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"snowmobile_engine")));
  public static final RegistryObject<SoundEvent> SNOWMOBILE_ENGINE_REV=SOUNDS.register("snowmobile_engine_rev",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"snowmobile_engine_rev")));
+ public static final RegistryObject<SoundEvent> ALPINE_DRIFT=SOUNDS.register("alpine_drift",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"alpine_drift")));
+ public static final RegistryObject<SoundEvent> POWER_JUMP=SOUNDS.register("power_jump",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"power_jump")));
  public static final RegistryObject<SoundEvent> ALPINE_SLIDE=SOUNDS.register("alpine_slide",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"alpine_slide")));
  public static final RegistryObject<CableAnchorBlock> CABLE_STATION=BLOCKS.register("cable_station",()->new CableAnchorBlock(true,BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(3F).noOcclusion()));
  public static final RegistryObject<CableAnchorBlock> CABLE_SUPPORT=BLOCKS.register("cable_support",()->new CableAnchorBlock(false,BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(3F).noOcclusion()));
@@ -65,5 +67,5 @@ public final class Skiing {
  public static final RegistryObject<CreativeModeTab> TAB=TABS.register("skiing",()->CreativeModeTab.builder().title(Component.translatable("itemGroup.daldonsskiing")).icon(()->new ItemStack(SNOWBOARD.get())).displayItems((p,o)->{
   o.accept(CABLE_STATION_ITEM.get());o.accept(CABLE_SUPPORT_ITEM.get());o.accept(CABLE_LINKER.get());o.accept(CONTROLLER_ITEM.get());o.accept(DISPLAY_ITEM.get());o.accept(SNOWMOBILE.get());o.accept(SNOWBOARD.get());o.accept(SKIS.get());o.accept(SKI_POLE.get());o.accept(POLE_RACK_ITEM.get());o.accept(SKI_RACK_ITEM.get());o.accept(BOARD_RACK_ITEM.get());for(var c:DyeColor.values()){o.accept(SNOWMOBILE_COLORS.get(c).get());o.accept(BOARD_COLORS.get(c).get());o.accept(SKI_COLORS.get(c).get());}
  }).build());
- public Skiing(){var b=FMLJavaModLoadingContext.get().getModEventBus();BLOCKS.register(b);ITEMS.register(b);VEHICLES.register(b);ENTITIES.register(b);MENUS.register(b);SOUNDS.register(b);TABS.register(b);SnowmobileNetwork.init();}
+ public Skiing(){net.minecraftforge.fml.ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT,ClientOptions.SPEC,"daldonsskiing-client.toml");var b=FMLJavaModLoadingContext.get().getModEventBus();BLOCKS.register(b);ITEMS.register(b);VEHICLES.register(b);ENTITIES.register(b);MENUS.register(b);SOUNDS.register(b);TABS.register(b);SnowmobileNetwork.init();}
 }

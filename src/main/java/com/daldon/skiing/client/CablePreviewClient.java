@@ -14,13 +14,16 @@ public final class CablePreviewClient {
  @SubscribeEvent public static void render(RenderLevelStageEvent e){
   if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
   Minecraft mc=Minecraft.getInstance();if(mc.level==null||mc.player==null||!(mc.hitResult instanceof BlockHitResult hit))return;
-  var stack=mc.player.getMainHandItem();if(!(stack.getItem() instanceof CableLinkItem))stack=mc.player.getOffhandItem();if(!(stack.getItem() instanceof CableLinkItem)||!stack.hasTag())return;
+  var stack=mc.player.getMainHandItem();if(!(stack.getItem() instanceof CableLinkItem)||!stack.hasTag())stack=mc.player.getOffhandItem();if(!(stack.getItem() instanceof CableLinkItem)||!stack.hasTag())return;
   CompoundTag tag=stack.getTag();if(!mc.level.dimension().location().toString().equals(tag.getString("Dimension")))return;var nodes=CableRoute.decode(tag.getList("Nodes",10));if(nodes.isEmpty())return;
   BlockPos start=nodes.get(nodes.size()-1).pos(),end=hit.getBlockPos();
-  if(!mc.level.getBlockState(end).is(Skiing.CABLE_STATION.get())&&!mc.level.getBlockState(end).is(Skiing.CABLE_SUPPORT.get()))end=end.relative(hit.getDirection());
+  if(!mc.level.getBlockState(end).is(Skiing.CABLE_STATION.get())&&!mc.level.getBlockState(end).is(Skiing.CABLE_SUPPORT.get())&&!mc.level.getBlockState(end).canBeReplaced())end=end.relative(hit.getDirection());
   Vec3 a=Vec3.atCenterOf(start),b=Vec3.atCenterOf(end);double len=a.distanceTo(b);
   BlockPos prev=nodes.size()>1?nodes.get(nodes.size()-2).pos():null;
-  boolean ok=len>=8&&len<=CableRoute.MAX_SPAN&&!start.equals(end)&&mc.level.getBlockEntity(end) instanceof CableAnchorEntity anchor&&anchor.route==null;
+  int dx=end.getX()-start.getX(),dz=end.getZ()-start.getZ();
+  boolean straight=dx==0||dz==0||Math.abs(dx)==Math.abs(dz);
+  if(prev!=null){long ax=start.getX()-prev.getX(),az=start.getZ()-prev.getZ();straight=ax*dz-az*dx==0&&ax*dx+az*dz>0;}
+  boolean ok=len>=8&&len<=CableRoute.MAX_SPAN&&straight&&(dx!=0||dz!=0);
   // Green only when both lanes have verified clearance in loaded client chunks.
 
   Vec3 cam=e.getCamera().getPosition();var pose=e.getPoseStack();pose.pushPose();pose.translate(-cam.x,-cam.y,-cam.z);

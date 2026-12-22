@@ -30,14 +30,16 @@ public final class GearRackClient {
    var f=rack.getBlockState().getValue(GearRackBlock.FACING);
    pose.pushPose();pose.translate(.5,0,.5);pose.mulPose(Axis.YP.rotationDegrees(-f.toYRot()));
    for(int i=0;i<rack.getContainerSize();i++){var stack=rack.getItem(i);if(stack.isEmpty())continue;
-    pose.pushPose();int n=rack.getContainerSize();pose.translate((i-(n-1)*.5)*(rack.kind()==0?.18:.30),rack.kind()==2?.68:.53,.19);
+    pose.pushPose();int n=rack.getContainerSize();if(rack.kind()==0)pose.translate((i-2)*.18,.58,-.12);
+    else if(rack.kind()==1)pose.translate(0,1.10,(i-1)*.27);
+    else pose.translate(0,.64,-.10);
     if(rack.kind()==0){
-     pose.scale(.86f,.86f,.86f);
+     pose.scale(1f,1f,1f);
      Minecraft.getInstance().getItemRenderer().renderStatic(stack,ItemDisplayContext.FIXED,light,overlay,pose,b,rack.getLevel(),i);
     }else{
      boolean board=rack.kind()==2;int color=-1;
      for(var entry:(board?Skiing.BOARD_COLORS:Skiing.SKI_COLORS).entrySet())if(stack.is(entry.getValue().get()))color=entry.getKey().getId();
-     float scale=board?.80f:.44f;pose.scale(scale,scale,scale);
+     float scale=1f;pose.scale(scale,scale,scale);
      if(board)pose.mulPose(Axis.ZP.rotationDegrees(90));
      pose.mulPose(Axis.XP.rotationDegrees(90));pose.scale(-1,-1,1);
      gear.draw(board,color,pose,b,light);

@@ -17,7 +17,7 @@ public final class CableCabinRenderer extends EntityRenderer<CableCabin> {
     final List<Batch> batches=new ArrayList<>();
     static ResourceLocation texture(int i){return new ResourceLocation(Skiing.ID,"textures/entity/cable/m"+i+".png");}
     public CableCabinRenderer(EntityRendererProvider.Context c){
-        super(c);shadowRadius=.4f;
+        super(c);shadowRadius=0;
         try(DataInputStream in=new DataInputStream(openCabinModel())){
             int n=in.readInt();for(int i=0;i<n;i++){int m=in.readInt(),door=in.readInt(),size=in.readInt();float[] vs=new float[size*8];for(int j=0;j<vs.length;j++)vs[j]=in.readFloat();batches.add(new Batch(m,door,vs));}
         }catch(IOException ex){throw new IllegalStateException("Cabin model missing",ex);}
@@ -42,7 +42,7 @@ public final class CableCabinRenderer extends EntityRenderer<CableCabin> {
         }
         // Painted fleet number on the two side panels, not floating above the cabin.
         for(int side:new int[]{-1,1}){
-            pose.pushPose();pose.translate(side*1.226,0.65,0);pose.mulPose(Axis.YP.rotationDegrees(side*90));pose.scale(.016f,-.016f,.016f);
+            pose.pushPose();pose.translate(side*1.23,0.69,0);pose.mulPose(Axis.YP.rotationDegrees(side*90));pose.scale(.016f,-.016f,.016f);
             String n=String.format(java.util.Locale.ROOT,"%02d",e.number());var font=Minecraft.getInstance().font;
             font.drawInBatch(n,-font.width(n)/2f,-4,0xffeee6d4,false,pose.last().pose(),buffers,net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,light);
             pose.popPose();

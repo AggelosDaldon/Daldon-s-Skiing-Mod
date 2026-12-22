@@ -91,7 +91,4 @@ public final class CableService {
   if(l.getGameTime()%15!=0)return;
   for(var line:CableRoute.get(l).lines.values())if(line.running)for(var car:line.cars)ticket(l,car.last,car.id);
  }
- @SubscribeEvent public static void dismount(EntityMountEvent e){
-  if(e.isDismounting()&&e.getEntityBeingMounted() instanceof CableCabin c&&e.getEntityMounting() instanceof Player p&&p.isAlive()&&!c.canDismount(p))e.setCanceled(true);
- }
 }

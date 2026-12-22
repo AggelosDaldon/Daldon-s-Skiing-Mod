@@ -42,7 +42,7 @@ public final class SnowmobileClient {
             SOUNDS.clear();REVS.clear();TRAIL_POS.clear();lastLevel=mc.level;previous=-1;lastVehicle=-1;
         }
         if(mc.player==null||mc.level==null)return;
-        if(mc.player.getVehicle() instanceof SnowmobileEntity || mc.player.getVehicle() instanceof AlpineEntity || mc.player.getVehicle() instanceof CableCabin){
+        if(mc.player.getVehicle() instanceof SnowmobileEntity || mc.player.getVehicle() instanceof AlpineEntity){
             Entity e=mc.player.getVehicle();
             int keys=0;
             if(mc.screen==null){
@@ -50,6 +50,12 @@ public final class SnowmobileClient {
                 if(mc.options.keyDown.isDown())keys|=2;
                 if(mc.options.keyLeft.isDown())keys|=4;
                 if(mc.options.keyRight.isDown())keys|=8;
+                var mode=ClientOptions.CAMERA.get();
+                boolean ctrl=net.minecraft.client.gui.screens.Screen.hasControlDown();
+                if(mode==ClientOptions.Steering.ALWAYS||mode==ClientOptions.Steering.HOLD_CTRL&&ctrl){
+                    keys&=~12;float delta=net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot()-e.getYRot());
+                    if(delta>3.5f)keys|=8;else if(delta<-3.5f)keys|=4;
+                }
                 if(e instanceof AlpineEntity){if(mc.options.keyJump.isDown())keys|=32;if(ALPINE_DRIFT.isDown())keys|=16;}else if(mc.options.keyJump.isDown())keys|=16;
             }
             if(keys!=previous||lastVehicle!=e.getId()||++ticks%5==0){

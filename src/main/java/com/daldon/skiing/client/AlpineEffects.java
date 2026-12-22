@@ -19,8 +19,8 @@ public final class AlpineEffects {
   if(e.phase!=TickEvent.Phase.END)return;var mc=Minecraft.getInstance();if(mc.level==null){for(var s:sounds.values())s.finish();sounds.clear();prev.clear();return;}sounds.entrySet().removeIf(x->x.getValue().isStopped());
   Set<Integer> seen=new HashSet<>();
   for(var ent:mc.level.entitiesForRendering())if(ent instanceof AlpineEntity g){
-   seen.add(g.getId());Vec3 now=g.position(),old=prev.put(g.getId(),now);float speed=Math.abs(g.speed());if(speed<.035||!g.snow())continue;
-   if(!sounds.containsKey(g.getId())){Slide s=new Slide(g);sounds.put(g.getId(),s);mc.getSoundManager().play(s);}
+   seen.add(g.getId());Vec3 now=g.position(),old=prev.put(g.getId(),now);float speed=Math.abs(g.speed());if(speed>.02&&!sounds.containsKey(g.getId())){Slide s=new Slide(g);sounds.put(g.getId(),s);mc.getSoundManager().play(s);}
+   if(speed<.035||!g.snow())continue;
    if(old==null||old.distanceToSqr(now)>9)old=now;
    double rad=Math.toRadians(g.getYRot()),dx=Math.sin(rad),dz=-Math.cos(rad);int count=3+(int)(speed*11)+(g.drifting()?5:0);
    for(int i=0;i<count;i++){Vec3 p=old.lerp(now,(i+.5)/count);double side=(mc.level.random.nextDouble()-.5)*.62;double x=p.x+dx*.6+Math.cos(rad)*side,z=p.z+dz*.6+Math.sin(rad)*side;
@@ -33,6 +33,6 @@ public final class AlpineEffects {
  static final class Slide extends AbstractTickableSoundInstance{
   final AlpineEntity gear;Slide(AlpineEntity g){super(Skiing.ALPINE_SLIDE.get(),SoundSource.NEUTRAL,RandomSource.create());gear=g;looping=true;delay=0;volume=.05f;pitch=.6f;x=g.getX();y=g.getY();z=g.getZ();}
   void finish(){stop();}
-  @Override public void tick(){float s=Math.abs(gear.speed());if(gear.isRemoved()||s<.025||!gear.snow()){stop();return;}x=gear.getX();y=gear.getY();z=gear.getZ();volume=Math.min(.65f,.06f+s*.43f+(gear.drifting()?.12f:0));pitch=.65f+Math.min(.8f,s*.55f);}
+  @Override public void tick(){float s=Math.abs(gear.speed());if(gear.isRemoved()){stop();return;}x=gear.getX();y=gear.getY();z=gear.getZ();float target=s<.015f?.001f:Math.min(.65f,.025f+s*.43f+(gear.drifting()?.12f:0))*(gear.snow()?1:.43f);volume+=(target-volume)*.18f;pitch+=(.65f+Math.min(.8f,s*.55f)-pitch)*.18f;}
  }
 }
