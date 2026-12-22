@@ -1,0 +1,29 @@
+buildscript {
+    repositories { maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }; mavenCentral() }
+    dependencies { classpath 'org.spongepowered:mixingradle:0.7-SNAPSHOT' }
+}
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+apply plugin: 'org.spongepowered.mixin'
+mixin { add sourceSets.main, 'daldonsskiing.refmap.json'; config 'daldonsskiing.mixins.json' }
+group = 'com.daldon.skiing'
+version = '0.1.0'
+base { archivesName = 'Daldons-Skiing-1.20.1' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs {
+        client { workingDirectory project.file('run'); mods { daldonsskiing { source sourceSets.main } } }
+        server { workingDirectory project.file('run-server'); args '--nogui'; mods { daldonsskiing { source sourceSets.main } } }
+    }
+}
+repositories { mavenCentral(); maven { url = 'https://repo.spongepowered.org/repository/maven-public/' } }
+dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.0'; annotationProcessor 'org.spongepowered:mixin:0.8.5:processor' }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+jar.finalizedBy('reobfJar')
+
+jar { manifest { attributes 'MixinConfigs': 'daldonsskiing.mixins.json' } }
+
+

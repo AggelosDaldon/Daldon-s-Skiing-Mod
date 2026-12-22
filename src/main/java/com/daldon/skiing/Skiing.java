@@ -1,0 +1,58 @@
+package com.daldon.skiing;
+import java.util.*;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.item.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.*;
+
+@Mod(Skiing.ID)
+public final class Skiing {
+ public static final String ID="daldonsskiing";
+ public static final DeferredRegister<Block> BLOCKS=DeferredRegister.create(ForgeRegistries.BLOCKS,ID);
+ public static final DeferredRegister<Item> ITEMS=DeferredRegister.create(ForgeRegistries.ITEMS,ID);
+ public static final DeferredRegister<EntityType<?>> VEHICLES=DeferredRegister.create(ForgeRegistries.ENTITY_TYPES,ID);
+ public static final DeferredRegister<BlockEntityType<?>> ENTITIES=DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES,ID);
+ public static final DeferredRegister<MenuType<?>> MENUS=DeferredRegister.create(ForgeRegistries.MENU_TYPES,ID);
+ public static final DeferredRegister<SoundEvent> SOUNDS=DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,ID);
+ public static final DeferredRegister<CreativeModeTab> TABS=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,ID);
+ public static final RegistryObject<EntityType<SnowmobileEntity>> SNOWMOBILE_ENTITY=VEHICLES.register("snowmobile",()->EntityType.Builder.<SnowmobileEntity>of(SnowmobileEntity::new,MobCategory.MISC).sized(1.75F,1.65F).clientTrackingRange(10).updateInterval(1).build(ID+":snowmobile"));
+ public static final RegistryObject<Block> SNOWMOBILE_LIGHT=BLOCKS.register("snowmobile_light",SnowmobileLightBlock::new);
+ public static final RegistryObject<Item> SNOWMOBILE=ITEMS.register("snowmobile",SnowmobileItem::new);
+ public static final Map<DyeColor,RegistryObject<Item>> SNOWMOBILE_COLORS=new EnumMap<>(DyeColor.class);
+ public static final Map<DyeColor,RegistryObject<Item>> BOARD_COLORS=new EnumMap<>(DyeColor.class), SKI_COLORS=new EnumMap<>(DyeColor.class);
+ static {for(DyeColor c:DyeColor.values()){
+  SNOWMOBILE_COLORS.put(c,ITEMS.register(c.getName()+"_snowmobile",()->new SnowmobileItem(c.getId())));
+  BOARD_COLORS.put(c,ITEMS.register(c.getName()+"_snowboard",()->new AlpineItem(true,c.getId())));
+  SKI_COLORS.put(c,ITEMS.register(c.getName()+"_skis",()->new AlpineItem(false,c.getId())));
+ }}
+ public static final RegistryObject<Item> SNOWBOARD=ITEMS.register("snowboard",()->new AlpineItem(true,-1)), SKIS=ITEMS.register("skis",()->new AlpineItem(false,-1));
+ public static final RegistryObject<EntityType<AlpineEntity>> ALPINE=VEHICLES.register("alpine_gear",()->EntityType.Builder.<AlpineEntity>of(AlpineEntity::new,MobCategory.MISC).sized(.9f,.24f).clientTrackingRange(12).updateInterval(1).build(ID+":alpine_gear"));
+ public static final RegistryObject<SoundEvent> SNOWMOBILE_ENGINE=SOUNDS.register("snowmobile_engine",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"snowmobile_engine")));
+ public static final RegistryObject<SoundEvent> SNOWMOBILE_ENGINE_REV=SOUNDS.register("snowmobile_engine_rev",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"snowmobile_engine_rev")));
+ public static final RegistryObject<SoundEvent> ALPINE_SLIDE=SOUNDS.register("alpine_slide",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"alpine_slide")));
+ public static final RegistryObject<CableAnchorBlock> CABLE_STATION=BLOCKS.register("cable_station",()->new CableAnchorBlock(true,BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(3F).noOcclusion()));
+ public static final RegistryObject<CableAnchorBlock> CABLE_SUPPORT=BLOCKS.register("cable_support",()->new CableAnchorBlock(false,BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(3F).noOcclusion()));
+ public static final RegistryObject<Item> CABLE_STATION_ITEM=ITEMS.register("cable_station",()->new BlockItem(CABLE_STATION.get(),new Item.Properties()));
+ public static final RegistryObject<Item> CABLE_SUPPORT_ITEM=ITEMS.register("cable_support",()->new BlockItem(CABLE_SUPPORT.get(),new Item.Properties()));
+ public static final RegistryObject<Item> CABLE_LINKER=ITEMS.register("cable_linker",CableLinkItem::new);
+ public static final RegistryObject<BlockEntityType<CableAnchorEntity>> CABLE_ANCHOR_ENTITY=ENTITIES.register("cable_anchor",()->BlockEntityType.Builder.of(CableAnchorEntity::new,CABLE_STATION.get(),CABLE_SUPPORT.get()).build(null));
+ public static final RegistryObject<EntityType<CableCabin>> CABLE_CABIN=VEHICLES.register("cable_cabin",()->EntityType.Builder.<CableCabin>of(CableCabin::new,MobCategory.MISC).sized(2.5F,2.5F).clientTrackingRange(20).updateInterval(1).build(ID+":cable_cabin"));
+ public static final RegistryObject<CableControllerBlock> CONTROLLER=BLOCKS.register("cable_controller",()->new CableControllerBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(3F).noOcclusion()));
+ public static final RegistryObject<Item> CONTROLLER_ITEM=ITEMS.register("cable_controller",()->new BlockItem(CONTROLLER.get(),new Item.Properties()));
+ public static final RegistryObject<BlockEntityType<CableControllerEntity>> CONTROLLER_ENTITY=ENTITIES.register("cable_controller",()->BlockEntityType.Builder.of(CableControllerEntity::new,CONTROLLER.get()).build(null));
+ public static final RegistryObject<MenuType<CableControlMenu>> CONTROL_MENU=MENUS.register("cable_controller",()->IForgeMenuType.create(CableControlMenu::new));
+ public static final RegistryObject<CreativeModeTab> TAB=TABS.register("skiing",()->CreativeModeTab.builder().title(Component.translatable("itemGroup.daldonsskiing")).icon(()->new ItemStack(SNOWBOARD.get())).displayItems((p,o)->{
+  o.accept(CABLE_STATION_ITEM.get());o.accept(CABLE_SUPPORT_ITEM.get());o.accept(CABLE_LINKER.get());o.accept(CONTROLLER_ITEM.get());o.accept(SNOWMOBILE.get());o.accept(SNOWBOARD.get());o.accept(SKIS.get());for(var c:DyeColor.values()){o.accept(SNOWMOBILE_COLORS.get(c).get());o.accept(BOARD_COLORS.get(c).get());o.accept(SKI_COLORS.get(c).get());}
+ }).build());
+ public Skiing(){var b=FMLJavaModLoadingContext.get().getModEventBus();BLOCKS.register(b);ITEMS.register(b);VEHICLES.register(b);ENTITIES.register(b);MENUS.register(b);SOUNDS.register(b);TABS.register(b);SnowmobileNetwork.init();}
+}

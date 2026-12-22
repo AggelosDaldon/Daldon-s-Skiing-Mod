@@ -1,0 +1,28 @@
+{
+  "snowmobile_engine": {
+    "subtitle": "subtitles.daldonsskiing.snowmobile_engine",
+    "sounds": [
+      {
+        "name": "daldonsskiing:snowmobile/engine",
+        "stream": false
+      }
+    ]
+  },
+  "snowmobile_engine_rev": {
+    "sounds": [
+      {
+        "name": "daldonsskiing:snowmobile/engine_rev",
+        "stream": false
+      }
+    ]
+  },
+  "alpine_slide": {
+    "subtitle": "subtitles.daldonsskiing.alpine_slide",
+    "sounds": [
+      {
+        "name": "daldonsskiing:alpine/slide",
+        "stream": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "daldonsskiing:block/cable_controller"
+    },
+    "facing=east": {
+      "model": "daldonsskiing:block/cable_controller",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "daldonsskiing:block/cable_controller",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "daldonsskiing:block/cable_controller",
+      "y": 270
+    }
+  }
+}

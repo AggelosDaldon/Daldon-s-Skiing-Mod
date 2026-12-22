@@ -1,0 +1,59 @@
+package com.daldon.skiing;
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
+
+public final class CableRoute extends SavedData {
+ public static final int MAX_NODES=48,MAX_SPAN=256,MAX_CABINS=12;
+ public static final double LANE=1.85, HANG=3.375;
+ public record Node(BlockPos pos,boolean station){public Vec3 anchor(){return Vec3.atCenterOf(pos);}}
+ public record Point(Vec3 anchor,int node,boolean stop){public Vec3 floor(){return anchor.add(0,-HANG,0);}}
+ public static Vec3 tangent(BlockPos prev,BlockPos pos,BlockPos next){
+  Vec3 v=Vec3.atCenterOf(next==null?pos:next).subtract(Vec3.atCenterOf(prev==null?pos:prev));v=new Vec3(v.x,0,v.z);
+  return v.lengthSqr()<.001?new Vec3(0,0,1):v.normalize();
+ }
+ public static Vec3 lane(BlockPos prev,BlockPos pos,BlockPos next,int side){Vec3 v=tangent(prev,pos,next);return Vec3.atCenterOf(pos).add(-v.z*LANE*side,0,v.x*LANE*side);}
+ public static List<Vec3> turn(BlockPos prev,BlockPos pos,BlockPos next,boolean end){
+  Vec3 t=tangent(prev,pos,next),c=Vec3.atCenterOf(pos),s=new Vec3(-t.z,0,t.x);List<Vec3> list=new ArrayList<>();
+  for(int j=0;j<=12;j++){double a=Math.PI*j/12;list.add(c.add(s.scale(LANE*Math.cos(a)*(end?1:-1))).add(t.scale(LANE*Math.sin(a)*(end?1:-1))));}
+  return list;
+ }
+ public static List<Point> path(List<Node> ns){
+  List<Point> p=new ArrayList<>();int n=ns.size();
+  for(int i=0;i<n;i++)p.add(new Point(lane(i==0?null:ns.get(i-1).pos,ns.get(i).pos,i==n-1?null:ns.get(i+1).pos,1),i,true));
+  var end=turn(ns.get(n-2).pos,ns.get(n-1).pos,null,true);for(int i=1;i<end.size()-1;i++)p.add(new Point(end.get(i),n-1,false));
+  for(int i=n-1;i>=0;i--)p.add(new Point(lane(i==0?null:ns.get(i-1).pos,ns.get(i).pos,i==n-1?null:ns.get(i+1).pos,-1),i,i>0&&i<n-1));
+  var start=turn(null,ns.get(0).pos,ns.get(1).pos,false);for(int i=1;i<start.size()-1;i++)p.add(new Point(start.get(i),0,false));
+  return p;
+ }
+ public static final class Car {
+  public UUID id;public BlockPos last;public int point;public int location;public int progress;public boolean moving;
+  Car(UUID id,BlockPos last,int point){this.id=id;this.last=last;this.point=point;}
+  CompoundTag save(){CompoundTag t=new CompoundTag();t.putUUID("Id",id);t.putLong("Last",last.asLong());t.putInt("Point",point);t.putInt("Location",location);t.putInt("Progress",progress);return t;}
+ }
+ public static final class Line {
+  public final UUID id;public final List<Node> nodes;public final List<Point> path;public final List<Car> cars=new ArrayList<>();
+  public final boolean[] stops;public final int[] wait;public boolean running=false;public int speed=28;
+  public Line(UUID id,List<Node> n){this.id=id;nodes=List.copyOf(n);path=CableRoute.path(nodes);stops=new boolean[n.size()];wait=new int[n.size()];for(int i=0;i<n.size();i++){stops[i]=n.get(i).station;wait[i]=8;}}
+  public Car car(UUID id){for(Car c:cars)if(c.id.equals(id))return c;return null;}
+  public boolean stopAt(int p){Point point=path.get(p);return point.stop&&stops[point.node];}
+  CompoundTag save(){CompoundTag t=new CompoundTag();t.putUUID("Id",id);t.put("Nodes",encode(nodes));t.putBoolean("Running",running);t.putInt("Speed",speed);int[] s=new int[stops.length];for(int i=0;i<s.length;i++)s[i]=stops[i]?1:0;t.putIntArray("Stops",s);t.putIntArray("Wait",wait);ListTag cs=new ListTag();for(Car c:cars)cs.add(c.save());t.put("Cars",cs);return t;}
+ }
+ final Map<UUID,Line> lines=new HashMap<>();
+ public static CableRoute get(ServerLevel l){return l.getDataStorage().computeIfAbsent(CableRoute::load,CableRoute::new,"daldons_skiing_cable_routes");}
+ public static ListTag encode(List<Node> nodes){ListTag list=new ListTag();for(Node n:nodes){CompoundTag p=new CompoundTag();p.putLong("P",n.pos.asLong());p.putBoolean("Station",n.station);list.add(p);}return list;}
+ public static List<Node> decode(ListTag list){List<Node> n=new ArrayList<>();for(int i=0;i<Math.min(MAX_NODES,list.size());i++){CompoundTag p=list.getCompound(i);n.add(new Node(BlockPos.of(p.getLong("P")),p.getBoolean("Station")));}return n;}
+ static CableRoute load(CompoundTag t){CableRoute d=new CableRoute();ListTag ls=t.getList("Lines",10);for(int i=0;i<ls.size();i++){
+  CompoundTag q=ls.getCompound(i);List<Node> n=decode(q.getList("Nodes",10));if(n.size()<2||!q.hasUUID("Id"))continue;
+  Line l=new Line(q.getUUID("Id"),n);l.running=q.getBoolean("Running");l.speed=Math.max(5,Math.min(60,q.getInt("Speed")));
+  int[] s=q.getIntArray("Stops"),w=q.getIntArray("Wait");for(int j=0;j<n.size();j++){if(j<s.length)l.stops[j]=s[j]!=0;if(j<w.length)l.wait[j]=Math.max(3,Math.min(120,w[j]));}l.stops[0]=l.stops[n.size()-1]=true;
+  ListTag cs=q.getList("Cars",10);for(int j=0;j<Math.min(MAX_CABINS,cs.size());j++){CompoundTag x=cs.getCompound(j);if(!x.hasUUID("Id"))continue;Car car=new Car(x.getUUID("Id"),BlockPos.of(x.getLong("Last")),Math.max(0,Math.min(l.path.size()-1,x.getInt("Point"))));car.location=x.getInt("Location");car.progress=x.getInt("Progress");l.cars.add(car);}d.lines.put(l.id,l);
+ }return d;}
+ @Override public CompoundTag save(CompoundTag t){ListTag list=new ListTag();for(Line l:lines.values())list.add(l.save());t.put("Lines",list);return t;}
+ public Line find(UUID id){return lines.get(id);}
+ public void add(Line line){lines.put(line.id,line);setDirty();}
+ public void remove(UUID id){lines.remove(id);setDirty();}
+}

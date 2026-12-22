@@ -1,0 +1,51 @@
+package com.daldon.skiing.client;
+import com.daldon.skiing.*;
+import java.util.*;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.phys.Vec3;
+public final class CableControlScreen extends AbstractContainerScreen<CableControlMenu>{
+ int selected=0,scroll=0;boolean expanded=false;Button power,stop,spawn,minus,plus,slow,fast;
+ public CableControlScreen(CableControlMenu m,Inventory inv,Component t){super(m,inv,t);imageWidth=316;imageHeight=232;}
+ Button button(int x,int y,int w,String s,Runnable run){return addRenderableWidget(Button.builder(Component.literal(s),b->run.run()).bounds(leftPos+x,topPos+y,w,18).build());}
+ void send(int n){if(menu.writable&&minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,n);}
+ @Override protected void init(){
+  imageWidth=expanded?Math.min(width-20,500):316;imageHeight=expanded?Math.min(height-20,310):232;super.init();clearWidgets();
+  button(imageWidth-78,7,70,expanded?"Collapse":"Expand map",()->{expanded=!expanded;init();});
+  if(expanded)return;
+  power=button(9,203,75,"START",()->send(0));
+  slow=button(93,203,20,"-",()->send(1));fast=button(164,203,20,"+",()->send(2));
+  stop=button(9,153,95,"Toggle stop",()->send(3));minus=button(9,176,22,"-",()->send(4));plus=button(83,176,22,"+",()->send(5));
+  spawn=button(192,203,114,"Add cabin here",()->send(6));
+  button(109,28,20,"^",()->scroll=Math.max(0,scroll-1));button(109,119,20,"v",()->scroll=Math.min(Math.max(0,menu.nodes.size()-5),scroll+1));
+ }
+ @Override protected void containerTick(){super.containerTick();if(power!=null&&!expanded){power.setMessage(Component.literal(menu.running()?"SHUT DOWN":"START"));power.active=menu.writable;stop.active=menu.writable&&selected>0&&selected<menu.nodes.size()-1;spawn.active=menu.writable&&menu.stop(selected)&&menu.count()<CableRoute.MAX_CABINS;minus.active=plus.active=slow.active=fast.active=menu.writable;}}
+ @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){
+  int x=leftPos,y=topPos;g.fill(x,y,x+imageWidth,y+imageHeight,0xff343129);g.fill(x+3,y+3,x+imageWidth-3,y+imageHeight-3,0xffc4b397);g.fill(x+5,y+5,x+imageWidth-5,y+27,0xff534a3b);
+  g.drawString(font,"CABLE CONTROL",x+10,y+11,0xfff4e3ba,false);
+  if(expanded){map(g,x+10,y+34,imageWidth-20,imageHeight-59);return;}
+  g.fill(x+9,y+29,x+107,y+139,0xff282d2a);
+  for(int j=0;j<5;j++){int i=scroll+j;if(i>=menu.nodes.size())break;int yy=y+32+j*21;if(i==selected)g.fill(x+11,yy,x+105,yy+19,0xff5d6754);var n=menu.nodes.get(i);g.drawString(font,(menu.stop(i)?"■ ":"· ")+(i+1)+"  "+(n.station()?"Station":"Anchor"),x+14,yy+5,menu.stop(i)?0xffc8dea8:0xffe6d9c0,false);}
+  g.drawString(font,"Anchor "+(selected+1),x+10,y+143,0xff352e24,false);g.drawString(font,menu.waitAt(selected)+" s",x+40,y+181,0xff302a21,false);
+  map(g,x+136,y+32,170,160);g.drawString(font,menu.speed()+" km/h",x+117,y+208,0xff302a21,false);
+ }
+ void line(GuiGraphics g,int x,int y,int a,int b,int color){int steps=Math.max(Math.abs(a-x),Math.abs(b-y));for(int i=0;i<=steps;i++){float t=i/(float)Math.max(1,steps);int px=Math.round(x+(a-x)*t),py=Math.round(y+(b-y)*t);g.fill(px,py,px+2,py+2,color);}}
+ void map(GuiGraphics g,int x,int y,int w,int h){
+  g.fill(x,y,x+w,y+h,0xff172926);
+  for(int i=12;i<w;i+=16)g.fill(x+i,y,x+i+1,y+h,0xff243b36);for(int i=12;i<h;i+=16)g.fill(x,y+i,x+w,y+i+1,0xff243b36);
+  var path=CableRoute.path(menu.nodes);double minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;for(var p:path){Vec3 v=p.anchor();minX=Math.min(minX,v.x);maxX=Math.max(maxX,v.x);minZ=Math.min(minZ,v.z);maxZ=Math.max(maxZ,v.z);}
+  double scale=Math.min((w-26)/Math.max(1,maxX-minX),(h-38)/Math.max(1,maxZ-minZ));int[] px=new int[path.size()],py=new int[path.size()];
+  for(int i=0;i<path.size();i++){Vec3 v=path.get(i).anchor();px[i]=x+w/2+(int)((v.x-(maxX+minX)/2)*scale);py[i]=y+(h-18)/2+(int)((v.z-(maxZ+minZ)/2)*scale);}
+  for(int i=0;i<path.size();i++){int j=(i+1)%path.size();line(g,px[i],py[i],px[j],py[j],0xff8aab8f);}
+  for(int i=0;i<menu.nodes.size();i++){int c=menu.stop(i)?0xffd5bd71:0xff78918a;g.fill(px[i]-3,py[i]-3,px[i]+4,py[i]+4,c);if(expanded)g.drawString(font,""+(i+1),px[i]+4,py[i]-8,0xffecd99f,false);}
+  for(int i=0;i<menu.count();i++){int p=Math.max(0,Math.min(path.size()-1,menu.car(i,1))),q=(p+1)%path.size();float f=menu.car(i,2)/1000f;int a=Math.round(px[p]+(px[q]-px[p])*f),b=Math.round(py[p]+(py[q]-py[p])*f);g.fill(a-3,b-3,a+4,b+4,0xffed795f);if(expanded)g.drawString(font,"C"+(i+1),a+5,b+3,0xfff6b49b,false);}
+  g.drawString(font,menu.count()+" cabins | "+(menu.running()?"RUN":"STOP"),x+5,y+h-12,0xffd0e4c9,false);
+ }
+ @Override protected void renderLabels(GuiGraphics g,int x,int y){}
+ @Override public boolean mouseClicked(double x,double y,int button){if(!expanded&&x>=leftPos+9&&x<leftPos+107&&y>=topPos+32&&y<topPos+137){int index=scroll+(int)(y-topPos-32)/21;if(index<menu.nodes.size()){selected=index;send(10+selected);return true;}}return super.mouseClicked(x,y,button);}
+ @Override public boolean mouseScrolled(double x,double y,double delta){if(!expanded){scroll=Math.max(0,Math.min(Math.max(0,menu.nodes.size()-5),scroll-(int)Math.signum(delta)));return true;}return super.mouseScrolled(x,y,delta);}
+ @Override public void render(GuiGraphics g,int x,int y,float p){renderBackground(g);super.render(g,x,y,p);renderTooltip(g,x,y);}
+}
