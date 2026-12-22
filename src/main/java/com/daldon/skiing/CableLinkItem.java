@@ -18,8 +18,9 @@ public final class CableLinkItem extends Item {
         if(c.getLevel().getBlockEntity(c.getClickedPos()) instanceof CableControllerEntity controller){
             if(c.getLevel() instanceof ServerLevel l&&c.getPlayer()!=null){
                 CompoundTag tag=c.getItemInHand().getOrCreateTag();
+                if(!controller.allowed(c.getPlayer())){msg(c.getPlayer(),"Only the controller owner or an operator can bind it.");return InteractionResult.SUCCESS;}
                 if(tag.hasUUID("BindRoute")&&l.dimension().location().toString().equals(tag.getString("BindDimension"))&&CableRoute.get(l).find(tag.getUUID("BindRoute"))!=null){
-                    controller.bind(tag.getUUID("BindRoute"),c.getPlayer().getUUID());msg(c.getPlayer(),"Controller linked. Right-click console with empty hand.");
+                    controller.bind(tag.getUUID("BindRoute"),controller.owner==null?c.getPlayer().getUUID():controller.owner);msg(c.getPlayer(),"Controller linked. Right-click console with empty hand.");
                 }else msg(c.getPlayer(),"Right-click a linked anchor first.");
             }return InteractionResult.SUCCESS;
         }

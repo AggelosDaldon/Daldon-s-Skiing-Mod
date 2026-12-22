@@ -15,7 +15,7 @@ public final class CablePreviewClient {
   if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
   Minecraft mc=Minecraft.getInstance();if(mc.level==null||mc.player==null||!(mc.hitResult instanceof BlockHitResult hit))return;
   var stack=mc.player.getMainHandItem();if(!(stack.getItem() instanceof CableLinkItem))stack=mc.player.getOffhandItem();if(!(stack.getItem() instanceof CableLinkItem)||!stack.hasTag())return;
-  CompoundTag tag=stack.getTag();var nodes=CableRoute.decode(tag.getList("Nodes",10));if(nodes.isEmpty())return;
+  CompoundTag tag=stack.getTag();if(!mc.level.dimension().location().toString().equals(tag.getString("Dimension")))return;var nodes=CableRoute.decode(tag.getList("Nodes",10));if(nodes.isEmpty())return;
   BlockPos start=nodes.get(nodes.size()-1).pos(),end=hit.getBlockPos();
   if(!mc.level.getBlockState(end).is(Skiing.CABLE_STATION.get())&&!mc.level.getBlockState(end).is(Skiing.CABLE_SUPPORT.get()))end=end.relative(hit.getDirection());
   Vec3 a=Vec3.atCenterOf(start),b=Vec3.atCenterOf(end);double len=a.distanceTo(b);

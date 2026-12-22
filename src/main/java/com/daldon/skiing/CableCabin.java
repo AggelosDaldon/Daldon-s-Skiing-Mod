@@ -33,20 +33,31 @@ public final class CableCabin extends Entity {
  void announce(String s){for(Entity e:getPassengers())if(e instanceof Player p)CableLinkItem.msg(p,s);}
  void updateRiders(){
   var active=new HashSet<UUID>();StringBuilder b=new StringBuilder();
-  for(Entity en:getPassengers())if(en instanceof Player p){UUID id=p.getUUID();active.add(id);Vec3 q=standing.computeIfAbsent(id,k->new Vec3(0,0,-.7+getPassengers().indexOf(p)*.4));
+  for(Entity en:getPassengers())if(en instanceof Player p){UUID id=p.getUUID();active.add(id);Vec3 q=standing.computeIfAbsent(id,k->new Vec3(getPassengers().indexOf(p)%2==0?-.44:.44,0,getPassengers().indexOf(p)<2?-.55:.55));
    int k=tickCount-inputTime.getOrDefault(id,-100)>10?0:inputs.getOrDefault(id,0);
    double forward=((k&1)!=0?1:0)-((k&2)!=0?1:0),side=((k&8)!=0?1:0)-((k&4)!=0?1:0);
    Vec3 v=new Vec3(side,0,forward).yRot(-Mth.wrapDegrees(p.getYRot()-getYRot())*Mth.DEG_TO_RAD);
    if(v.lengthSqr()>1)v=v.normalize();
-   // Central aisle is clear; side expansion only at doorway.
-   q=new Vec3(Mth.clamp(q.x+v.x*.095,-.43,.43),0,Mth.clamp(q.z+v.z*.095,-.88,.88));
+   // Stand-up cabin: keep players inside the walls, off the door track.
+   Vec3 proposed=new Vec3(Mth.clamp(q.x+v.x*.095,-.83,.83),0,Mth.clamp(q.z+v.z*.095,-.91,.91));
+   boolean occupied=false;for(var other:standing.entrySet())if(!other.getKey().equals(id)&&other.getValue().distanceToSqr(proposed)<.30&&other.getValue().distanceToSqr(proposed)<other.getValue().distanceToSqr(q))occupied=true;
+   if(!occupied)q=proposed;
    standing.put(id,q);b.append(id).append(":").append(Math.round(q.x*1000)).append(":").append(Math.round(q.z*1000)).append(";");
   }
   standing.keySet().retainAll(active);inputs.keySet().retainAll(active);inputTime.keySet().retainAll(active);
   String value=b.toString();if(!value.equals(entityData.get(RIDERS)))entityData.set(RIDERS,value);
  }
  Vec3 offset(Entity p){if(!level().isClientSide)return standing.getOrDefault(p.getUUID(),Vec3.ZERO);for(String s:entityData.get(RIDERS).split(";")){String[] a=s.split(":");if(a.length==3&&a[0].equals(p.getUUID().toString()))try{return new Vec3(Integer.parseInt(a[1])/1000d,0,Integer.parseInt(a[2])/1000d);}catch(NumberFormatException ignored){}}return Vec3.ZERO;}
- void evacuate(){evacuating=true;ejectPassengers();discard();}
+ void evacuate(){
+  evacuating=true;
+  if(level() instanceof ServerLevel l && route!=null){
+   var line=CableRoute.get(l).find(route);if(line!=null&&!getPassengers().isEmpty()){
+    int best=0;double dist=Double.MAX_VALUE;for(int i=0;i<line.nodes.size();i++)if(line.nodes.get(i).station()){double d=line.path.get(i).floor().distanceToSqr(position());if(d<dist){dist=d;best=i;}}
+    Vec3 dest=line.path.get(best).floor();setPos(dest.x,dest.y,dest.z);setYRot(yawFor(line,best));
+   }
+  }
+  ejectPassengers();discard();
+ }
  @Override public void tick(){
   super.tick();
   if(level().isClientSide){lastDoor=visualDoor;visualDoor+=Mth.clamp(entityData.get(DOOR)-visualDoor,-2f,2f);if(lerpSteps>0){setPos(getX()+(lx-getX())/lerpSteps,getY()+(ly-getY())/lerpSteps,getZ()+(lz-getZ())/lerpSteps);setYRot(Mth.rotLerp(1f/lerpSteps,getYRot(),lyaw));lerpSteps--;}return;}

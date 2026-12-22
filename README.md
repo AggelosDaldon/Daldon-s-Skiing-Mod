@@ -5,7 +5,7 @@ Minecraft Forge 1.20.1 / Java 17. Standalone winter transport and mountain sport
 1. Place Cable Car Station anchors, at least 8 and at most 256 blocks apart. Make a clear corridor for two lanes (each offset 1.85 blocks) and rounded terminals. Put boarding platforms below both lanes, with cable anchor four blocks above the platform blocks. Supports can define bends; leave clearance beneath all spans.
 2. With the Cable Linker, right-click the start station, then each support/station in order. With the tool held, green preview means valid in loaded chunks; red means invalid, blocked, or unverified. Shift-right-click the final station to build a two-way loop.
 3. Place a Cable Control Console, right-click a linked anchor using the Linker, then the console. Open the console with an empty hand. Select anchors, change stop enablement and dwell, change operating speed, add cabins at enabled stations, or start/shut down. Expand map to see the cabins' estimated positions. The route starts disabled.
-4. Right-click a cabin to board. WASD moves the standing passenger within the aisle, in the cabin's local frame. Sneak to exit at a stop with open doors. The controller stops the line at its next configured station rather than intentionally leaving riders in the air.
+4. Right-click a cabin to board. WASD moves the standing passenger within the open standing floor, in the cabin's local frame. Sneak to exit at a stop with open doors. The controller stops the line at its next configured station rather than intentionally leaving riders in the air.
 5. The route supports up to 48 anchors, 12 cabins and 5–60 km/h. Build with enough clearance at terminals and curves.
 
 ## Snowboard and skis
