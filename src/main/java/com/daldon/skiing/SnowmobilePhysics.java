@@ -8,9 +8,9 @@ package com.daldon.skiing;
  */
 public final class SnowmobilePhysics {
     public record Surface(float topSpeed, float grip, float rollingDrag) {}
-    public static final Surface SNOW = new Surface(1.22F,0.96F,0.060F);
-    public static final Surface ICE = new Surface(1.40F,0.70F,0.035F);
-    public static final Surface LAND = new Surface(0.78F,0.98F,0.068F);
+    public static final Surface SNOW = new Surface(0.80F,0.96F,0.060F);
+    public static final Surface ICE = new Surface(0.88F,0.70F,0.035F);
+    public static final Surface LAND = new Surface(0.62F,0.98F,0.068F);
     public record Motion(double x,double z,float yawChange,float steering,boolean drifting) {}
     private float engine, steering, angular, boost, boostPower;
     private double vx,vz;

@@ -17,7 +17,7 @@ public abstract class ParticleEngineMixin {
   var level=Minecraft.getInstance().level;if(level==null)return false;
   if(skiing$level!=level||skiing$tick!=level.getGameTime()){skiing$level=level;skiing$tick=level.getGameTime();var list=new java.util.ArrayList<CableCabin>();for(var e:level.entitiesForRendering())if(e instanceof CableCabin c)list.add(c);skiing$cabins=list;}
   Vec3 center=p.getBoundingBox().getCenter();
-  for(var ent:skiing$cabins)if(!ent.isRemoved()&&ent.inside(center))return true;
+  for(var ent:skiing$cabins)if(!ent.isRemoved()&&!ent.chair()&&ent.inside(center))return true;
   return false;
  }
  @Inject(method="add(Lnet/minecraft/client/particle/Particle;)V",at=@At("HEAD"),cancellable=true)

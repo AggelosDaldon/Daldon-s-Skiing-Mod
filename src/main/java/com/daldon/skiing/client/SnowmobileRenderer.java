@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
     private static final ResourceLocation TEXTURE=new ResourceLocation(Skiing.ID,"textures/entity/snowmobile.png");
     // Original, low-poly snow machine. Each chunky assembly has a distinct material.
-    private final ModelPart body, lamps, lit, leftSki,rightSki,bars;
+    private final ModelPart body, lamps, lit, leftSki,rightSki,bars,plow,beacon,beaconLight;
     private final ModelPart[] wheels=new ModelPart[6], treads=new ModelPart[12];
     public SnowmobileRenderer(EntityRendererProvider.Context ctx){
         super(ctx);shadowRadius=0.84F;
@@ -22,23 +22,23 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
         box(b,"track",2,-4.75F,18F,-1F,9.5F,5.25F,18F);
         box(b,"chassis",3,-5.7F,15.2F,-11F,11.4F,2.4F,27F);
         box(b,"rear_tunnel",0,-5.5F,12.2F,0,11,3,16.3F);
-        box(b,"rear_fender",0,-5.8F,10.2F,5.2F,11.6F,2.0F,11.3F);
+        box(b,"rear_fender",0,-5.8F,10.2F,5.2F,11.6F,1.96F,11.3F);
         box(b,"seat_base",8,-2.8F,9.1F,-.2F,5.6F,1.7F,12.4F);
-        box(b,"saddle",1,-2.55F,7.3F,.3F,5.1F,1.8F,10.5F);
-        box(b,"seat_end",1,-2.2F,7.9F,10.8F,4.4F,1.2F,1.4F);
+        box(b,"saddle",1,-2.55F,7.3F,.3F,5.1F,1.8F,13.4F);
+        
         box(b,"rear_handle",3,-4.8F,10F,15.3F,9.6F,1.0F,1.2F);
         box(b,"engine_cradle",0,-5.8F,12.8F,-12.5F,11.6F,2.4F,12.5F);
         b.addOrReplaceChild("bonnet",add(CubeListBuilder.create(),0,-5.7F,-2.8F,-5.9F,11.4F,4.6F,11.8F),PartPose.offsetAndRotation(0,9.5F,-8.1F,.40F,0,0));
         b.addOrReplaceChild("bonnet_nose",add(CubeListBuilder.create(),0,-4.45F,-1.8F,-2.8F,8.9F,3.8F,5.6F),PartPose.offsetAndRotation(0,11.4F,-14.2F,.19F,0,0));
         box(b,"nose",0,-4.6F,11.3F,-16.7F,9.2F,2.9F,2.0F);
-        box(b,"lamp_bezel",8,-4.1F,10.55F,-16.85F,8.2F,2F,.4F);
+        box(b,"lamp_bezel",8,-2.05F,9.85F,-16.85F,4.1F,4.1F,.4F);
         box(b,"bumper",3,-5.4F,14.4F,-17.2F,10.8F,1F,1.3F);
         box(b,"console",0,-3.8F,5.9F,-4.3F,7.6F,2.5F,3.8F);
         b.addOrReplaceChild("windscreen",add(CubeListBuilder.create(),4,-3.75F,-5F,-.3F,7.5F,5F,.6F),PartPose.offsetAndRotation(0,6.1F,-4.6F,-.48F,0,0));
         for(int side:new int[]{-1,1}){
          float x=side<0?-6.65F:5.25F;
          b.addOrReplaceChild("side_panel"+side,add(CubeListBuilder.create(),0,-.75F,-2.4F,-5.4F,1.5F,4.8F,10.8F),PartPose.offsetAndRotation(side*5.25F,11.3F,-6F,.22F,0,side*.13F));
-         box(b,"floor"+side,3,x,14.1F,0,1.4F,1.1F,11.2F);
+         box(b,"floor"+side,3,x,14.52F,0,1.4F,1.1F,11.2F);
          box(b,"running_board"+side,5,side<0?-7.7F:5.7F,14.1F,0,2F,.4F,10.8F);
          for(int j=0;j<4;j++)box(b,"cleat"+side+"_"+j,3,side<0?-7.65F:5.75F,13.85F,1+j*2.7F,1.9F,.25F,.65F);
          box(b,"vent"+side,8,side<0?-6.1F:5.8F,11.4F,-4.5F,.3F,2.6F,3.6F);
@@ -94,12 +94,15 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
             root.addOrReplaceChild("tread"+i,tread,PartPose.ZERO);
         }
         CubeListBuilder lamp=CubeListBuilder.create();
-        add(lamp,6,-3.65F,10.85F,-17.02F,7.3F,1.35F,0.35F);
+        add(lamp,6,-1.7F,10.2F,-17.12F,3.4F,3.4F,.35F);
         add(lamp,7,-2.55F,11.4F,17.03F,5.1F,0.85F,0.25F);
         root.addOrReplaceChild("lamps",lamp,PartPose.ZERO);
         root.addOrReplaceChild("lit",lamp,PartPose.ZERO);
+        root.addOrReplaceChild("plow",add(CubeListBuilder.create(),5,-12F,-2F,-1F,24F,5F,2F),PartPose.offset(0,19F,-20F));
+        root.addOrReplaceChild("beacon",add(CubeListBuilder.create(),8,-1.7F,-1F,-1.7F,3.4F,1F,3.4F),PartPose.offset(0,2.4F,13F));
+        root.addOrReplaceChild("beaconLight",add(CubeListBuilder.create(),6,-1.4F,-3F,-1.4F,2.8F,2F,2.8F),PartPose.offset(0,2.4F,13F));
         ModelPart r=LayerDefinition.create(mesh,512,512).bakeRoot();
-        body=r.getChild("body");lamps=r.getChild("lamps");lit=r.getChild("lit");
+        plow=r.getChild("plow");beacon=r.getChild("beacon");beaconLight=r.getChild("beaconLight");body=r.getChild("body");lamps=r.getChild("lamps");lit=r.getChild("lit");
         leftSki=r.getChild("leftSki");rightSki=r.getChild("rightSki");bars=r.getChild("bars");
         for(int i=0;i<wheels.length;i++)wheels[i]=r.getChild("wheel"+i);
         for(int i=0;i<treads.length;i++)treads[i]=r.getChild("tread"+i);
@@ -176,6 +179,8 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
         leftSki.yRot=steering;rightSki.yRot=steering;bars.yRot=steering*0.8F;
         var vb=buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(e)));
         body.render(pose,vb,light,OverlayTexture.NO_OVERLAY);
+        if(e.attachment(1)){plow.y=e.attachment(2)?20F:17F;plow.render(pose,vb,light,OverlayTexture.NO_OVERLAY);}
+        if(e.attachment(4)){beacon.render(pose,vb,light,OverlayTexture.NO_OVERLAY);beaconLight.yRot=(e.tickCount+partial)*.30F;beaconLight.render(pose,vb,e.attachment(8)&&e.tickCount%8<5?LightTexture.FULL_BRIGHT:light,OverlayTexture.NO_OVERLAY); }
         leftSki.render(pose,vb,light,OverlayTexture.NO_OVERLAY);rightSki.render(pose,vb,light,OverlayTexture.NO_OVERLAY);
         bars.render(pose,vb,light,OverlayTexture.NO_OVERLAY);
         float distance=e.trackDistance(partial);

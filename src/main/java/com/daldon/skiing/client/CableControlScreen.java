@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.phys.Vec3;
 public final class CableControlScreen extends AbstractContainerScreen<CableControlMenu>{
- int selected=0,scroll=0;boolean expanded=false;Button power,stop,spawn,minus,plus,slow,fast,door;
+ int selected=0,scroll=0;boolean expanded=false;Button power,stop,spawn,minus,plus,slow,fast,door,lift;
  public CableControlScreen(CableControlMenu m,Inventory inv,Component t){super(m,inv,t);imageWidth=316;imageHeight=254;expanded=!m.writable;}
  Button button(int x,int y,int w,String s,Runnable run){return addRenderableWidget(Button.builder(Component.literal(s),b->run.run()).bounds(leftPos+x,topPos+y,w,18).build());}
  void send(int n){if(menu.writable&&minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,n);}
@@ -20,10 +20,11 @@ public final class CableControlScreen extends AbstractContainerScreen<CableContr
   slow=button(93,224,20,"-",()->send(1));fast=button(164,224,20,"+",()->send(2));
   stop=button(9,153,95,"Toggle stop",()->send(3));minus=button(9,176,22,"-",()->send(4));plus=button(83,176,22,"+",()->send(5));
   spawn=button(192,224,114,"Add cabin here",()->send(6));
+  lift=button(136,198,170,"Lift type",()->send(8));
   door=button(9,198,120,"Door: Rear",()->send(7));
   button(109,28,20,"^",()->scroll=Math.max(0,scroll-1));button(109,119,20,"v",()->scroll=Math.min(Math.max(0,menu.nodes.size()-5),scroll+1));
  }
- @Override protected void containerTick(){super.containerTick();if(power!=null&&!expanded){power.setMessage(Component.literal(menu.running()?"SHUT DOWN":"START"));power.active=menu.writable;stop.active=menu.writable&&selected>0&&selected<menu.nodes.size()-1;spawn.active=menu.writable&&menu.stop(selected)&&menu.count()<CableRoute.MAX_CABINS;minus.active=plus.active=slow.active=fast.active=menu.writable;door.active=menu.writable&&menu.nodes.get(selected).station();door.setMessage(Component.literal("Door: "+new String[]{"Rear","Left","Front","Right"}[menu.door(selected)%4]));}}
+ @Override protected void containerTick(){super.containerTick();if(power!=null&&!expanded){lift.setMessage(Component.literal(menu.chair()?"Lift: Chairlift":"Lift: Gondola"));lift.active=menu.writable&&!menu.running();power.setMessage(Component.literal(menu.running()?"SHUT DOWN":"START"));power.active=menu.writable;stop.active=menu.writable&&selected>0&&selected<menu.nodes.size()-1;spawn.active=menu.writable&&menu.stop(selected)&&menu.count()<CableRoute.MAX_CABINS;minus.active=plus.active=slow.active=fast.active=menu.writable;door.active=menu.writable&&menu.nodes.get(selected).station();door.setMessage(Component.literal("Door: "+new String[]{"Rear","Left","Front","Right"}[menu.door(selected)%4]));}}
  @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){
   int x=leftPos,y=topPos;g.fill(x,y,x+imageWidth,y+imageHeight,0xff2a3035);g.fill(x+3,y+3,x+imageWidth-3,y+imageHeight-3,0xffd0d1cb);g.fill(x+5,y+5,x+imageWidth-5,y+27,0xff313a40);
   g.drawString(font,"CABLE CONTROL",x+10,y+11,0xfff3f4ec,false);
@@ -31,7 +32,7 @@ public final class CableControlScreen extends AbstractContainerScreen<CableContr
   g.fill(x+9,y+29,x+107,y+139,0xff232c30);
   for(int j=0;j<5;j++){int i=scroll+j;if(i>=menu.nodes.size())break;int yy=y+32+j*21;if(i==selected)g.fill(x+11,yy,x+105,yy+19,0xff5d6754);var n=menu.nodes.get(i);g.drawString(font,(menu.stop(i)?"■ ":"· ")+(i+1)+"  "+(n.station()?"Station":"Anchor"),x+14,yy+5,menu.stop(i)?0xffc8dea8:0xffe6d9c0,false);}
   g.drawString(font,"Anchor "+(selected+1),x+10,y+143,0xff352e24,false);g.drawString(font,menu.waitAt(selected)+" s",x+40,y+181,0xff302a21,false);
-  map(g,x+136,y+32,170,180);g.drawString(font,menu.speed()+" km/h",x+117,y+229,0xff302a21,false);
+  map(g,x+136,y+32,170,162);g.drawString(font,menu.speed()+" km/h",x+117,y+229,0xff302a21,false);
  }
  void line(GuiGraphics g,int x,int y,int a,int b,int color){int steps=Math.max(Math.abs(a-x),Math.abs(b-y));for(int i=0;i<=steps;i++){float t=i/(float)Math.max(1,steps);int px=Math.round(x+(a-x)*t),py=Math.round(y+(b-y)*t);g.fill(px,py,px+2,py+2,color);}}
  void map(GuiGraphics g,int x,int y,int w,int h){

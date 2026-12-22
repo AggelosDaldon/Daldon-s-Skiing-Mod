@@ -50,12 +50,15 @@ public final class CableService {
  }
  static boolean spawn(ServerLevel l,CableRoute.Line line,int station){
   if(line.cars.size()>=CableRoute.MAX_CABINS||station<0||station>=line.nodes.size()||!line.stops[station])return false;
-  int point=station;Vec3 p=line.path.get(point).floor();
-  for(var c:line.cars)if(Vec3.atCenterOf(c.last).distanceTo(p)<5)return false;
+  int point=station==line.nodes.size()-1?line.nodes.size()+11:station;Vec3 p=line.path.get(point).floor();
+  for(var c:line.cars)if(Vec3.atCenterOf(c.last).distanceTo(p)<2.8)return false;
   // Allow the line to be built even before the corridor is cleared.
   CableCabin cabin=Skiing.CABLE_CABIN.get().create(l);if(cabin==null)return false;
   cabin.configure(line,point);if(!l.addFreshEntity(cabin))return false;
   var car=new CableRoute.Car(cabin.getUUID(),cabin.blockPosition(),point);car.location=station;line.cars.add(car);CableRoute.get(l).setDirty();return true;
+ }
+ static void start(ServerLevel l,CableRoute.Line line){
+ line.running=true;for(var car:line.cars){ticket(l,car.last,car.id);if(l.getEntity(car.id) instanceof CableCabin c&&c.stopped){c.dwell=20;if(c.point==line.nodes.size()-1&&c.progress==0){c.point=line.nodes.size()+11;var pos=line.path.get(c.point).floor();c.setPos(pos.x,pos.y,pos.z);c.setYRot(c.yawFor(line,c.point));}}}
  }
  static void call(ServerLevel l,CableAnchorEntity a,Player p){
   var line=a.route==null?null:CableRoute.get(l).find(a.route);

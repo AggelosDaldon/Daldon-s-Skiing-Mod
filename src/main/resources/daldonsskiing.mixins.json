@@ -4,10 +4,13 @@
   "package": "com.daldon.skiing.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "daldonsskiing.refmap.json",
-  "mixins": [],
+  "mixins": [
+    "CabinCollisionMixin"
+  ],
   "client": [
     "SnowmobileRiderMixin",
-    "ParticleEngineMixin"
+    "ParticleEngineMixin",
+    "CabinWeatherMixin"
   ],
   "injectors": {
     "defaultRequire": 1

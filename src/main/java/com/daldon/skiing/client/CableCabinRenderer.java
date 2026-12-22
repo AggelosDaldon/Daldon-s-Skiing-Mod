@@ -30,12 +30,14 @@ public final class CableCabinRenderer extends EntityRenderer<CableCabin> {
         return Files.newInputStream(ModList.get().getModFileById(Skiing.ID).getFile()
             .findResource("assets", Skiing.ID, "models", "entity", "cable_cabin.bin"));
     }
+    @Override public boolean shouldRender(CableCabin e,net.minecraft.client.renderer.culling.Frustum f,double x,double y,double z){return e.shouldRenderAtSqrDistance(e.distanceToSqr(x,y,z));}
     @Override public ResourceLocation getTextureLocation(CableCabin e){return texture(0);}
     @Override public void render(CableCabin e,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light){
         pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw-e.doorSide()*90f));var p=pose.last();
+        if(e.chair()){ChairVisual.draw(pose,buffers,light);pose.popPose();return;}
         for(Batch b:batches){
             VertexConsumer v=buffers.getBuffer(b.material==6?RenderType.entityTranslucent(texture(b.material)):RenderType.entityCutoutNoCull(texture(b.material)));
-            int brightness=b.material==12?LightTexture.FULL_BRIGHT:light;
+            int brightness=b.material==12?LightTexture.FULL_BRIGHT:LightTexture.pack(Math.max(10,LightTexture.block(light)),LightTexture.sky(light));
             float o=e.door(partial);float offset=b.door*.76f*Math.max(0,(o-.22f)/.78f);float slide=b.door==0?0:-.24f*Math.min(1,o/.22f);
             float[] vs=b.vertices;for(int i=0;i<vs.length;i+=8)
                 v.vertex(p.pose(),vs[i]+offset,vs[i+1],vs[i+2]+slide).color(255,255,255,255).uv(vs[i+6],vs[i+7]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(brightness).normal(p.normal(),vs[i+3],vs[i+4],vs[i+5]).endVertex();

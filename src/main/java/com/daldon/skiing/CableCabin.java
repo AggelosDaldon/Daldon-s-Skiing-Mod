@@ -20,12 +20,15 @@ public final class CableCabin extends Entity {
  static final EntityDataAccessor<Integer> SIDE=SynchedEntityData.defineId(CableCabin.class,EntityDataSerializers.INT);
  static final EntityDataAccessor<Integer> DOOR=SynchedEntityData.defineId(CableCabin.class,EntityDataSerializers.INT);
  static final EntityDataAccessor<Boolean> STOPPED=SynchedEntityData.defineId(CableCabin.class,EntityDataSerializers.BOOLEAN);
+ static final EntityDataAccessor<Boolean> CHAIR=SynchedEntityData.defineId(CableCabin.class,EntityDataSerializers.BOOLEAN);
  UUID route;int point=0,dwell=160;double progress=0,speed=0;boolean stopped=true,evacuating=false;
  int lerpSteps;double lx,ly,lz;float lyaw;float lastDoor,visualDoor;
  public CableCabin(EntityType<? extends CableCabin> t,Level l){super(t,l);setNoGravity(true);}
- @Override protected void defineSynchedData(){entityData.define(NUMBER,1);entityData.define(SIDE,0);entityData.define(DOOR,20);entityData.define(STOPPED,true);}
- void configure(CableRoute.Line line,int start){route=line.id;point=start;entityData.set(SIDE,line.door[line.path.get(point).node()]);dwell=line.wait[line.path.get(point).node()]*20;Vec3 a=line.path.get(point).floor();setPos(a.x,a.y,a.z);setYRot(yawFor(line,point));}
+ @Override protected void defineSynchedData(){entityData.define(NUMBER,1);entityData.define(SIDE,0);entityData.define(DOOR,20);entityData.define(STOPPED,true);entityData.define(CHAIR,false);}
+ void configure(CableRoute.Line line,int start){route=line.id;entityData.set(CHAIR,line.chair);point=start;entityData.set(SIDE,line.door[line.path.get(point).node()]);dwell=line.wait[line.path.get(point).node()]*20;Vec3 a=line.path.get(point).floor();setPos(a.x,a.y,a.z);setYRot(yawFor(line,point));}
  float yawFor(CableRoute.Line l,int i){Vec3 d=l.path.get((i+1)%l.path.size()).floor().subtract(l.path.get(i).floor());return (float)Math.toDegrees(Math.atan2(-d.x,d.z));}
+ public boolean chair(){return entityData.get(CHAIR);}
+ public List<BlockPos> lightPositions(){return List.of(BlockPos.containing(position().add(0,1.2,0)),BlockPos.containing(position().add(0,2.1,0)));}
  public int number(){return entityData.get(NUMBER);}
  public int doorSide(){return entityData.get(SIDE);}
  public float door(float partial){return Mth.lerp(partial,lastDoor,visualDoor)/20f;}
@@ -35,13 +38,13 @@ public final class CableCabin extends Entity {
  private final Set<UUID> occupants=new HashSet<>();
  private java.util.List<Player> walking(){return level().getEntitiesOfClass(Player.class,getBoundingBox().inflate(.6,3,.6),p->!p.isSpectator()&&!p.getAbilities().flying&&!p.isPassenger());}
  private Map<Player,Vec3> collect(){
-  Map<Player,Vec3> people=new HashMap<>();Set<UUID> active=new HashSet<>();
+  Map<Player,Vec3> people=new HashMap<>();if(chair())return people;Set<UUID> active=new HashSet<>();
   float angle=(getYRot()+doorSide()*90f)*Mth.DEG_TO_RAD;
   for(Player p:walking()){
    if(level().isClientSide&&!p.isLocalPlayer())continue;
    Vec3 q=p.position().subtract(position()).yRot(angle);
    boolean previous=occupants.contains(p.getUUID());
-   if(q.y<.14||q.y>2.0)continue;
+   if(q.y<(previous?-.50:.14)||q.y>2.0)continue;
    boolean exit=canExit()&&Math.abs(q.x)<.62&&q.z<-.91;
    if(previous&&exit)continue;
    if(!previous&&(Math.abs(q.x)>.91||Math.abs(q.z)>.91))continue;
@@ -71,12 +74,14 @@ public final class CableCabin extends Entity {
  }
  @Override public void tick(){
   super.tick();
-  if(!level().isClientSide&&isVehicle())ejectPassengers();
+  if(!level().isClientSide&&!chair()&&isVehicle())ejectPassengers();
   var people=collect();
   if(level().isClientSide){lastDoor=visualDoor;visualDoor+=Mth.clamp(entityData.get(DOOR)-visualDoor,-2f,2f);if(lerpSteps>0){setPos(getX()+(lx-getX())/lerpSteps,getY()+(ly-getY())/lerpSteps,getZ()+(lz-getZ())/lerpSteps);setYRot(Mth.rotLerp(1f/lerpSteps,getYRot(),lyaw));lerpSteps--;}carry(people);return;}
   ServerLevel l=(ServerLevel)level();var data=CableRoute.get(l);var line=route==null?null:data.find(route);var car=line==null?null:line.car(getUUID());
   if(line==null||car==null||point<0||point>=line.path.size()){evacuate();return;}
-  carry(people);
+  if(chair()!=line.chair){entityData.set(CHAIR,line.chair);if(!line.chair)ejectPassengers();}
+  if(!chair()&&tickCount%5==0)for(BlockPos lamp:lightPositions())if(l.getBlockState(lamp).isAir())l.setBlock(lamp,Skiing.SNOWMOBILE_LIGHT.get().defaultBlockState(),3);
+  if(stopped)carry(people);
   if(entityData.get(NUMBER)!=line.cars.indexOf(car)+1)entityData.set(NUMBER,line.cars.indexOf(car)+1);
   int next=(point+1)%line.path.size();
   var a=line.path.get(point);var b=line.path.get(next);
@@ -105,23 +110,26 @@ public final class CableCabin extends Entity {
   for(var other:line.cars)if(other!=car&&l.getEntity(other.id) instanceof CableCabin c&&c.position().distanceTo(pos)<3.05&&c.position().distanceTo(pos)<c.position().distanceTo(position())){speed=0;return;}
   var blockedAt=CableService.obstacle(l,position(),pos);if(blockedAt!=null){speed=0;car.error=true;car.obstacle=blockedAt;line.blocked=true;data.setDirty();return;}
   car.error=false;car.obstacle=null;line.blocked=line.cars.stream().anyMatch(c->c.error);
-  setPos(pos.x,pos.y,pos.z);setYRot(Mth.approachDegrees(getYRot(),yawFor(line,point),6f));progress=np;carry(people);
+  setPos(pos.x,pos.y,pos.z);setYRot(Mth.approachDegrees(getYRot(),yawFor(line,point),12f));progress=np;carry(people);
   if(progress>=len-1e-5){point=next;progress=0;
-   if(stop){entityData.set(SIDE,line.door[b.node()]);stopped=true;speed=0;dwell=line.wait[b.node()]*20;entityData.set(STOPPED,true);l.playSound(null,blockPosition(),SoundEvents.NOTE_BLOCK_BELL.value(),SoundSource.BLOCKS,.5f,1.3f);}
+   if(stop){setYRot(yawFor(line,point));entityData.set(SIDE,line.door[b.node()]);stopped=true;speed=0;dwell=line.wait[b.node()]*20;entityData.set(STOPPED,true);l.playSound(null,blockPosition(),SoundEvents.NOTE_BLOCK_BELL.value(),SoundSource.BLOCKS,.5f,1.3f);}
   }
  }
- @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps,boolean teleport){if(teleport&&position().distanceToSqr(new Vec3(x,y,z))>100){var people=collect();setPos(x,y,z);setYRot(yaw);carry(people);lerpSteps=0;return;}lx=x;ly=y;lz=z;lyaw=yaw;lerpSteps=2;}
+ @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps,boolean teleport){if(teleport&&position().distanceToSqr(new Vec3(x,y,z))>100){var people=collect();setPos(x,y,z);setYRot(yaw);carry(people);lerpSteps=0;return;}lx=x;ly=y;lz=z;lyaw=yaw;lerpSteps=1;}
  // A real walkable floor, not a rider pose. Collision is only the floor slab.
- @Override public boolean canBeCollidedWith(){return !isRemoved();}
+ @Override public boolean canBeCollidedWith(){return !isRemoved()&&!chair();}
  @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(.8,3.8,.8);}
  @Override public boolean isPickable(){return !isRemoved();}
  @Override public boolean isPushable(){return false;}
- @Override protected boolean canAddPassenger(Entity e){return false;}
- @Override public InteractionResult interact(Player p,InteractionHand hand){return InteractionResult.PASS;}
+ @Override protected boolean canAddPassenger(Entity e){return chair()&&getPassengers().size()<3&&e instanceof Player;}
+ @Override protected void positionRider(Entity passenger,MoveFunction move){if(!hasPassenger(passenger))return;int i=getPassengers().indexOf(passenger);Vec3 q=new Vec3((i-1)*.70,.57,0).yRot(-getYRot()*Mth.DEG_TO_RAD);move.accept(passenger,getX()+q.x,getY()+q.y,getZ()+q.z);passenger.fallDistance=0;}
+ @Override public boolean shouldRiderSit(){return chair();}
+
+ @Override public InteractionResult interact(Player p,InteractionHand hand){if(chair()&&entityData.get(STOPPED)&&getPassengers().size()<3){if(!level().isClientSide)p.startRiding(this);return InteractionResult.sidedSuccess(level().isClientSide);}return InteractionResult.PASS;}
  @Override public Vec3 getDismountLocationForPassenger(LivingEntity p){return position().add(0,.28,0);}
  @Override public boolean shouldRenderAtSqrDistance(double distance){return distance<384d*384d;}
  @Override public boolean hurt(DamageSource s,float a){return false;}
- @Override protected void readAdditionalSaveData(CompoundTag t){if(t.hasUUID("Route"))route=t.getUUID("Route");point=t.getInt("Point");progress=Math.max(0,t.getDouble("Progress"));stopped=t.getBoolean("Stopped");dwell=Math.max(20,t.getInt("Dwell"));entityData.set(STOPPED,stopped);entityData.set(DOOR,stopped?20:0);entityData.set(SIDE,Math.floorMod(t.getInt("DoorSide"),4));}
- @Override protected void addAdditionalSaveData(CompoundTag t){if(route!=null)t.putUUID("Route",route);t.putInt("Point",point);t.putDouble("Progress",progress);t.putBoolean("Stopped",stopped);t.putInt("Dwell",dwell);t.putInt("DoorSide",doorSide());}
+ @Override protected void readAdditionalSaveData(CompoundTag t){if(t.hasUUID("Route"))route=t.getUUID("Route");point=t.getInt("Point");progress=Math.max(0,t.getDouble("Progress"));stopped=t.getBoolean("Stopped");dwell=Math.max(20,t.getInt("Dwell"));entityData.set(CHAIR,t.getBoolean("Chair"));entityData.set(STOPPED,stopped);entityData.set(DOOR,stopped?20:0);entityData.set(SIDE,Math.floorMod(t.getInt("DoorSide"),4));}
+ @Override protected void addAdditionalSaveData(CompoundTag t){if(route!=null)t.putUUID("Route",route);t.putBoolean("Chair",chair());t.putInt("Point",point);t.putDouble("Progress",progress);t.putBoolean("Stopped",stopped);t.putInt("Dwell",dwell);t.putInt("DoorSide",doorSide());}
  @Override public Packet<ClientGamePacketListener> getAddEntityPacket(){return NetworkHooks.getEntitySpawningPacket(this);}
 }

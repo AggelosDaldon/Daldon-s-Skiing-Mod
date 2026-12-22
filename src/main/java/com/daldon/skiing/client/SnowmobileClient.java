@@ -31,6 +31,7 @@ public final class SnowmobileClient {
         @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e){
             e.registerEntityRenderer(Skiing.SNOWMOBILE_ENTITY.get(),SnowmobileRenderer::new);
             e.registerEntityRenderer(Skiing.ALPINE.get(),AlpineRenderer::new);
+            e.registerEntityRenderer(Skiing.TRAILER.get(),TrailerRenderer::new);
         }
     }
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event){

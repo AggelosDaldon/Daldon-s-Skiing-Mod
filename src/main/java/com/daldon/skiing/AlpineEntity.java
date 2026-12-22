@@ -62,7 +62,7 @@ public final class AlpineEntity extends Entity {
   if(!wasDrifting&&physics.drifting())level().playSound(null,blockPosition(),Skiing.ALPINE_DRIFT.get(),net.minecraft.sounds.SoundSource.PLAYERS,.65f,.9f);
   setYRot(Mth.wrapDegrees(getYRot()+motion.yawChange()*(board()?.8f:1.1f)));
   if(!jump)fall=supported&&fall<=0?-.08:Math.max(-1.1,fall-.08);
-  Vec3 before=position();setDeltaMovement(motion.x(),fall,motion.z());int steps=Math.max(1,(int)Math.ceil(Math.hypot(motion.x(),motion.z())/.3));boolean wall=false;
+  Vec3 before=position();setDeltaMovement(motion.x(),fall,motion.z());int steps=Math.max(1,(int)Math.ceil(Math.hypot(motion.x(),motion.z())/.20));boolean wall=false;
   for(int i=0;i<steps;i++){
    double sx=motion.x()/steps,sz=motion.z()/steps;Vec3 at=position();
    move(MoverType.SELF,new Vec3(sx,fall/steps,sz));

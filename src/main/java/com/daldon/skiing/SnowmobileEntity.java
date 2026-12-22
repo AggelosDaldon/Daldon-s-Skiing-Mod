@@ -39,6 +39,11 @@ public final class SnowmobileEntity extends Entity {
     private static final EntityDataAccessor<Float> TERRAIN_ROLL=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> TERRAIN_HEIGHT=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> HEADLIGHT=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> ATTACH=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.INT);
+    private java.util.UUID trailer;
+    public boolean attachment(int bit){return (entityData.get(ATTACH)&bit)!=0;}
+    private void flag(int bit,boolean on){entityData.set(ATTACH,on?entityData.get(ATTACH)|bit:entityData.get(ATTACH)&~bit);}
+    public void detachTrailer(){flag(16,false);trailer=null;}
     private float pitchVisual,rollVisual,heightVisual,prevPitchVisual,prevRollVisual,prevHeightVisual;
     private float displacementPitch,displacementRoll,displacementHeight,bounce;
     private boolean allContacts=true;
@@ -58,7 +63,7 @@ public final class SnowmobileEntity extends Entity {
         blocksBuilding = true;
     }
     @Override protected void defineSynchedData() {
-        entityData.define(COLOR,-1);entityData.define(DRIFT_CHARGE,0);entityData.define(BOOSTING,false);
+        entityData.define(ATTACH,0);entityData.define(COLOR,-1);entityData.define(DRIFT_CHARGE,0);entityData.define(BOOSTING,false);
         entityData.define(SPEED,0F);
         entityData.define(STEER,0F); entityData.define(ENGINE,false); entityData.define(DRIFT,false);
         entityData.define(TERRAIN_PITCH,0F);entityData.define(TERRAIN_ROLL,0F);entityData.define(TERRAIN_HEIGHT,0F);entityData.define(HEADLIGHT,false);
@@ -77,7 +82,7 @@ public final class SnowmobileEntity extends Entity {
         double angle=Math.toRadians(getYRot());
         double dx=-Math.sin(angle),dz=Math.cos(angle);
         // Keep a light close to the nose and another farther down the beam.
-        for(double distance:new double[]{1.65,3.8,5.5}){
+        for(double distance:new double[]{1.65,3.8,5.5,7.5,9.5}){
             BlockPos base=BlockPos.containing(getX()+dx*distance,getY()+0.65+terrainHeight(1),getZ()+dz*distance);
             for(int up=0;up<=2;up++){
                 BlockPos pos=base.above(up);
@@ -184,6 +189,12 @@ public final class SnowmobileEntity extends Entity {
             float grip=1F-slipperiness*(1F-0.84F);
             terrain=new SnowmobilePhysics.Surface(SnowmobilePhysics.LAND.topSpeed(),grip*grip,SnowmobilePhysics.LAND.rollingDrag());
         }
+        if(attachment(2)||attachment(16))terrain=new SnowmobilePhysics.Surface(Math.min(terrain.topSpeed()*(attachment(16)?.82f:1f),attachment(2)?.25f:1f),terrain.grip(),terrain.rollingDrag());
+        if(attachment(2)&&driver!=null&&driver.mayBuild()&&Math.abs(speed())>.02f){
+          Vec3 f=Vec3.directionFromRotation(0,getYRot()),side=new Vec3(f.z,0,-f.x);
+          for(int i=-1;i<=1;i++)for(int dy=0;dy<=1;dy++){BlockPos pos=BlockPos.containing(position().add(f.scale(1.7)).add(side.scale(i*.65)).add(0,dy-.22,0));var state=level().getBlockState(pos);
+          if(state.getBlock() instanceof SnowLayerBlock&&net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(level(),((net.minecraft.server.level.ServerPlayer)driver).gameMode.getGameModeForPlayer(),(net.minecraft.server.level.ServerPlayer)driver,pos)!=-1)level().destroyBlock(pos,false,driver);}
+        }
         SnowmobilePhysics.Motion motion=physics.tick(terrain,getYRot(),groundBefore||nearSupport,powered,water,controls);
         setYRot(Mth.wrapDegrees(getYRot()+motion.yawChange()));
         if(driver!=null)driver.setYBodyRot(getYRot());
@@ -196,7 +207,7 @@ public final class SnowmobileEntity extends Entity {
         // Smaller horizontal collision steps keep fast travel from skipping
         // short ledges. The vanilla step-up solver still handles climbing.
         setDeltaMovement(motion.x(),verticalSpeed,motion.z());
-        int substeps=Math.max(1,(int)Math.ceil(Math.hypot(motion.x(),motion.z())/0.55));
+        int substeps=Math.max(1,(int)Math.ceil(Math.hypot(motion.x(),motion.z())/0.22));
         boolean hitWall=false, followedGround=groundBefore||nearSupport;
         for(int i=0;i<substeps;i++){
             double dy=followedGround&&!water&&!isNoGravity()?-0.10:verticalSpeed/substeps;
@@ -266,12 +277,12 @@ public final class SnowmobileEntity extends Entity {
     @Override public boolean isPickable(){return !isRemoved();}
     @Override public boolean canBeCollidedWith(){return !isRemoved();}
     @Override public boolean isPushable(){return false;}
-    @Override protected boolean canAddPassenger(Entity entity){return getPassengers().isEmpty()&&entity instanceof Player;}
+    @Override protected boolean canAddPassenger(Entity entity){return getPassengers().size()<2&&entity instanceof Player;}
     @Override protected void positionRider(Entity passenger, MoveFunction move){
         if(!hasPassenger(passenger))return;
         // Rotate the seat anchor with the chassis before transforming to world yaw.
         double roll=Math.toRadians(terrainRoll(1)),pitch=Math.toRadians(terrainPitch(1));
-        double y=SEAT_Y,z=SEAT_Z;
+        passenger.fallDistance=0;double y=SEAT_Y,z=SEAT_Z+(getPassengers().indexOf(passenger)==0?0:0.64);
         double x=-Math.sin(roll)*y;y*=Math.cos(roll);
         double yp=y*Math.cos(pitch)-z*Math.sin(pitch);
         double zp=y*Math.sin(pitch)+z*Math.cos(pitch);
@@ -283,15 +294,27 @@ public final class SnowmobileEntity extends Entity {
         return new ItemStack(color()<0?Skiing.SNOWMOBILE.get():Skiing.SNOWMOBILE_COLORS.get(DyeColor.byId(color())).get());
     }
     @Override public ItemStack getPickResult(){return asItem();}
+    @Override public InteractionResult interactAt(Player p,Vec3 hit,InteractionHand hand){
+      if(p.getItemInHand(hand).isEmpty()){double front=hit.dot(Vec3.directionFromRotation(0,getYRot()));int b=attachment(4)&&hit.y>1.3?8:attachment(1)&&front>.6?2:0;if(b!=0){if(!level().isClientSide){flag(b,!attachment(b));level().playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.LEVER_CLICK,net.minecraft.sounds.SoundSource.BLOCKS,.7f,1f);}return InteractionResult.sidedSuccess(level().isClientSide);}}
+      return InteractionResult.PASS;
+    }
     @Override public InteractionResult interact(Player player,InteractionHand hand){
         ItemStack held=player.getItemInHand(hand);
-        if(player.isShiftKeyDown()&&held.isEmpty()&&!isVehicle()&&Math.abs(speed())<0.03F){
+        int bit=held.is(Skiing.PLOW_ITEM.get())?1:held.is(Skiing.BEACON_ITEM.get())?4:held.is(Skiing.TRAILER_ITEM.get())?16:0;
+        if(bit!=0&&!attachment(bit)){if(!level().isClientSide&&player.mayBuild()){
+         if(bit==16){SnowTrailer t=Skiing.TRAILER.get().create(level());if(t==null)return InteractionResult.FAIL;Vec3 q=position().subtract(Vec3.directionFromRotation(0,getYRot()).scale(3));t.setPos(q.x,q.y,q.z);t.setYRot(getYRot());t.parent=getUUID();if(!level().addFreshEntity(t))return InteractionResult.FAIL;trailer=t.getUUID();}
+         flag(bit,true);if(!player.getAbilities().instabuild)held.shrink(1);
+        }return InteractionResult.sidedSuccess(level().isClientSide);}
+        if(held.is(Skiing.ATTACHMENT_TOOL.get())&&(attachment(1)||attachment(4))){if(!level().isClientSide&&player.mayBuild()){int b=attachment(1)?1:4;flag(b,false);flag(b*2,false);ItemStack stack=new ItemStack(b==1?Skiing.PLOW_ITEM.get():Skiing.BEACON_ITEM.get());if(!player.addItem(stack))player.drop(stack,false);}return InteractionResult.sidedSuccess(level().isClientSide);}
+        if(player.isShiftKeyDown()&&held.isEmpty()&&(attachment(1)||attachment(4))){if(!level().isClientSide){int b=attachment(1)?2:8;flag(b,!attachment(b));level().playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.LEVER_CLICK,net.minecraft.sounds.SoundSource.BLOCKS,.7f,1f);}return InteractionResult.sidedSuccess(level().isClientSide);}
+
+        if(player.isShiftKeyDown()&&held.isEmpty()&&!isVehicle()&&!attachment(16)&&Math.abs(speed())<0.03F){
             if(!level().isClientSide && player.mayBuild()){
                 ItemStack stack=asItem(); if(!player.addItem(stack))player.drop(stack,false);discard();
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
-        if(!player.isShiftKeyDown()&&!isVehicle()){
+        if(!player.isShiftKeyDown()&&getPassengers().size()<2){
             if(!level().isClientSide){player.startRiding(this);player.displayClientMessage(Component.translatable("snowmobile.daldonsskiing.controls"),false);}
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
@@ -311,8 +334,8 @@ public final class SnowmobileEntity extends Entity {
         }
         return true;
     }
-    @Override protected void readAdditionalSaveData(CompoundTag tag){damage=tag.getFloat("Damage");setColor(tag.contains("Color")?tag.getInt("Color"):-1);}
-    @Override protected void addAdditionalSaveData(CompoundTag tag){tag.putFloat("Damage",damage);tag.putInt("Color",color());}
+    @Override protected void readAdditionalSaveData(CompoundTag tag){entityData.set(ATTACH,tag.getInt("Attachments"));if(tag.hasUUID("Trailer"))trailer=tag.getUUID("Trailer");damage=tag.getFloat("Damage");setColor(tag.contains("Color")?tag.getInt("Color"):-1);}
+    @Override protected void addAdditionalSaveData(CompoundTag tag){tag.putInt("Attachments",entityData.get(ATTACH));if(trailer!=null)tag.putUUID("Trailer",trailer);tag.putFloat("Damage",damage);tag.putInt("Color",color());}
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket(){return NetworkHooks.getEntitySpawningPacket(this);}
 }
 
