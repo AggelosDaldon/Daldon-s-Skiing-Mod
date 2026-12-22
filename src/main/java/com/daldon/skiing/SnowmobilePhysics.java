@@ -22,6 +22,7 @@ public final class SnowmobilePhysics {
     public boolean drifting(){return drifting;}
     public int driftCharge(){return driftCharge;}
     public boolean boosting(){return boostTicks>0||boost>0.01F;}
+    public void limitBoost(){boost=boostPower=0;boostTicks=0;driftCharge=0;drifting=false;}
     public void stop(){
         engine=steering=angular=boost=boostPower=0;vx=vz=0;driftDirection=driftCharge=boostTicks=0;drifting=driftConsumed=false;
     }

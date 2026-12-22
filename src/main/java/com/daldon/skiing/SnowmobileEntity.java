@@ -195,7 +195,8 @@ public final class SnowmobileEntity extends Entity {
           for(int i=-1;i<=1;i++)for(int dy=0;dy<=1;dy++){BlockPos pos=BlockPos.containing(position().add(f.scale(1.7)).add(side.scale(i*.65)).add(0,dy-.22,0));var state=level().getBlockState(pos);
           if(state.getBlock() instanceof SnowLayerBlock&&net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(level(),((net.minecraft.server.level.ServerPlayer)driver).gameMode.getGameModeForPlayer(),(net.minecraft.server.level.ServerPlayer)driver,pos)!=-1)level().destroyBlock(pos,false,driver);}
         }
-        SnowmobilePhysics.Motion motion=physics.tick(terrain,getYRot(),groundBefore||nearSupport,powered,water,controls);
+        if(attachment(2))physics.limitBoost();
+        SnowmobilePhysics.Motion motion=physics.tick(terrain,getYRot(),groundBefore||nearSupport,powered,water,attachment(2)?controls&15:controls);
         setYRot(Mth.wrapDegrees(getYRot()+motion.yawChange()));
         if(driver!=null)driver.setYBodyRot(getYRot());
         entityData.set(STEER,motion.steering());
@@ -295,7 +296,7 @@ public final class SnowmobileEntity extends Entity {
     }
     @Override public ItemStack getPickResult(){return asItem();}
     @Override public InteractionResult interactAt(Player p,Vec3 hit,InteractionHand hand){
-      if(p.getItemInHand(hand).isEmpty()){double front=hit.dot(Vec3.directionFromRotation(0,getYRot()));int b=attachment(4)&&hit.y>1.3?8:attachment(1)&&front>.6?2:0;if(b!=0){if(!level().isClientSide){flag(b,!attachment(b));level().playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.LEVER_CLICK,net.minecraft.sounds.SoundSource.BLOCKS,.7f,1f);}return InteractionResult.sidedSuccess(level().isClientSide);}}
+      if(p.getItemInHand(hand).isEmpty()&&p.mayBuild()){double front=hit.dot(Vec3.directionFromRotation(0,getYRot()));int b=attachment(4)&&hit.y>1.3?8:attachment(1)&&front>.6?2:0;if(b!=0){if(!level().isClientSide){flag(b,!attachment(b));level().playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.LEVER_CLICK,net.minecraft.sounds.SoundSource.BLOCKS,.7f,1f);}return InteractionResult.sidedSuccess(level().isClientSide);}}
       return InteractionResult.PASS;
     }
     @Override public InteractionResult interact(Player player,InteractionHand hand){
@@ -328,6 +329,7 @@ public final class SnowmobileEntity extends Entity {
         damage+=amount;
         if(damage>=20||source.getEntity() instanceof Player p&&p.getAbilities().instabuild){
             ejectPassengers();
+            if(attachment(1))spawnAtLocation(new ItemStack(Skiing.PLOW_ITEM.get()));if(attachment(4))spawnAtLocation(new ItemStack(Skiing.BEACON_ITEM.get()));if(trailer!=null&&level() instanceof net.minecraft.server.level.ServerLevel server&&server.getEntity(trailer) instanceof SnowTrailer t)t.parent=null;
             if(level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)
                     && !(source.getEntity() instanceof Player p && p.getAbilities().instabuild))spawnAtLocation(asItem());
             discard();

@@ -34,6 +34,7 @@ public final class SnowmobileClient {
             e.registerEntityRenderer(Skiing.TRAILER.get(),TrailerRenderer::new);
         }
     }
+    @SubscribeEvent public static void fov(net.minecraftforge.client.event.ComputeFovModifierEvent event){if(event.getPlayer().isUsingItem()&&event.getPlayer().getUseItem().is(Skiing.SNOWBALL_LAUNCHER.get()))event.setNewFovModifier(.78f);}
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event){
         if(event.phase!=TickEvent.Phase.END)return;
         Minecraft mc=Minecraft.getInstance();

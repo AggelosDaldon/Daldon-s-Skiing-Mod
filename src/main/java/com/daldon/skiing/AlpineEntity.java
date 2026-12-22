@@ -94,7 +94,7 @@ public final class AlpineEntity extends Entity {
  @Override public boolean isPickable(){return !isRemoved();}
  @Override public boolean isPushable(){return false;}
  @Override protected boolean canAddPassenger(Entity e){return e instanceof Player&&getPassengers().isEmpty();}
- @Override protected void positionRider(Entity p,MoveFunction move){move.accept(p,getX(),getY()+.13,getZ());}
+ @Override protected void positionRider(Entity p,MoveFunction move){p.fallDistance=0;move.accept(p,getX(),getY()+.13,getZ());}
  @Override public Vec3 getDismountLocationForPassenger(LivingEntity p){return position().add(0,.15,0);}
  ItemStack item(){ItemStack s=new ItemStack(color()<0?(board()?Skiing.SNOWBOARD.get():Skiing.SKIS.get()):(board()?Skiing.BOARD_COLORS:Skiing.SKI_COLORS).get(DyeColor.byId(color())).get());if(hasCustomName())s.setHoverName(getCustomName());return s;}
  @Override public ItemStack getPickResult(){return item();}

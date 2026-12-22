@@ -14,13 +14,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 public final class SnowTrailer extends Entity {
- UUID parent;final SimpleContainer[] cargo={new SimpleContainer(54),new SimpleContainer(54)};double x,y,z;float yaw;int lerp;
+ UUID parent;final SimpleContainer[] cargo={new SimpleContainer(54){@Override public boolean stillValid(Player p){return !SnowTrailer.this.isRemoved()&&p.distanceToSqr(SnowTrailer.this)<64;}},new SimpleContainer(54){@Override public boolean stillValid(Player p){return !SnowTrailer.this.isRemoved()&&p.distanceToSqr(SnowTrailer.this)<64;}}};double x,y,z;float yaw;int lerp;
  public SnowTrailer(EntityType<? extends SnowTrailer> t,Level l){super(t,l);setNoGravity(true);}
  @Override protected void defineSynchedData(){}
  @Override public void tick(){super.tick();if(level().isClientSide){if(lerp>0){setPos(x,y,z);setYRot(yaw);lerp=0;}return;}
  if(parent!=null&&level() instanceof ServerLevel l&&l.getEntity(parent) instanceof SnowmobileEntity sled){
  Vec3 f=Vec3.directionFromRotation(0,sled.getYRot()),h=sled.position().subtract(f.scale(1.85));Vec3 delta=h.subtract(position());double angle=Math.atan2(-delta.x,delta.z);if(delta.horizontalDistance()>.15)setYRot((float)Math.toDegrees(angle));Vec3 facing=Vec3.directionFromRotation(0,getYRot());Vec3 target=h.subtract(facing.scale(1.22));
- double dy=sled.getY()-getY();move(MoverType.SELF,new Vec3(target.x-getX(),Math.max(-.35,Math.min(.6,dy)),target.z-getZ()));}
+ double dy=sled.getY()-getY();setMaxUpStep(1.05f);move(MoverType.SELF,new Vec3(target.x-getX(),Math.max(-.35,Math.min(.6,dy)),target.z-getZ()));}
  }
  @Override public void lerpTo(double a,double b,double c,float d,float p,int n,boolean tele){x=a;y=b;z=c;yaw=d;lerp=1;}
  @Override public boolean isPickable(){return true;}

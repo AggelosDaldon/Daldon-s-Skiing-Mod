@@ -115,15 +115,14 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
         UV.put("0:920:290:200",new int[]{93,225});
         UV.put("0:1100:300:1630",new int[]{121,225});
         UV.put("0:1140:460:1180",new int[]{181,225});
-        UV.put("0:1160:200:1130",new int[]{233,225});
+        UV.put("0:1160:196:1130",new int[]{233,225});
         UV.put("0:1160:240:1250",new int[]{285,225});
         UV.put("1:160:400:400",new int[]{339,225});
         UV.put("1:280:150:160",new int[]{355,225});
-        UV.put("1:440:120:140",new int[]{369,225});
-        UV.put("1:510:180:1050",new int[]{387,225});
-        UV.put("2:950:525:1800",new int[]{425,225});
-        UV.put("3:8:25:300",new int[]{485,225});
-        UV.put("3:110:860:100",new int[]{497,225});
+        UV.put("1:510:180:1340",new int[]{369,225});
+        UV.put("2:950:525:1800",new int[]{413,225});
+        UV.put("3:8:25:300",new int[]{473,225});
+        UV.put("3:110:860:100",new int[]{485,225});
         UV.put("3:140:110:1120",new int[]{1,253});
         UV.put("3:176:310:170",new int[]{33,253});
         UV.put("3:190:25:65",new int[]{45,253});
@@ -142,12 +141,15 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
         UV.put("5:200:40:1080",new int[]{397,253});
         UV.put("5:900:105:160",new int[]{427,253});
         UV.put("5:1060:100:100",new int[]{453,253});
-        UV.put("6:730:135:35",new int[]{481,253});
-        UV.put("7:510:85:25",new int[]{1,287});
-        UV.put("8:30:260:360",new int[]{19,287});
-        UV.put("8:220:75:920",new int[]{33,287});
-        UV.put("8:560:170:1240",new int[]{63,287});
-        UV.put("8:820:200:40",new int[]{105,287});
+        UV.put("5:2400:500:200",new int[]{1,287});
+        UV.put("6:280:200:280",new int[]{57,287});
+        UV.put("6:340:340:35",new int[]{73,287});
+        UV.put("7:510:85:25",new int[]{87,287});
+        UV.put("8:30:260:360",new int[]{105,287});
+        UV.put("8:220:75:920",new int[]{119,287});
+        UV.put("8:340:100:340",new int[]{149,287});
+        UV.put("8:410:410:40",new int[]{169,287});
+        UV.put("8:560:170:1240",new int[]{185,287});
     }
     private static CubeListBuilder add(CubeListBuilder c,int mat,float x,float y,float z,float w,float h,float d){
         int[] uv=UV.get(mat+":"+Math.round(w*100)+":"+Math.round(h*100)+":"+Math.round(d*100));return c.texOffs(uv==null?(mat%4)*128:uv[0],uv==null?(mat/4)*64:uv[1]).addBox(x,y,z,w,h,d);
@@ -180,7 +182,7 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
         var vb=buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(e)));
         body.render(pose,vb,light,OverlayTexture.NO_OVERLAY);
         if(e.attachment(1)){plow.y=e.attachment(2)?20F:17F;plow.render(pose,vb,light,OverlayTexture.NO_OVERLAY);}
-        if(e.attachment(4)){beacon.render(pose,vb,light,OverlayTexture.NO_OVERLAY);beaconLight.yRot=(e.tickCount+partial)*.30F;beaconLight.render(pose,vb,e.attachment(8)&&e.tickCount%8<5?LightTexture.FULL_BRIGHT:light,OverlayTexture.NO_OVERLAY); }
+        if(e.attachment(4)){beacon.render(pose,vb,light,OverlayTexture.NO_OVERLAY);beaconLight.yRot=(e.tickCount+partial)*.30F;beaconLight.render(pose,vb,e.attachment(8)&&e.tickCount%8<5?LightTexture.FULL_BRIGHT:light,OverlayTexture.NO_OVERLAY,1f,.58f,.20f,1f); }
         leftSki.render(pose,vb,light,OverlayTexture.NO_OVERLAY);rightSki.render(pose,vb,light,OverlayTexture.NO_OVERLAY);
         bars.render(pose,vb,light,OverlayTexture.NO_OVERLAY);
         float distance=e.trackDistance(partial);

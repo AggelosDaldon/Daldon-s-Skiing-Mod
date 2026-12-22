@@ -12,8 +12,8 @@ final class ChairVisual {
  CableAnchorRenderer.beam(v,p,new Vec3(side*1.08,.49,-.40),new Vec3(side*1.08,.49,.40),.06,78,79,80,light);
  }
  CableAnchorRenderer.beam(v,p,new Vec3(0,2.1,0),new Vec3(0,3.38,0),.08,95,101,107,light);
- CableAnchorRenderer.beam(v,p,new Vec3(-1.1,.42,0),new Vec3(1.1,.42,0),.30,118,36,32,light);
- CableAnchorRenderer.beam(v,p,new Vec3(-1.1,.98,-.25),new Vec3(1.1,.98,-.25),.23,118,36,32,light);
+ TrailerRenderer.box(v,p,-1.1,.38,-.33,1.1,.58,.34,158,43,35,light);
+ TrailerRenderer.box(v,p,-1.1,.58,-.34,1.1,1.12,-.20,158,43,35,light);
  CableAnchorRenderer.beam(v,p,new Vec3(-1.15,.85,.48),new Vec3(1.15,.85,.48),.043,100,105,109,light);
  }
 }

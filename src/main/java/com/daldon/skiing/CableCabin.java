@@ -27,6 +27,9 @@ public final class CableCabin extends Entity {
  @Override protected void defineSynchedData(){entityData.define(NUMBER,1);entityData.define(SIDE,0);entityData.define(DOOR,20);entityData.define(STOPPED,true);entityData.define(CHAIR,false);}
  void configure(CableRoute.Line line,int start){route=line.id;entityData.set(CHAIR,line.chair);point=start;entityData.set(SIDE,line.door[line.path.get(point).node()]);dwell=line.wait[line.path.get(point).node()]*20;Vec3 a=line.path.get(point).floor();setPos(a.x,a.y,a.z);setYRot(yawFor(line,point));}
  float yawFor(CableRoute.Line l,int i){Vec3 d=l.path.get((i+1)%l.path.size()).floor().subtract(l.path.get(i).floor());return (float)Math.toDegrees(Math.atan2(-d.x,d.z));}
+ private boolean chairDimensions;
+ @Override public EntityDimensions getDimensions(Pose p){return EntityDimensions.scalable(2.5F,chairDimensions?1.65F:.24F);}
+ @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key){super.onSyncedDataUpdated(key);if(CHAIR.equals(key)){chairDimensions=chair();refreshDimensions();}}
  public boolean chair(){return entityData.get(CHAIR);}
  public List<BlockPos> lightPositions(){return List.of(BlockPos.containing(position().add(0,1.2,0)),BlockPos.containing(position().add(0,2.1,0)));}
  public int number(){return entityData.get(NUMBER);}
@@ -34,7 +37,7 @@ public final class CableCabin extends Entity {
  public float door(float partial){return Mth.lerp(partial,lastDoor,visualDoor)/20f;}
  public boolean canDismount(Player p){return true;}
  public boolean canExit(){return evacuating||entityData.get(STOPPED)&&entityData.get(DOOR)>=18;}
- public boolean inside(Vec3 p){Vec3 q=p.subtract(position()).yRot((getYRot()+doorSide()*90f)*Mth.DEG_TO_RAD);return Math.abs(q.x)<1.12&&Math.abs(q.z)<1.12&&q.y>=.18&&q.y<2.77;}
+ public boolean inside(Vec3 p){Vec3 q=p.subtract(position()).yRot((getYRot()+doorSide()*90f)*Mth.DEG_TO_RAD);return Math.abs(q.x)<1.12&&Math.abs(q.z)<1.12&&q.y>=.18&&q.y<2.41;}
  private final Set<UUID> occupants=new HashSet<>();
  private java.util.List<Player> walking(){return level().getEntitiesOfClass(Player.class,getBoundingBox().inflate(.6,3,.6),p->!p.isSpectator()&&!p.getAbilities().flying&&!p.isPassenger());}
  private Map<Player,Vec3> collect(){
@@ -81,7 +84,7 @@ public final class CableCabin extends Entity {
   if(line==null||car==null||point<0||point>=line.path.size()){evacuate();return;}
   if(chair()!=line.chair){entityData.set(CHAIR,line.chair);if(!line.chair)ejectPassengers();}
   if(!chair()&&tickCount%5==0)for(BlockPos lamp:lightPositions())if(l.getBlockState(lamp).isAir())l.setBlock(lamp,Skiing.SNOWMOBILE_LIGHT.get().defaultBlockState(),3);
-  if(stopped)carry(people);
+  if(stopped&&(!line.running||dwell>0||entityData.get(DOOR)>0))carry(people);
   if(entityData.get(NUMBER)!=line.cars.indexOf(car)+1)entityData.set(NUMBER,line.cars.indexOf(car)+1);
   int next=(point+1)%line.path.size();
   var a=line.path.get(point);var b=line.path.get(next);
@@ -107,7 +110,7 @@ public final class CableCabin extends Entity {
   double np=Math.min(len,progress+speed);Vec3 pos=a.floor().lerp(b.floor(),len<.0001?1:np/len);
   CableService.ticket(l,BlockPos.containing(pos),car.id);
   // Maintain distance along the physical route, including terminal curves.
-  for(var other:line.cars)if(other!=car&&l.getEntity(other.id) instanceof CableCabin c&&c.position().distanceTo(pos)<3.05&&c.position().distanceTo(pos)<c.position().distanceTo(position())){speed=0;return;}
+  for(var other:line.cars)if(other!=car&&l.getEntity(other.id) instanceof CableCabin c){double gap=-progress;int i=point;while(i!=c.point){gap+=line.path.get(i).floor().distanceTo(line.path.get((i+1)%line.path.size()).floor());i=(i+1)%line.path.size();}gap+=c.progress;if(gap>0&&gap<3.05+speed){speed=0;return;}}
   var blockedAt=CableService.obstacle(l,position(),pos);if(blockedAt!=null){speed=0;car.error=true;car.obstacle=blockedAt;line.blocked=true;data.setDirty();return;}
   car.error=false;car.obstacle=null;line.blocked=line.cars.stream().anyMatch(c->c.error);
   setPos(pos.x,pos.y,pos.z);setYRot(Mth.approachDegrees(getYRot(),yawFor(line,point),12f));progress=np;carry(people);
