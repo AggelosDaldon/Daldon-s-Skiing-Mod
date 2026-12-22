@@ -27,7 +27,7 @@ import net.minecraftforge.network.NetworkHooks;
 public final class SnowmobileEntity extends Entity {
     private static final TagKey<Block> SNOW_SURFACES = TagKey.create(Registries.BLOCK, new ResourceLocation(Skiing.ID,"snowmobile_snow"));
     public static final float MODEL_SCALE = 1.27F;
-    public static final double SEAT_Y = 0.62, SEAT_Z = 0.43;
+    public static final double SEAT_Y = 0.06, SEAT_Z = 0.30;
     private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(SnowmobileEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DRIFT_CHARGE = SynchedEntityData.defineId(SnowmobileEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> BOOSTING = SynchedEntityData.defineId(SnowmobileEntity.class, EntityDataSerializers.BOOLEAN);
@@ -269,6 +269,7 @@ public final class SnowmobileEntity extends Entity {
         }
         float v=physics.actualSpeed();
         entityData.set(SPEED,v);
+        if(trailer!=null&&level() instanceof net.minecraft.server.level.ServerLevel server&&server.getEntity(trailer) instanceof SnowTrailer tow)tow.follow(this);
         setDeltaMovement(travelled.x,verticalSpeed,travelled.z);
     }
     @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps,boolean teleport){
@@ -303,7 +304,7 @@ public final class SnowmobileEntity extends Entity {
         ItemStack held=player.getItemInHand(hand);
         int bit=held.is(Skiing.PLOW_ITEM.get())?1:held.is(Skiing.BEACON_ITEM.get())?4:held.is(Skiing.TRAILER_ITEM.get())?16:0;
         if(bit!=0&&!attachment(bit)){if(!level().isClientSide&&player.mayBuild()){
-         if(bit==16){SnowTrailer t=Skiing.TRAILER.get().create(level());if(t==null)return InteractionResult.FAIL;Vec3 q=position().subtract(Vec3.directionFromRotation(0,getYRot()).scale(3));t.setPos(q.x,q.y,q.z);t.setYRot(getYRot());t.parent=getUUID();if(!level().addFreshEntity(t))return InteractionResult.FAIL;trailer=t.getUUID();}
+         if(bit==16){SnowTrailer t=Skiing.TRAILER.get().create(level());if(t==null)return InteractionResult.FAIL;Vec3 q=position().subtract(Vec3.directionFromRotation(0,getYRot()).scale(SnowTrailer.HITCH+SnowTrailer.DRAWBAR));t.setPos(q.x,q.y,q.z);t.setYRot(getYRot());t.parent=getUUID();if(!level().addFreshEntity(t))return InteractionResult.FAIL;trailer=t.getUUID();}
          flag(bit,true);if(!player.getAbilities().instabuild)held.shrink(1);
         }return InteractionResult.sidedSuccess(level().isClientSide);}
         if(held.is(Skiing.ATTACHMENT_TOOL.get())&&(attachment(1)||attachment(4))){if(!level().isClientSide&&player.mayBuild()){int b=attachment(1)?1:4;flag(b,false);flag(b*2,false);ItemStack stack=new ItemStack(b==1?Skiing.PLOW_ITEM.get():Skiing.BEACON_ITEM.get());if(!player.addItem(stack))player.drop(stack,false);}return InteractionResult.sidedSuccess(level().isClientSide);}

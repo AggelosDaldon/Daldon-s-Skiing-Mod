@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/cube", "textures": {"particle": "daldonsskiing:block/vendor_side", "north": "daldonsskiing:block/vendor_front", "south": "daldonsskiing:block/vendor_side", "east": "daldonsskiing:block/vendor_side", "west": "daldonsskiing:block/vendor_side", "up": "daldonsskiing:block/vendor_side", "down": "daldonsskiing:block/vendor_side"}}

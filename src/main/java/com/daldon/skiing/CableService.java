@@ -13,7 +13,22 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid=Skiing.ID)
 public final class CableService {
  static final TicketType<UUID> TICKET=TicketType.create("daldon_skiing_cable",Comparator.<UUID>naturalOrder(),40);
- static void ticket(ServerLevel l,BlockPos p,UUID id){l.getChunkSource().addRegionTicket(TICKET,new ChunkPos(p),2,id);}
+ static void ticket(ServerLevel l,BlockPos p,UUID id){l.getChunkSource().addRegionTicket(TICKET,new ChunkPos(p),3,id);}
+ // Forge ticking tickets specifically keep entity simulation active outside player simulation distance.
+ static void keepCabinChunks(ServerLevel l,CableRoute.Line line,CableRoute.Car car,boolean active){
+  Set<Long> desired=new HashSet<>();
+  if(active){
+   int i=Math.max(0,Math.min(line.path.size()-1,car.point));Vec3 a=line.path.get(i).floor(),b=line.path.get((i+1)%line.path.size()).floor();
+   Vec3 position=a.lerp(b,Math.max(0,Math.min(1,car.progress/1000d)));
+   Vec3 forward=b.subtract(a).normalize();
+   for(double ahead:new double[]{-3,0,4,9,16}){Vec3 q=position.add(forward.scale(ahead));ChunkPos c=new ChunkPos(BlockPos.containing(q));desired.add(c.toLong());}
+   desired.add(new ChunkPos(car.last).toLong());
+  }
+  boolean changed=false;
+  for(long chunk:desired)if(!car.forced.contains(chunk)){ChunkPos c=new ChunkPos(chunk);net.minecraftforge.common.world.ForgeChunkManager.forceChunk(l,Skiing.ID,car.id,c.x,c.z,true,true);car.forced.add(chunk);changed=true;}
+  for(long chunk:new HashSet<>(car.forced))if(!desired.contains(chunk)){ChunkPos c=new ChunkPos(chunk);net.minecraftforge.common.world.ForgeChunkManager.forceChunk(l,Skiing.ID,car.id,c.x,c.z,false,true);car.forced.remove(chunk);changed=true;}
+  if(changed)CableRoute.get(l).setDirty();
+ }
  public static AABB box(Vec3 p){return new AABB(p.x-1.28,p.y+.24,p.z-1.28,p.x+1.28,p.y+2.45,p.z+1.28);}
  public static boolean clear(Level l,Vec3 p){return obstacle(l,p,p)==null;}
  // Compare actual block collision volumes at the next position; floor and roof
@@ -58,7 +73,7 @@ public final class CableService {
   var car=new CableRoute.Car(cabin.getUUID(),cabin.blockPosition(),point);car.location=station;line.cars.add(car);CableRoute.get(l).setDirty();return true;
  }
  static void start(ServerLevel l,CableRoute.Line line){
- line.running=true;for(var car:line.cars){ticket(l,car.last,car.id);if(l.getEntity(car.id) instanceof CableCabin c&&c.stopped){c.dwell=20;if(c.point==line.nodes.size()-1&&c.progress==0){c.point=line.nodes.size()+11;var pos=line.path.get(c.point).floor();c.setPos(pos.x,pos.y,pos.z);c.setYRot(c.yawFor(line,c.point));}}}
+ line.running=true;for(var car:line.cars){keepCabinChunks(l,line,car,true);ticket(l,car.last,car.id);if(l.getEntity(car.id) instanceof CableCabin c&&c.stopped)c.dwell=20;}
  }
  static void call(ServerLevel l,CableAnchorEntity a,Player p){
   var line=a.route==null?null:CableRoute.get(l).find(a.route);
@@ -68,7 +83,7 @@ public final class CableService {
  }
  static void remove(ServerLevel l,UUID id){
   CableRoute d=CableRoute.get(l);var line=d.find(id);if(line==null)return;
-  for(var car:line.cars)if(l.getEntity(car.id) instanceof CableCabin c)c.evacuate();
+  for(var car:line.cars){if(l.getEntity(car.id) instanceof CableCabin c)c.evacuate();keepCabinChunks(l,line,car,false);}
   for(var n:line.nodes)if(l.getBlockEntity(n.pos()) instanceof CableAnchorEntity a&&id.equals(a.route))a.link(null,-1,null,null,null);d.remove(id);
  }
  @SubscribeEvent public static void tick(TickEvent.LevelTickEvent e){
@@ -91,7 +106,11 @@ public final class CableService {
     SnowmobileNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(()->player),new CableVisualData.Snapshot(l.dimension().location().toString(),visible));
    }
   }
-  if(l.getGameTime()%15!=0)return;
-  for(var line:CableRoute.get(l).lines.values())if(line.running)for(var car:line.cars)ticket(l,car.last,car.id);
+  if(l.getGameTime()%5!=0)return;
+  for(var line:CableRoute.get(l).lines.values())for(var car:line.cars){
+   boolean active=line.running || (l.getEntity(car.id) instanceof CableCabin c && (!c.stopped||c.isVehicle()));
+   keepCabinChunks(l,line,car,active);
+   if(active)ticket(l,car.last,car.id);
+  }
  }
 }

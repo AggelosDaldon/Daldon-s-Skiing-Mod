@@ -169,5 +169,6 @@
   "item.daldonsskiing.snow_plow": "Snow Plow",
   "item.daldonsskiing.amber_beacon": "Amber Beacon",
   "item.daldonsskiing.attachment_tool": "Attachment Tool",
-  "item.daldonsskiing.snowball_launcher": "Snowball Launcher"
+  "item.daldonsskiing.snowball_launcher": "Snowball Launcher",
+  "block.daldonsskiing.ski_vendor": "Ski Resort Vendor"
 }

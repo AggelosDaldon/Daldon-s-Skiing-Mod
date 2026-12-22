@@ -33,7 +33,7 @@ public final class CableCabinRenderer extends EntityRenderer<CableCabin> {
     @Override public boolean shouldRender(CableCabin e,net.minecraft.client.renderer.culling.Frustum f,double x,double y,double z){return e.shouldRenderAtSqrDistance(e.distanceToSqr(x,y,z));}
     @Override public ResourceLocation getTextureLocation(CableCabin e){return texture(0);}
     @Override public void render(CableCabin e,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light){
-        pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw-e.doorSide()*90f));var p=pose.last();
+        pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw-(e.chair()?0:e.doorSide()*90f)));var p=pose.last();
         if(e.chair()){ChairVisual.draw(pose,buffers,light);pose.popPose();return;}
         for(Batch b:batches){
             VertexConsumer v=buffers.getBuffer(b.material==6?RenderType.entityTranslucent(texture(b.material)):RenderType.entityCutoutNoCull(texture(b.material)));

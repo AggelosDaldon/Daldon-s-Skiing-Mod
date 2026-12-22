@@ -47,7 +47,7 @@ public final class CableCabin extends Entity {
    if(level().isClientSide&&!p.isLocalPlayer())continue;
    Vec3 q=p.position().subtract(position()).yRot(angle);
    boolean previous=occupants.contains(p.getUUID());
-   if(q.y<(previous?-.50:.14)||q.y>2.0)continue;
+   if(q.y<(previous?-.65:.06)||q.y>2.0)continue;
    boolean exit=canExit()&&Math.abs(q.x)<.62&&q.z<-.91;
    if(previous&&exit)continue;
    if(!previous&&(Math.abs(q.x)>.91||Math.abs(q.z)>.91))continue;
@@ -61,7 +61,12 @@ public final class CableCabin extends Entity {
   float angle=-(getYRot()+doorSide()*90f)*Mth.DEG_TO_RAD;
   for(var entry:people.entrySet()){
    Player p=entry.getKey();Vec3 dest=position().add(entry.getValue().yRot(angle));
-   p.setPos(dest.x,dest.y,dest.z);p.fallDistance=0;
+   // Local player follows interpolated platform once; on server only correct
+   // feet falling below the deck, preserving the player's own movement packets.
+   if(level().isClientSide||!(p instanceof net.minecraft.server.level.ServerPlayer)||
+      p.getY()<dest.y-.20||p.distanceToSqr(dest.x,dest.y,dest.z)>1.44)
+       p.setPos(dest.x,dest.y,dest.z);
+   p.fallDistance=0;
    if(entry.getValue().y<.32){p.setOnGround(true);Vec3 velocity=p.getDeltaMovement();if(velocity.y<0)p.setDeltaMovement(velocity.x,0,velocity.z);}
   }
  }
@@ -70,7 +75,7 @@ public final class CableCabin extends Entity {
   if(level() instanceof ServerLevel l && route!=null){
    var line=CableRoute.get(l).find(route);if(line!=null&&!occupants.isEmpty()){
     int best=0;double dist=Double.MAX_VALUE;for(int i=0;i<line.nodes.size();i++)if(line.nodes.get(i).station()){double d=line.path.get(i).floor().distanceToSqr(position());if(d<dist){dist=d;best=i;}}
-    var people=collect();Vec3 dest=line.path.get(best).floor();setPos(dest.x,dest.y,dest.z);setYRot(yawFor(line,best));carry(people);
+    var people=collect();Vec3 dest=line.path.get(best).floor();setPos(dest.x,dest.y,dest.z);setYRot(yawFor(line,best));for(var entry:people.entrySet()){Vec3 q=position().add(entry.getValue().yRot(-(getYRot()+doorSide()*90f)*Mth.DEG_TO_RAD));entry.getKey().setPos(q.x,q.y,q.z);}
    }
   }
   ejectPassengers();discard();
@@ -80,11 +85,11 @@ public final class CableCabin extends Entity {
   if(!level().isClientSide&&!chair()&&isVehicle())ejectPassengers();
   var people=collect();
   if(level().isClientSide){lastDoor=visualDoor;visualDoor+=Mth.clamp(entityData.get(DOOR)-visualDoor,-2f,2f);if(lerpSteps>0){setPos(getX()+(lx-getX())/lerpSteps,getY()+(ly-getY())/lerpSteps,getZ()+(lz-getZ())/lerpSteps);setYRot(Mth.rotLerp(1f/lerpSteps,getYRot(),lyaw));lerpSteps--;}carry(people);return;}
-  ServerLevel l=(ServerLevel)level();var data=CableRoute.get(l);var line=route==null?null:data.find(route);var car=line==null?null:line.car(getUUID());
+  ServerLevel l=(ServerLevel)level();setDeltaMovement(Vec3.ZERO);var data=CableRoute.get(l);var line=route==null?null:data.find(route);var car=line==null?null:line.car(getUUID());
   if(line==null||car==null||point<0||point>=line.path.size()){evacuate();return;}
   if(chair()!=line.chair){entityData.set(CHAIR,line.chair);if(!line.chair)ejectPassengers();}
   if(!chair()&&tickCount%5==0)for(BlockPos lamp:lightPositions())if(l.getBlockState(lamp).isAir())l.setBlock(lamp,Skiing.SNOWMOBILE_LIGHT.get().defaultBlockState(),3);
-  if(stopped&&(!line.running||dwell>0||entityData.get(DOOR)>0))carry(people);
+  
   if(entityData.get(NUMBER)!=line.cars.indexOf(car)+1)entityData.set(NUMBER,line.cars.indexOf(car)+1);
   int next=(point+1)%line.path.size();
   var a=line.path.get(point);var b=line.path.get(next);
@@ -93,13 +98,13 @@ public final class CableCabin extends Entity {
   if(stopped){
    entityData.set(STOPPED,true);
    if(entityData.get(DOOR)==0||occupants.isEmpty())entityData.set(SIDE,line.door[a.node()]);
-   if(!line.running){entityData.set(DOOR,Math.min(20,entityData.get(DOOR)+1));return;}
+   if(!line.running){entityData.set(DOOR,Math.min(20,entityData.get(DOOR)+1));carry(people);return;}
    if(dwell>0)dwell--;
-   if(dwell>20){entityData.set(DOOR,Math.min(20,entityData.get(DOOR)+1));return;}
-   if(entityData.get(DOOR)>0){entityData.set(DOOR,entityData.get(DOOR)-1);return;}
+   if(dwell>20){entityData.set(DOOR,Math.min(20,entityData.get(DOOR)+1));carry(people);return;}
+   if(entityData.get(DOOR)>0){entityData.set(DOOR,entityData.get(DOOR)-1);carry(people);return;}
    stopped=false;entityData.set(STOPPED,false);l.playSound(null,blockPosition(),SoundEvents.NOTE_BLOCK_BELL.value(),SoundSource.BLOCKS,.5f,1f);
   }
-  if(line.blocked&&!car.error)return;
+  if(line.blocked&&!car.error){car.moving=false;carry(people);return;}
   double len=a.floor().distanceTo(b.floor());
   boolean stop=line.stopAt(next)||!line.running&&b.stop()&&line.nodes.get(b.node()).station();
   double cap=line.speed/72d;
@@ -110,22 +115,22 @@ public final class CableCabin extends Entity {
   double np=Math.min(len,progress+speed);Vec3 pos=a.floor().lerp(b.floor(),len<.0001?1:np/len);
   CableService.ticket(l,BlockPos.containing(pos),car.id);
   // Maintain distance along the physical route, including terminal curves.
-  for(var other:line.cars)if(other!=car&&l.getEntity(other.id) instanceof CableCabin c){double gap=-progress;int i=point;while(i!=c.point){gap+=line.path.get(i).floor().distanceTo(line.path.get((i+1)%line.path.size()).floor());i=(i+1)%line.path.size();}gap+=c.progress;if(gap>0&&gap<3.05+speed){speed=0;return;}}
-  var blockedAt=CableService.obstacle(l,position(),pos);if(blockedAt!=null){speed=0;car.error=true;car.obstacle=blockedAt;line.blocked=true;data.setDirty();return;}
+  for(var other:line.cars)if(other!=car&&l.getEntity(other.id) instanceof CableCabin c){double gap=-progress;int i=point;while(i!=c.point){gap+=line.path.get(i).floor().distanceTo(line.path.get((i+1)%line.path.size()).floor());i=(i+1)%line.path.size();}gap+=c.progress;if(gap>0&&gap<3.05+speed){speed=0;car.moving=false;carry(people);return;}}
+  var blockedAt=CableService.obstacle(l,position(),pos);if(blockedAt!=null){speed=0;car.moving=false;car.error=true;car.obstacle=blockedAt;line.blocked=true;data.setDirty();return;}
   car.error=false;car.obstacle=null;line.blocked=line.cars.stream().anyMatch(c->c.error);
-  setPos(pos.x,pos.y,pos.z);setYRot(Mth.approachDegrees(getYRot(),yawFor(line,point),12f));progress=np;carry(people);
+  Vec3 old=position();setPos(pos.x,pos.y,pos.z);setDeltaMovement(pos.subtract(old));setYRot(Mth.approachDegrees(getYRot(),yawFor(line,point),12f));progress=np;carry(people);
   if(progress>=len-1e-5){point=next;progress=0;
    if(stop){setYRot(yawFor(line,point));entityData.set(SIDE,line.door[b.node()]);stopped=true;speed=0;dwell=line.wait[b.node()]*20;entityData.set(STOPPED,true);l.playSound(null,blockPosition(),SoundEvents.NOTE_BLOCK_BELL.value(),SoundSource.BLOCKS,.5f,1.3f);}
   }
  }
- @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps,boolean teleport){if(teleport&&position().distanceToSqr(new Vec3(x,y,z))>100){var people=collect();setPos(x,y,z);setYRot(yaw);carry(people);lerpSteps=0;return;}lx=x;ly=y;lz=z;lyaw=yaw;lerpSteps=1;}
+ @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps,boolean teleport){if(teleport&&position().distanceToSqr(new Vec3(x,y,z))>100){var people=collect();setPos(x,y,z);setYRot(yaw);carry(people);lerpSteps=0;return;}lx=x;ly=y;lz=z;lyaw=yaw;lerpSteps=2;}
  // A real walkable floor, not a rider pose. Collision is only the floor slab.
  @Override public boolean canBeCollidedWith(){return !isRemoved()&&!chair();}
  @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(.8,3.8,.8);}
  @Override public boolean isPickable(){return !isRemoved();}
  @Override public boolean isPushable(){return false;}
  @Override protected boolean canAddPassenger(Entity e){return chair()&&getPassengers().size()<3&&e instanceof Player;}
- @Override protected void positionRider(Entity passenger,MoveFunction move){if(!hasPassenger(passenger))return;int i=getPassengers().indexOf(passenger);Vec3 q=new Vec3((i-1)*.70,.57,0).yRot(-getYRot()*Mth.DEG_TO_RAD);move.accept(passenger,getX()+q.x,getY()+q.y,getZ()+q.z);passenger.fallDistance=0;}
+ @Override protected void positionRider(Entity passenger,MoveFunction move){if(!hasPassenger(passenger))return;int i=getPassengers().indexOf(passenger);Vec3 q=new Vec3((i-1)*.70,-.04,.04).yRot(-getYRot()*Mth.DEG_TO_RAD);move.accept(passenger,getX()+q.x,getY()+q.y,getZ()+q.z);passenger.fallDistance=0;}
  @Override public boolean shouldRiderSit(){return chair();}
 
  @Override public InteractionResult interact(Player p,InteractionHand hand){if(chair()&&entityData.get(STOPPED)&&getPassengers().size()<3){if(!level().isClientSide)p.startRiding(this);return InteractionResult.sidedSuccess(level().isClientSide);}return InteractionResult.PASS;}
