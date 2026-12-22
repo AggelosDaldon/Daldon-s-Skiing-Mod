@@ -20,7 +20,7 @@ minecraft {
     }
 }
 repositories { mavenCentral(); maven { url = 'https://repo.spongepowered.org/repository/maven-public/' } }
-dependencies { minecraft 'net.minecraftforge:forge:1.20.1.57.4.0'; annotationProcessor 'org.spongepowered:mixin:0.8.5:processor' }
+dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.0'; annotationProcessor 'org.spongepowered:mixin:0.8.5:processor' }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 jar.finalizedBy('reobfJar')
 
