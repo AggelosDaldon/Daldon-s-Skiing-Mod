@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.*;
 import com.mojang.math.Axis;
 import java.io.*;
 import java.util.*;
+import java.nio.file.Files;
+import net.minecraftforge.fml.ModList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.entity.*;
@@ -16,9 +18,17 @@ public final class CableCabinRenderer extends EntityRenderer<CableCabin> {
     static ResourceLocation texture(int i){return new ResourceLocation(Skiing.ID,"textures/entity/cable/m"+i+".png");}
     public CableCabinRenderer(EntityRendererProvider.Context c){
         super(c);shadowRadius=.4f;
-        try(DataInputStream in=new DataInputStream(Minecraft.getInstance().getResourceManager().getResourceOrThrow(new ResourceLocation(Skiing.ID,"models/entity/cable_cabin.bin")).open())){
+        try(DataInputStream in=new DataInputStream(openCabinModel())){
             int n=in.readInt();for(int i=0;i<n;i++){int m=in.readInt(),door=in.readInt(),size=in.readInt();float[] vs=new float[size*8];for(int j=0;j<vs.length;j++)vs[j]=in.readFloat();batches.add(new Batch(m,door,vs));}
         }catch(IOException ex){throw new IllegalStateException("Cabin model missing",ex);}
+    }
+    private static InputStream openCabinModel() throws IOException {
+        var path = new ResourceLocation(Skiing.ID,"models/entity/cable_cabin.bin");
+        var resource = Minecraft.getInstance().getResourceManager().getResource(path);
+        if(resource.isPresent()) return resource.get().open();
+        // Fall back to the packaged mesh if another resource loader omits the mod pack.
+        return Files.newInputStream(ModList.get().getModFileById(Skiing.ID).getFile()
+            .findResource("assets", Skiing.ID, "models", "entity", "cable_cabin.bin"));
     }
     @Override public ResourceLocation getTextureLocation(CableCabin e){return texture(0);}
     @Override public void render(CableCabin e,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light){
