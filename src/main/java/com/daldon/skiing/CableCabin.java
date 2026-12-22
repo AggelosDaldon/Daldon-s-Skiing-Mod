@@ -67,7 +67,7 @@ public final class CableCabin extends Entity {
   if(line==null||car==null||point<0||point>=line.path.size()){evacuate();return;}
   updateRiders();int next=(point+1)%line.path.size();
   var a=line.path.get(point);var b=line.path.get(next);
-  car.last=blockPosition();car.point=point;car.location=a.node();car.progress=(int)(progress/Math.max(.001,a.floor().distanceTo(b.floor()))*1000);car.moving=!stopped;if(tickCount%20==0)data.setDirty();
+  car.last=blockPosition();car.point=point;car.location=a.node();car.progress=(int)(progress/Math.max(.001,a.floor().distanceTo(b.floor()))*1000);car.moving=!stopped&&!car.error;if(tickCount%20==0)data.setDirty();
   if(line.running||!stopped||!getPassengers().isEmpty())CableService.ticket(l,blockPosition(),car.id);
   if(stopped){
    entityData.set(STOPPED,true);
@@ -107,7 +107,7 @@ public final class CableCabin extends Entity {
   for(Player p:level().getEntitiesOfClass(Player.class,new AABB(old.x-2,old.y-.2,old.z-2,old.x+2,old.y+2.6,old.z+2))){
    if(p.isSpectator()||p.isPassenger()||p.getAbilities().flying)continue;
    Vec3 local=p.position().subtract(old).yRot(oldYaw*Mth.DEG_TO_RAD);
-   if(local.y<.10||local.y>1.3||Math.abs(local.x)>1.30||Math.abs(local.z)>1.30)continue;
+   if(local.y<.10||local.y>1.75||Math.abs(local.x)>1.30||Math.abs(local.z)>1.30)continue;
    double x=Mth.clamp(local.x,-.94,.94),z=Math.min(.94,local.z);
    if(closed||Math.abs(x)>.55)z=Math.max(-.94,z);
    Vec3 dest=position().add(new Vec3(x,local.y,z).yRot(-getYRot()*Mth.DEG_TO_RAD));

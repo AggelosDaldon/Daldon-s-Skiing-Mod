@@ -23,10 +23,10 @@ public final class CableControlMenu extends AbstractContainerMenu {
   data=l==null?new SimpleContainerData(size):new ContainerData(){
    public int getCount(){return size;}
    public void set(int i,int v){}
-   public int get(int i){if(i==0)return l.blocked?2:l.running?1:0;if(i==1)return l.speed;if(i==2)return l.cars.size();i-=3;if(i<n.size()*2)return i%2==0?(l.stops[i/2]?1:0):l.wait[i/2];i-=n.size()*2;int index=i/CAR_FIELDS;if(index>=l.cars.size())return 0;var car=l.cars.get(index);return switch(i%CAR_FIELDS){case 0->car.location;case 1->car.point;case 2->car.progress;default->car.moving?1:0;};}
+   public int get(int i){if(i==0)return (l.blocked?2:0)+(l.running?1:0);if(i==1)return l.speed;if(i==2)return l.cars.size();i-=3;if(i<n.size()*2)return i%2==0?(l.stops[i/2]?1:0):l.wait[i/2];i-=n.size()*2;int index=i/CAR_FIELDS;if(index>=l.cars.size())return 0;var car=l.cars.get(index);return switch(i%CAR_FIELDS){case 0->car.location;case 1->car.point;case 2->car.progress;default->car.moving?1:0;};}
   };addDataSlots(data);
  }
- public boolean running(){return data.get(0)!=0;}public boolean blocked(){return data.get(0)==2;}public int speed(){return data.get(1);}public int count(){return Math.min(CableRoute.MAX_CABINS,data.get(2));}
+ public boolean running(){return (data.get(0)&1)!=0;}public boolean blocked(){return (data.get(0)&2)!=0;}public int speed(){return data.get(1);}public int count(){return Math.min(CableRoute.MAX_CABINS,data.get(2));}
  public boolean stop(int n){return data.get(3+n*2)!=0;}public int waitAt(int n){return data.get(4+n*2);}
  public int car(int index,int field){return data.get(3+nodes.size()*2+index*CAR_FIELDS+field);}
  @Override public boolean stillValid(Player p){return p.distanceToSqr(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)<64&&(p.level().getBlockState(pos).is(Skiing.CONTROLLER.get())||p.level().getBlockState(pos).is(Skiing.DISPLAY.get()));}
