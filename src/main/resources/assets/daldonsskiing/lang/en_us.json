@@ -1,7 +1,7 @@
 {
   "item.daldonsskiing.snowmobile": "Snowmobile",
   "entity.daldonsskiing.snowmobile": "Snowmobile",
-  "snowmobile.daldonsskiing.controls": "W: accelerate • S: brake/reverse • A/D: steer • Hold Space + turn: drift, release for turbo • Shift: dismount",
+  "snowmobile.daldonsskiing.controls": "W: accelerate \u2022 S: brake/reverse \u2022 A/D: steer \u2022 Hold Space + turn: drift, release for turbo \u2022 Shift: dismount",
   "snowmobile.daldonsskiing.tooltip": "No fuel required. Sneak + empty-hand right-click to pick up.",
   "subtitles.daldonsskiing.snowmobile_engine": "Snowmobile engine",
   "item.daldonsskiing.white_snowmobile": "White Snowmobile",
@@ -24,7 +24,7 @@
   "block.daldonsskiing.cable_support": "Cable Support",
   "item.daldonsskiing.cable_linker": "Cable Linker",
   "entity.daldonsskiing.cable_cabin": "Cable Car Cabin",
-  "itemGroup.daldonsskiing": "Daldon’s Skiing",
+  "itemGroup.daldonsskiing": "Daldon\u2019s Skiing",
   "block.daldonsskiing.cable_controller": "Cable Control Console",
   "entity.daldonsskiing.alpine_gear": "Alpine equipment",
   "subtitles.daldonsskiing.alpine_slide": "Snow sliding",
@@ -61,5 +61,6 @@
   "item.daldonsskiing.brown_skis": "Brown Skis",
   "item.daldonsskiing.green_skis": "Green Skis",
   "item.daldonsskiing.red_skis": "Red Skis",
-  "item.daldonsskiing.black_skis": "Black Skis"
+  "item.daldonsskiing.black_skis": "Black Skis",
+  "block.daldonsskiing.cable_display": "Cable Status Display"
 }

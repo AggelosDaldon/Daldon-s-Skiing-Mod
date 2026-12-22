@@ -30,13 +30,13 @@ public final class CableRoute extends SavedData {
   return p;
  }
  public static final class Car {
-  public UUID id;public BlockPos last;public int point;public int location;public int progress;public boolean moving;
+  public UUID id;public BlockPos last;public int point;public int location;public int progress;public boolean moving,error;
   Car(UUID id,BlockPos last,int point){this.id=id;this.last=last;this.point=point;}
   CompoundTag save(){CompoundTag t=new CompoundTag();t.putUUID("Id",id);t.putLong("Last",last.asLong());t.putInt("Point",point);t.putInt("Location",location);t.putInt("Progress",progress);return t;}
  }
  public static final class Line {
   public final UUID id;public final List<Node> nodes;public final List<Point> path;public final List<Car> cars=new ArrayList<>();
-  public final boolean[] stops;public final int[] wait;public boolean running=false;public int speed=28;
+  public final boolean[] stops;public final int[] wait;public boolean running=false,blocked=false;public int speed=28;
   public Line(UUID id,List<Node> n){this.id=id;nodes=List.copyOf(n);path=CableRoute.path(nodes);stops=new boolean[n.size()];wait=new int[n.size()];for(int i=0;i<n.size();i++){stops[i]=n.get(i).station;wait[i]=8;}}
   public Car car(UUID id){for(Car c:cars)if(c.id.equals(id))return c;return null;}
   public boolean stopAt(int p){Point point=path.get(p);return point.stop&&stops[point.node];}

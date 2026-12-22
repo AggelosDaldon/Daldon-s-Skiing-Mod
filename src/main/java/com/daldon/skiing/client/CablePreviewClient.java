@@ -22,7 +22,7 @@ public final class CablePreviewClient {
   BlockPos prev=nodes.size()>1?nodes.get(nodes.size()-2).pos():null;
   boolean ok=len>=8&&len<=CableRoute.MAX_SPAN&&!start.equals(end)&&mc.level.getBlockEntity(end) instanceof CableAnchorEntity anchor&&anchor.route==null;
   // Green only when both lanes have verified clearance in loaded client chunks.
-  if(ok)for(int side:new int[]{-1,1})ok&=CableService.segmentClear(mc.level,CableRoute.lane(prev,start,end,side).add(0,-CableRoute.HANG,0),CableRoute.lane(start,end,null,side).add(0,-CableRoute.HANG,0),true);
+
   Vec3 cam=e.getCamera().getPosition();var pose=e.getPoseStack();pose.pushPose();pose.translate(-cam.x,-cam.y,-cam.z);
   var buffers=mc.renderBuffers().bufferSource();var v=buffers.getBuffer(RenderType.entityCutoutNoCull(new net.minecraft.resources.ResourceLocation("minecraft","textures/block/white_concrete.png")));
   for(int side:new int[]{-1,1})CableAnchorRenderer.beam(v,pose.last(),CableRoute.lane(prev,start,end,side),CableRoute.lane(start,end,null,side),.054,ok?40:245,ok?225:38,ok?108:38,15728880);

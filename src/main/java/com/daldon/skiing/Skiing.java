@@ -46,13 +46,15 @@ public final class Skiing {
  public static final RegistryObject<Item> CABLE_SUPPORT_ITEM=ITEMS.register("cable_support",()->new BlockItem(CABLE_SUPPORT.get(),new Item.Properties()));
  public static final RegistryObject<Item> CABLE_LINKER=ITEMS.register("cable_linker",CableLinkItem::new);
  public static final RegistryObject<BlockEntityType<CableAnchorEntity>> CABLE_ANCHOR_ENTITY=ENTITIES.register("cable_anchor",()->BlockEntityType.Builder.of(CableAnchorEntity::new,CABLE_STATION.get(),CABLE_SUPPORT.get()).build(null));
- public static final RegistryObject<EntityType<CableCabin>> CABLE_CABIN=VEHICLES.register("cable_cabin",()->EntityType.Builder.<CableCabin>of(CableCabin::new,MobCategory.MISC).sized(2.5F,2.5F).clientTrackingRange(20).updateInterval(1).build(ID+":cable_cabin"));
+ public static final RegistryObject<EntityType<CableCabin>> CABLE_CABIN=VEHICLES.register("cable_cabin",()->EntityType.Builder.<CableCabin>of(CableCabin::new,MobCategory.MISC).sized(2.5F,.24F).clientTrackingRange(20).updateInterval(1).build(ID+":cable_cabin"));
  public static final RegistryObject<CableControllerBlock> CONTROLLER=BLOCKS.register("cable_controller",()->new CableControllerBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(3F).noOcclusion()));
  public static final RegistryObject<Item> CONTROLLER_ITEM=ITEMS.register("cable_controller",()->new BlockItem(CONTROLLER.get(),new Item.Properties()));
- public static final RegistryObject<BlockEntityType<CableControllerEntity>> CONTROLLER_ENTITY=ENTITIES.register("cable_controller",()->BlockEntityType.Builder.of(CableControllerEntity::new,CONTROLLER.get()).build(null));
+ public static final RegistryObject<CableControllerBlock> DISPLAY=BLOCKS.register("cable_display",()->new CableControllerBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(2F).noOcclusion(),true));
+ public static final RegistryObject<Item> DISPLAY_ITEM=ITEMS.register("cable_display",()->new BlockItem(DISPLAY.get(),new Item.Properties()));
+ public static final RegistryObject<BlockEntityType<CableControllerEntity>> CONTROLLER_ENTITY=ENTITIES.register("cable_controller",()->BlockEntityType.Builder.of(CableControllerEntity::new,CONTROLLER.get(),DISPLAY.get()).build(null));
  public static final RegistryObject<MenuType<CableControlMenu>> CONTROL_MENU=MENUS.register("cable_controller",()->IForgeMenuType.create(CableControlMenu::new));
  public static final RegistryObject<CreativeModeTab> TAB=TABS.register("skiing",()->CreativeModeTab.builder().title(Component.translatable("itemGroup.daldonsskiing")).icon(()->new ItemStack(SNOWBOARD.get())).displayItems((p,o)->{
-  o.accept(CABLE_STATION_ITEM.get());o.accept(CABLE_SUPPORT_ITEM.get());o.accept(CABLE_LINKER.get());o.accept(CONTROLLER_ITEM.get());o.accept(SNOWMOBILE.get());o.accept(SNOWBOARD.get());o.accept(SKIS.get());for(var c:DyeColor.values()){o.accept(SNOWMOBILE_COLORS.get(c).get());o.accept(BOARD_COLORS.get(c).get());o.accept(SKI_COLORS.get(c).get());}
+  o.accept(CABLE_STATION_ITEM.get());o.accept(CABLE_SUPPORT_ITEM.get());o.accept(CABLE_LINKER.get());o.accept(CONTROLLER_ITEM.get());o.accept(DISPLAY_ITEM.get());o.accept(SNOWMOBILE.get());o.accept(SNOWBOARD.get());o.accept(SKIS.get());for(var c:DyeColor.values()){o.accept(SNOWMOBILE_COLORS.get(c).get());o.accept(BOARD_COLORS.get(c).get());o.accept(SKI_COLORS.get(c).get());}
  }).build());
  public Skiing(){var b=FMLJavaModLoadingContext.get().getModEventBus();BLOCKS.register(b);ITEMS.register(b);VEHICLES.register(b);ENTITIES.register(b);MENUS.register(b);SOUNDS.register(b);TABS.register(b);SnowmobileNetwork.init();}
 }

@@ -60,6 +60,8 @@ public final class CableCabin extends Entity {
  }
  @Override public void tick(){
   super.tick();
+  Vec3 oldPos=position();float oldYaw=getYRot();
+  try{
   if(level().isClientSide){lastDoor=visualDoor;visualDoor+=Mth.clamp(entityData.get(DOOR)-visualDoor,-2f,2f);if(lerpSteps>0){setPos(getX()+(lx-getX())/lerpSteps,getY()+(ly-getY())/lerpSteps,getZ()+(lz-getZ())/lerpSteps);setYRot(Mth.rotLerp(1f/lerpSteps,getYRot(),lyaw));lerpSteps--;}return;}
   ServerLevel l=(ServerLevel)level();var data=CableRoute.get(l);var line=route==null?null:data.find(route);var car=line==null?null:line.car(getUUID());
   if(line==null||car==null||point<0||point>=line.path.size()){evacuate();return;}
@@ -75,6 +77,7 @@ public final class CableCabin extends Entity {
    if(entityData.get(DOOR)>0){entityData.set(DOOR,entityData.get(DOOR)-1);return;}
    stopped=false;entityData.set(STOPPED,false);l.playSound(null,blockPosition(),SoundEvents.NOTE_BLOCK_BELL.value(),SoundSource.BLOCKS,.5f,1f);
   }
+  if(line.blocked&&!car.error)return;
   double len=a.floor().distanceTo(b.floor());
   boolean stop=line.stopAt(next)||!line.running&&b.stop()&&line.nodes.get(b.node()).station();
   double cap=line.speed/72d;
@@ -86,18 +89,38 @@ public final class CableCabin extends Entity {
   CableService.ticket(l,BlockPos.containing(pos),car.id);
   // Maintain distance along the physical route, including terminal curves.
   for(var other:line.cars)if(other!=car&&l.getEntity(other.id) instanceof CableCabin c&&c.position().distanceTo(pos)<3.05&&c.position().distanceTo(pos)<c.position().distanceTo(position())){speed=0;return;}
-  if(!CableService.clear(l,pos)){speed=0;line.running=false;if(tickCount%80==0)announce("Cable corridor obstructed. Clear the track to continue.");return;}
+  if(!CableService.clear(l,pos)){speed=0;car.error=true;line.blocked=true;data.setDirty();return;}
+  car.error=false;line.blocked=line.cars.stream().anyMatch(c->c.error);
   setPos(pos.x,pos.y,pos.z);setYRot(Mth.approachDegrees(getYRot(),yawFor(line,point),6f));progress=np;
   if(progress>=len-1e-5){point=next;progress=0;
    if(stop){stopped=true;speed=0;dwell=line.wait[b.node()]*20;entityData.set(STOPPED,true);l.playSound(null,blockPosition(),SoundEvents.NOTE_BLOCK_BELL.value(),SoundSource.BLOCKS,.5f,1.3f);}
   }
+  }finally{carryWalkers(oldPos,oldYaw);}
  }
  @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps,boolean teleport){if(teleport){setPos(x,y,z);setYRot(yaw);lerpSteps=0;return;}lx=x;ly=y;lz=z;lyaw=yaw;lerpSteps=3;}
+ // A real walkable floor, not a rider pose. Collision is only the floor slab.
+ @Override public boolean canBeCollidedWith(){return !isRemoved();}
+ @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(.5,3,.5);}
+ private void carryWalkers(Vec3 old,float oldYaw){
+  if(isRemoved())return;
+  boolean closed=entityData.get(DOOR)<18;
+  for(Player p:level().getEntitiesOfClass(Player.class,new AABB(old.x-2,old.y-.2,old.z-2,old.x+2,old.y+2.6,old.z+2))){
+   if(p.isSpectator()||p.isPassenger()||p.getAbilities().flying)continue;
+   Vec3 local=p.position().subtract(old).yRot(oldYaw*Mth.DEG_TO_RAD);
+   if(local.y<.10||local.y>1.3||Math.abs(local.x)>1.30||Math.abs(local.z)>1.30)continue;
+   double x=Mth.clamp(local.x,-.94,.94),z=Math.min(.94,local.z);
+   if(closed||Math.abs(x)>.55)z=Math.max(-.94,z);
+   Vec3 dest=position().add(new Vec3(x,local.y,z).yRot(-getYRot()*Mth.DEG_TO_RAD));
+   if(dest.y<getY()+.24)dest=new Vec3(dest.x,getY()+.24,dest.z);
+   if(dest.distanceToSqr(p.position())>1e-8)p.setPos(dest.x,dest.y,dest.z);
+   p.fallDistance=0;
+  }
+ }
  @Override public boolean isPickable(){return !isRemoved();}
  @Override public boolean isPushable(){return false;}
- @Override protected boolean canAddPassenger(Entity e){return e instanceof Player&&getPassengers().size()<4&&canExit();}
+ @Override protected boolean canAddPassenger(Entity e){return false;}
  @Override public InteractionResult interact(Player p,InteractionHand hand){
-  if(!level().isClientSide){if(!canExit())CableLinkItem.msg(p,"Wait for the doors.");else if(getPassengers().size()>=4)CableLinkItem.msg(p,"Cabin full.");else if(p.startRiding(this))dwell=Math.max(dwell,80);}
+  if(!level().isClientSide){if(!canExit())CableLinkItem.msg(p,"Wait for the doors.");else dwell=Math.max(dwell,80);}
   return InteractionResult.sidedSuccess(level().isClientSide);
  }
  @Override protected void positionRider(Entity p,MoveFunction move){Vec3 v=offset(p).yRot(-getYRot()*Mth.DEG_TO_RAD);move.accept(p,getX()+v.x,getY()+.26,getZ()+v.z);}

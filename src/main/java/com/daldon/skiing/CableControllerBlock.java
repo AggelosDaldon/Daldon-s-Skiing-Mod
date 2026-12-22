@@ -15,17 +15,22 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.network.NetworkHooks;
 public final class CableControllerBlock extends BaseEntityBlock {
  public static final DirectionProperty FACING=HorizontalDirectionalBlock.FACING;
- public CableControllerBlock(Properties p){super(p);registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH));}
+ public final boolean display;
+ public CableControllerBlock(Properties p){this(p,false);}
+ public CableControllerBlock(Properties p,boolean display){super(p);this.display=display;registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH));}
  @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(FACING);}
  @Override public BlockState getStateForPlacement(BlockPlaceContext c){return defaultBlockState().setValue(FACING,c.getHorizontalDirection().getOpposite());}
  @Override public RenderShape getRenderShape(BlockState s){return RenderShape.MODEL;}
  @Override public BlockEntity newBlockEntity(BlockPos p,BlockState s){return new CableControllerEntity(p,s);}
+ @Override public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level l,BlockState s,net.minecraft.world.level.block.entity.BlockEntityType<T> t){
+  return l.isClientSide?null:createTickerHelper(t,Skiing.CONTROLLER_ENTITY.get(),CableControllerEntity::tick);
+ }
  @Override public InteractionResult use(BlockState s,Level level,BlockPos pos,Player p,InteractionHand hand,BlockHitResult hit){
   if(p.getItemInHand(hand).getItem() instanceof CableLinkItem)return InteractionResult.PASS;
   if(level instanceof ServerLevel l&&p instanceof ServerPlayer player&&l.getBlockEntity(pos) instanceof CableControllerEntity c){
    var line=c.route==null?null:CableRoute.get(l).find(c.route);
    if(line==null){CableLinkItem.msg(p,"Link a route with the Cable Linker.");return InteractionResult.SUCCESS;}
-   NetworkHooks.openScreen(player,new SimpleMenuProvider((id,inv,user)->new CableControlMenu(id,inv,c,line),Component.literal("Cable control")),buf->{buf.writeBlockPos(pos);buf.writeVarInt(line.nodes.size());for(var n:line.nodes){buf.writeBlockPos(n.pos());buf.writeBoolean(n.station());}buf.writeBoolean(c.allowed(p));});
+   NetworkHooks.openScreen(player,new SimpleMenuProvider((id,inv,user)->new CableControlMenu(id,inv,c,line),Component.literal("Cable control")),buf->{buf.writeBlockPos(pos);buf.writeVarInt(line.nodes.size());for(var n:line.nodes){buf.writeBlockPos(n.pos());buf.writeBoolean(n.station());}buf.writeBoolean(!display&&c.allowed(p));});
   }
   return InteractionResult.sidedSuccess(level.isClientSide);
  }

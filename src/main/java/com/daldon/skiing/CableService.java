@@ -14,7 +14,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class CableService {
  static final TicketType<UUID> TICKET=TicketType.create("daldon_skiing_cable",Comparator.<UUID>naturalOrder(),40);
  static void ticket(ServerLevel l,BlockPos p,UUID id){l.getChunkSource().addRegionTicket(TICKET,new ChunkPos(p),2,id);}
- public static AABB box(Vec3 p){return new AABB(p.x-1.42,p.y+.02,p.z-1.42,p.x+1.42,p.y+2.52,p.z+1.42);}
+ public static AABB box(Vec3 p){return new AABB(p.x-1.28,p.y+.24,p.z-1.28,p.x+1.28,p.y+2.45,p.z+1.28);}
  public static boolean clear(Level l,Vec3 p){return !l.getBlockCollisions(null,box(p)).iterator().hasNext();}
  public static boolean segmentClear(Level l,Vec3 a,Vec3 b,boolean requireLoaded){
   int steps=Math.max(1,(int)Math.ceil(a.distanceTo(b)*1.5));
@@ -26,7 +26,7 @@ public final class CableService {
   if(nodes.size()<2||!nodes.get(0).station()||!nodes.get(nodes.size()-1).station())return "Both ends must be stations.";
   for(var n:nodes){if(!(l.getBlockEntity(n.pos()) instanceof CableAnchorEntity a)||a.route!=null||!(l.getBlockState(n.pos()).getBlock() instanceof CableAnchorBlock b)||b.station!=n.station())return "An anchor is missing or already linked.";}
   var path=CableRoute.path(nodes);
-  for(int i=0;i<path.size();i++)if(!segmentClear(l,path.get(i).floor(),path.get((i+1)%path.size()).floor(),false))return "Cabin corridor obstructed near anchor "+(path.get(i).node()+1)+".";
+
   CableRoute data=CableRoute.get(l);UUID id=UUID.randomUUID();var line=new CableRoute.Line(id,nodes);
   data.add(line);
   if(!spawn(l,line,0)){data.remove(id);return "Cannot spawn first cabin.";}
@@ -37,7 +37,7 @@ public final class CableService {
   if(line.cars.size()>=CableRoute.MAX_CABINS||station<0||station>=line.nodes.size()||!line.stops[station])return false;
   int point=station;Vec3 p=line.path.get(point).floor();
   for(var c:line.cars)if(Vec3.atCenterOf(c.last).distanceTo(p)<5)return false;
-  if(!clear(l,p))return false;
+  // Allow the line to be built even before the corridor is cleared.
   CableCabin cabin=Skiing.CABLE_CABIN.get().create(l);if(cabin==null)return false;
   cabin.configure(line,point);if(!l.addFreshEntity(cabin))return false;
   var car=new CableRoute.Car(cabin.getUUID(),cabin.blockPosition(),point);car.location=station;line.cars.add(car);CableRoute.get(l).setDirty();return true;

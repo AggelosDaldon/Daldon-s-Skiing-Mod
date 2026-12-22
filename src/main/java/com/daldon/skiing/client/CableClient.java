@@ -10,5 +10,6 @@ public final class CableClient {
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e){
         e.registerEntityRenderer(Skiing.CABLE_CABIN.get(),CableCabinRenderer::new);
         e.registerBlockEntityRenderer(Skiing.CABLE_ANCHOR_ENTITY.get(),CableAnchorRenderer::new);
+        e.registerBlockEntityRenderer(Skiing.CONTROLLER_ENTITY.get(),CableDisplayRenderer::new);
     }
 }
