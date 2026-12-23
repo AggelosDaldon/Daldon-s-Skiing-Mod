@@ -30,12 +30,14 @@ public final class SnowmobileClient {
     public static final class Registration{
         @SubscribeEvent public static void keys(net.minecraftforge.client.event.RegisterKeyMappingsEvent e){e.register(ALPINE_DRIFT);}
         @SubscribeEvent public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e){
+            e.registerLayerDefinition(BlackExpeditionPickupModel.LAYER,BlackExpeditionPickupModel::createBodyLayer);
             e.registerLayerDefinition(BlackSnowmobileModel.LAYER,BlackSnowmobileModel::createBodyLayer);
             e.registerLayerDefinition(WideSnowplowAttachmentModel.LAYER,WideSnowplowAttachmentModel::createBodyLayer);
             e.registerLayerDefinition(WarningBeaconAttachmentModel.LAYER,WarningBeaconAttachmentModel::createBodyLayer);
             e.registerLayerDefinition(CargoSledAttachmentModel.LAYER,CargoSledAttachmentModel::createBodyLayer);
         }
         @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e){
+            e.registerEntityRenderer(Skiing.PICKUP_ENTITY.get(),PickupRenderer::new);
             e.registerEntityRenderer(Skiing.SNOWMOBILE_ENTITY.get(),SnowmobileRenderer::new);
             e.registerEntityRenderer(Skiing.ALPINE.get(),AlpineRenderer::new);
             e.registerEntityRenderer(Skiing.TRAILER.get(),TrailerRenderer::new);
@@ -44,7 +46,11 @@ public final class SnowmobileClient {
     @SubscribeEvent public static void attachmentClick(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event){
         if(!event.isUseItem()||event.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND)return;
         var mc=Minecraft.getInstance();if(mc.player==null||mc.screen!=null)return;
-        var hit=SnowmobilePicking.select(mc.player);if(hit==null)return;
+        var hit=SnowmobilePicking.select(mc.player);var pickup=PickupPicking.select(mc.player);
+        if(pickup!=null&&(hit==null||pickup.distance()<hit.distance())){
+         event.setCanceled(true);event.setSwingHand(true);SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.PickupAction(pickup.entity().getId(),pickup.part()));return;
+        }
+        if(hit==null)return;
         event.setCanceled(true);event.setSwingHand(true);
         SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.PartAction(hit.entity().getId(),hit.part()));
     }
@@ -58,7 +64,7 @@ public final class SnowmobileClient {
             SOUNDS.clear();REVS.clear();TRAIL_POS.clear();lastLevel=mc.level;previous=-1;lastVehicle=-1;
         }
         if(mc.player==null||mc.level==null)return;
-        if(mc.player.getVehicle() instanceof SnowmobileEntity || mc.player.getVehicle() instanceof AlpineEntity){
+        if(mc.player.getVehicle() instanceof SnowmobileEntity || mc.player.getVehicle() instanceof AlpineEntity || mc.player.getVehicle() instanceof PickupEntity){
             Entity e=mc.player.getVehicle();
             int keys=0;
             if(mc.screen==null){

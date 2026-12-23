@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "daldonsskiing:expedition_pickup",
+    "daldonsskiing:white_expedition_pickup",
+    "daldonsskiing:orange_expedition_pickup",
+    "daldonsskiing:magenta_expedition_pickup",
+    "daldonsskiing:light_blue_expedition_pickup",
+    "daldonsskiing:yellow_expedition_pickup",
+    "daldonsskiing:lime_expedition_pickup",
+    "daldonsskiing:pink_expedition_pickup",
+    "daldonsskiing:gray_expedition_pickup",
+    "daldonsskiing:light_gray_expedition_pickup",
+    "daldonsskiing:cyan_expedition_pickup",
+    "daldonsskiing:purple_expedition_pickup",
+    "daldonsskiing:blue_expedition_pickup",
+    "daldonsskiing:brown_expedition_pickup",
+    "daldonsskiing:green_expedition_pickup",
+    "daldonsskiing:red_expedition_pickup",
+    "daldonsskiing:black_expedition_pickup"
+  ]
+}

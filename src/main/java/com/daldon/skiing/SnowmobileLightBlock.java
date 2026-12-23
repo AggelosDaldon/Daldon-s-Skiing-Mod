@@ -22,6 +22,7 @@ public final class SnowmobileLightBlock extends Block {
     @Override public void tick(BlockState state,ServerLevel level,BlockPos pos,RandomSource random){
         boolean active=level.getEntitiesOfClass(SnowmobileEntity.class,new AABB(pos).inflate(14),
                 e->e.headlightActive()&&e.headlightPositions().contains(pos)).size()>0;
+        active|=!level.getEntitiesOfClass(PickupEntity.class,new AABB(pos).inflate(14),e->e.lights()&&e.lightPositions().contains(pos)).isEmpty();
         active|=!level.getEntitiesOfClass(CableCabin.class,new AABB(pos).inflate(4),e->!e.chair()&&e.lightPositions().contains(pos)).isEmpty();
         if(active)level.scheduleTick(pos,this,6);else level.removeBlock(pos,false);
     }

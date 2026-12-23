@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "daldonsskiing:item/blue_expedition_pickup"
+  }
+}
