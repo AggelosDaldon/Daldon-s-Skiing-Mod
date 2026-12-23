@@ -88,5 +88,32 @@
         "stream": false
       }
     ]
+  },
+  "pickup_start": {
+    "subtitle": "subtitles.daldonsskiing.pickup_start",
+    "sounds": [
+      {
+        "name": "daldonsskiing:pickup/start",
+        "stream": false
+      }
+    ]
+  },
+  "pickup_stop": {
+    "subtitle": "subtitles.daldonsskiing.pickup_stop",
+    "sounds": [
+      {
+        "name": "daldonsskiing:pickup/stop",
+        "stream": false
+      }
+    ]
+  },
+  "pickup_switch": {
+    "subtitle": "subtitles.daldonsskiing.pickup_switch",
+    "sounds": [
+      {
+        "name": "daldonsskiing:pickup/switch",
+        "stream": false
+      }
+    ]
   }
 }

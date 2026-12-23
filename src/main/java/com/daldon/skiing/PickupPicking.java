@@ -5,7 +5,8 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 public final class PickupPicking {
  private PickupPicking(){}
- public static final int CABIN=8,BED=16;
+ public static final int CABIN=8,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36;
+ public static boolean isCockpit(int part){return part>=IGNITION&&part<=SWITCH_4;}
  public record Selection(PickupEntity entity,int part,double distance){}
  /** Exact local four-times model grid, including the chassis inclination. */
  private static Vec3 model(PickupEntity e,Vec3 p){
@@ -17,7 +18,19 @@ public final class PickupPicking {
   if(d>max||old!=null&&d>=old.distance)return old;return new Selection(e,part,d);
  }
  public static Selection select(Player p){
-  if(p.isSpectator()||p.isPassenger())return null;
+  if(p.isSpectator())return null;
+  if(p.getVehicle() instanceof PickupEntity truck){
+   if(truck.driver()!=p)return null;
+   // The supplied 1:1 model pivot grid is multiplied by four, Y inverted.
+   Vec3 eye=p.getEyePosition(),end=eye.add(p.getViewVector(1).scale(2.5));
+   Vec3 a=model(truck,eye),b=model(truck,end);Selection best=null;
+   best=volume(best,truck,IGNITION,a,b,new AABB(-17,-83,-34,-9,-76,-24),2.5);
+   for(int i=0;i<4;i++){double x=-18+i*12;
+    best=volume(best,truck,SWITCH_1+i,a,b,new AABB(x-4,-147,-39,x+4,-137,-27),2.5);
+   }
+   return best;
+  }
+  if(p.isPassenger())return null;
   double reach=p.isCreative()?5:4.5;Vec3 a=p.getEyePosition(),b=a.add(p.getViewVector(1).scale(reach));var level=p.level();
   var hit=level.clip(new ClipContext(a,b,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
   double max=hit.getType()==HitResult.Type.MISS?reach:a.distanceTo(hit.getLocation());AABB search=new AABB(a,b).inflate(4);
@@ -29,10 +42,10 @@ public final class PickupPicking {
    Vec3 from=model(e,a),to=model(e,b);
    for(int side:new int[]{-1,1}){
     int part=side<0?PickupEntity.LEFT:PickupEntity.RIGHT;
-    Vec3 pivot=new Vec3(side*64,-55,-46);
+    Vec3 pivot=new Vec3(side*64,-55,-47);
     float angle=(float)Math.toRadians(side*65*e.door(part,1));
     Vec3 da=from.subtract(pivot).yRot(-angle),db=to.subtract(pivot).yRot(-angle);
-    best=volume(best,e,part,da,db,new AABB(side<0?-5:-10,-76,-3,side<0?10:5,3,80),max);
+    best=volume(best,e,part,da,db,new AABB(side<0?-5:-10,-94,-3,side<0?10:5,3,80),max);
    }
    Vec3 hinge=new Vec3(0,-65,134);
    float angle=(float)Math.toRadians(-90*e.door(PickupEntity.GATE,1));
@@ -40,7 +53,7 @@ public final class PickupPicking {
    // Cargo is selectable even with no visible contents. Closed tailgate opens first.
    best=volume(best,e,BED,from,to,new AABB(-62,-116,40,62,-60,131),max);
    // Interior/cushions are behind the actual door geometry, rather than a full side wall.
-   best=volume(best,e,CABIN,from,to,new AABB(-53,-123,-47,53,-51,38),max);
+   best=volume(best,e,CABIN,from,to,new AABB(-53,-144,-47,53,-51,38),max);
    best=volume(best,e,CABIN,from,to,new AABB(-64,-84,-136,64,-39,-53),max);
    best=volume(best,e,CABIN,from,to,new AABB(-64,-59,-135,64,-30,135),max);
   }

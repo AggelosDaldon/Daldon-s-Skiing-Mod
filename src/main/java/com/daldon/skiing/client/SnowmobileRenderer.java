@@ -71,7 +71,7 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
             }else beacon.renderLens(pose,lens,light,overlay);
         }
         if(e.attachment(16)){
-            cargo.hitch.visible=true;cargo.setCargoVisible(true);
+            cargo.hitch.visible=true;cargo.setCargoStage(e.trailerCargoStage());
             cargo.setTrailerPose((float)Math.toRadians(e.trailerAngle(partial)),(float)Math.toRadians(e.terrainPitch(partial)));
             cargo.renderToBuffer(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(CargoSledAttachmentModel.TEXTURE)),light,overlay,1,1,1,1);
         }

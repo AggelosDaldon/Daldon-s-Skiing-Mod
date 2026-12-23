@@ -41,6 +41,7 @@ public final class SnowmobileEntity extends Entity {
     private static final EntityDataAccessor<Float> TERRAIN_HEIGHT=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> HEADLIGHT=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> ATTACH=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> TOW_LOAD=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> TOW_ANGLE=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.FLOAT);
     private static final net.minecraft.server.level.TicketType<java.util.UUID> TOW_TICKET=net.minecraft.server.level.TicketType.create("daldon_ski_tow",java.util.Comparator.<java.util.UUID>naturalOrder(),40);
     private java.util.UUID trailer;
@@ -49,12 +50,13 @@ public final class SnowmobileEntity extends Entity {
     private float plowVisual=1f,previousPlowVisual=1f;
     public float plowLift(float partial){return Mth.lerp(partial,previousPlowVisual,plowVisual);}
     public boolean ownsTrailer(SnowTrailer t){return trailer!=null&&trailer.equals(t.getUUID());}
+    public int trailerCargoStage(){return entityData.get(TOW_LOAD);}
     public float trailerAngle(float partial){return level().isClientSide?Mth.lerp(partial,previousTowVisual,towVisual):entityData.get(TOW_ANGLE);}
     @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(attachment(16)?4.5:2,1,attachment(16)?4.5:2);}
     private void updateTrailer(){
         if(trailer==null||!(level() instanceof net.minecraft.server.level.ServerLevel server))return;
         if(server.getEntity(trailer) instanceof SnowTrailer tow){
-            tow.follow(this);
+            tow.follow(this);entityData.set(TOW_LOAD,tow.cargoStage());
             trailerLast=tow.blockPosition();
             if(driver()!=null&&!new net.minecraft.world.level.ChunkPos(trailerLast).equals(new net.minecraft.world.level.ChunkPos(blockPosition())))server.getChunkSource().addRegionTicket(TOW_TICKET,new net.minecraft.world.level.ChunkPos(trailerLast),2,trailer);
             entityData.set(TOW_ANGLE,Mth.wrapDegrees(tow.getYRot()-getYRot()));
@@ -65,7 +67,7 @@ public final class SnowmobileEntity extends Entity {
     }
     public boolean attachment(int bit){return (entityData.get(ATTACH)&bit)!=0;}
     private void flag(int bit,boolean on){entityData.set(ATTACH,on?entityData.get(ATTACH)|bit:entityData.get(ATTACH)&~bit);}
-    public void detachTrailer(){flag(16,false);trailer=null;trailerLast=null;entityData.set(TOW_ANGLE,0F);}
+    public void detachTrailer(){flag(16,false);trailer=null;trailerLast=null;entityData.set(TOW_ANGLE,0F);entityData.set(TOW_LOAD,0);}
     private float pitchVisual,rollVisual,heightVisual,prevPitchVisual,prevRollVisual,prevHeightVisual;
     private float displacementPitch,displacementRoll,displacementHeight,bounce;
     private boolean allContacts=true;
@@ -85,7 +87,7 @@ public final class SnowmobileEntity extends Entity {
         blocksBuilding = true;
     }
     @Override protected void defineSynchedData() {
-        entityData.define(TOW_ANGLE,0F);entityData.define(ATTACH,0);entityData.define(COLOR,-1);entityData.define(DRIFT_CHARGE,0);entityData.define(BOOSTING,false);
+        entityData.define(TOW_LOAD,0);entityData.define(TOW_ANGLE,0F);entityData.define(ATTACH,0);entityData.define(COLOR,-1);entityData.define(DRIFT_CHARGE,0);entityData.define(BOOSTING,false);
         entityData.define(SPEED,0F);
         entityData.define(STEER,0F); entityData.define(ENGINE,false); entityData.define(DRIFT,false);
         entityData.define(SOFT_SNOW,false);entityData.define(TERRAIN_PITCH,0F);entityData.define(TERRAIN_ROLL,0F);entityData.define(TERRAIN_HEIGHT,0F);entityData.define(HEADLIGHT,false);

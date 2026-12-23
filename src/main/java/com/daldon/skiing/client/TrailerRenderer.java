@@ -23,7 +23,7 @@ public final class TrailerRenderer extends EntityRenderer<SnowTrailer>{
   if(e.level().getEntity(e.parentId()) instanceof SnowmobileEntity sled&&sled.attachment(16))return;
   pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw));
   pose.translate(0,0,SnowTrailer.HITCH+SnowTrailer.DRAWBAR);
-  SnowmobileRenderer.modelSpace(pose);model.hitch.visible=false;model.setTrailerPose(0,0);model.setCargoVisible(true);
+  SnowmobileRenderer.modelSpace(pose);model.hitch.visible=false;model.setTrailerPose(0,0);model.setCargoStage(e.cargoStage());
   model.renderToBuffer(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(CargoSledAttachmentModel.TEXTURE)),light,OverlayTexture.NO_OVERLAY,1,1,1,1);
   pose.popPose();super.render(e,yaw,partial,pose,buffers,light);
  }

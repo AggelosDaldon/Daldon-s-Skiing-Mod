@@ -16,11 +16,18 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 public final class SnowTrailer extends Entity {
  private static final EntityDataAccessor<Integer> PARENT_ID=SynchedEntityData.defineId(SnowTrailer.class,EntityDataSerializers.INT);
+ private static final EntityDataAccessor<Integer> LOAD=SynchedEntityData.defineId(SnowTrailer.class,EntityDataSerializers.INT);
  UUID parent;final SimpleContainer[] cargo={new SimpleContainer(54){@Override public boolean stillValid(Player p){return !SnowTrailer.this.isRemoved()&&p.distanceToSqr(SnowTrailer.this)<64;}},new SimpleContainer(54){@Override public boolean stillValid(Player p){return !SnowTrailer.this.isRemoved()&&p.distanceToSqr(SnowTrailer.this)<64;}}};double x,y,z;float yaw;int lerp;
- public SnowTrailer(EntityType<? extends SnowTrailer> t,Level l){super(t,l);setNoGravity(true);}
- @Override protected void defineSynchedData(){entityData.define(PARENT_ID,-1);}
+ public SnowTrailer(EntityType<? extends SnowTrailer> t,Level l){super(t,l);setNoGravity(true);for(SimpleContainer c:cargo)c.addListener(v->updateLoad());}
+ @Override protected void defineSynchedData(){entityData.define(PARENT_ID,-1);entityData.define(LOAD,0);}
  public int parentId(){return entityData.get(PARENT_ID);}
- public static final double HITCH=114.0/64.0,DRAWBAR=100.0/64.0;
+ public int cargoStage(){return entityData.get(LOAD);}
+ private void updateLoad(){
+  if(level().isClientSide)return;
+  int filled=0;for(SimpleContainer c:cargo)for(int i=0;i<c.getContainerSize();i++)if(!c.getItem(i).isEmpty())filled++;
+  entityData.set(LOAD,filled==0?0:filled<=36?1:filled<=72?2:3);
+ }
+ public static final double HITCH=113.0/64.0,DRAWBAR=105.0/64.0;
  public void follow(SnowmobileEntity sled){
   entityData.set(PARENT_ID,sled.getId());
   Vec3 h=sled.position().subtract(Vec3.directionFromRotation(0,sled.getYRot()).scale(HITCH));

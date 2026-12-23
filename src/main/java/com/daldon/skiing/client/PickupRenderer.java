@@ -17,12 +17,20 @@ public final class PickupRenderer extends EntityRenderer<PickupEntity> {
   pose.pushPose();pose.translate(0,e.height(partial),0);pose.mulPose(Axis.YP.rotationDegrees(-yaw));pose.mulPose(Axis.XP.rotationDegrees(-e.pitch(partial)));pose.mulPose(Axis.ZP.rotationDegrees(-e.roll(partial)));SnowmobileRenderer.modelSpace(pose);
   model.setDoors(e.door(PickupEntity.LEFT,partial),e.door(PickupEntity.RIGHT,partial));model.setTailgate(e.door(PickupEntity.GATE,partial));
   model.setLights(e.lights(),e.lights()||e.brake(),e.speed()<-.035f);model.setCargoStage(e.cargoStage());
-  model.setWheels(e.wheel(partial),e.steer(partial)*(float)Math.toRadians(22));model.setSteeringWheel(e.steer(partial)*.55f);
+  // The model setter negates its argument; its X axis survives modelSpace unchanged.
+  // Positive world-local +Z travel needs +X rotation at the bottom contact point.
+  model.setWheels(-e.wheel(partial),e.steer(partial)*(float)Math.toRadians(22));model.setSteeringWheel(e.steer(partial)*.55f);
+  model.setAttachments(true,true,true,true);
+  model.setIgnitionKey(e.ignition(partial));
+  model.setRoofSwitch(1,e.lights());model.setRoofSwitch(2,e.roofLights());model.setRoofSwitch(3,e.beacon());model.setRoofSwitch(4,e.plowDown());
+  model.setRoofSpotsLit(e.roofLights());model.setBeaconAngle(e.beaconAngle(partial),e.beacon());model.setPlowLift(e.plowLift(partial));
   boolean dyed=e.color()>=0&&DyeColor.byId(e.color())!=DyeColor.BLACK;int overlay=OverlayTexture.NO_OVERLAY;
   model.renderBase(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(BlackExpeditionPickupModel.TEXTURE)),light,overlay,dyed);
   if(dyed){int c=DyeColor.byId(e.color()).getFireworkColor();model.renderPaint(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(DYE)),light,overlay,((c>>16)&255)/255f,((c>>8)&255)/255f,(c&255)/255f);}
   // Glass follows the door hinges and remains alpha-blended.
-  model.renderGlass(pose,buffers.getBuffer(RenderType.entityTranslucent(BlackExpeditionPickupModel.TEXTURE)),light,overlay);
+  var mc=net.minecraft.client.Minecraft.getInstance();
+  boolean inside=mc.player!=null&&mc.player.getVehicle()==e&&mc.options.getCameraType().isFirstPerson();
+  model.renderGlass(pose,buffers.getBuffer(RenderType.entityTranslucent(BlackExpeditionPickupModel.TEXTURE)),light,overlay,inside);
   pose.popPose();super.render(e,yaw,partial,pose,buffers,light);
  }
 }

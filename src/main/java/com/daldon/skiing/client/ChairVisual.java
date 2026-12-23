@@ -11,15 +11,15 @@ import net.minecraft.world.phys.Vec3;
  * are render-only: seat heights, passenger positions and route logic stay as before. */
 final class ChairVisual {
     private static final int[] STEEL={151,163,169}, EDGE={187,195,198}, DARK={73,85,91},
-        BLACK={42,50,54}, PAD={47,59,65}, PAD_TOP={69,82,87}, BOLT={207,214,214},
-        RUBBER={28,33,36}, BRASS={177,151,99};
+        BOLT={207,214,214},
+        ROLLER_STEEL={52,61,65}, BRASS={177,151,99};
 
     static void draw(PoseStack pose,MultiBufferSource buffers,int light,double travel,float pitch){
         VertexConsumer v=buffers.getBuffer(RenderType.entityCutoutNoCull(SnowmobileRenderer.STEEL));
         var p=pose.last();
 
         // Galvanised chassis: a shallow seat pan with a rolled lip, two rails and
-        // diagonal seat supports. Preserve the existing passenger/cushion height.
+        // diagonal seat supports. Preserve the existing passenger seat height.
         box(v,p,-1.15,.42,-.39,1.15,.52,.37,DARK,light);
         box(v,p,-1.13,.51,-.39,1.13,.55,.37,STEEL,light);
         box(v,p,-1.14,.47,.35,1.14,.56,.41,EDGE,light);
@@ -38,24 +38,28 @@ final class ChairVisual {
             beam(v,p,x,.94,.48,x,.25,.72,.027,DARK,light);
         }
 
-        // Separate seat cushions and slim, subtly reclined backrests.
+        // Three bare galvanized seats with steel slats and rounded metal edges.
         for(int i=-1;i<=1;i++){
             double x=i*.72;
-            box(v,p,x-.337,.55,-.34,x+.337,.60,.33,BLACK,light);
-            box(v,p,x-.325,.60,-.32,x+.325,.635,.31,PAD_TOP,light);
-            box(v,p,x-.335,.56,.31,x+.335,.61,.35,PAD,light);
-            box(v,p,x-.315,.64,-.39,x+.315,.73,-.28,BLACK,light);
-            box(v,p,x-.32,.73,-.405,x+.32,1.08,-.285,PAD,light);
-            box(v,p,x-.306,1.08,-.398,x+.306,1.145,-.29,PAD_TOP,light);
-            box(v,p,x-.30,.80,-.286,x+.30,1.065,-.261,PAD_TOP,light);
-            // Two slim grooves in the upholstery, not floating decorations.
-            for(double sx:new double[]{-.205,.205})box(v,p,x+sx-.012,.81,-.260,x+sx+.012,1.055,-.249,PAD,light);
+            box(v,p,x-.337,.55,-.34,x+.337,.60,.33,DARK,light);
+            for(int j=0;j<4;j++){
+                double z=-.32+j*.163;
+                box(v,p,x-.325,.60,z,x+.325,.635,z+.130,STEEL,light);
+                box(v,p,x-.325,.60,z+.13,x+.325,.635,z+.141,EDGE,light);
+            }
+            box(v,p,x-.315,.64,-.39,x+.315,.73,-.28,DARK,light);
+            for(int j=0;j<4;j++){
+                double y=.74+j*.102;
+                box(v,p,x-.32,y,-.398,x+.32,y+.073,-.285,STEEL,light);
+                box(v,p,x-.32,y+.073,-.398,x+.32,y+.081,-.281,EDGE,light);
+            }
+            box(v,p,x-.306,1.145,-.398,x+.306,1.18,-.29,EDGE,light);
         }
         beam(v,p,-1.10,1.17,-.37,1.10,1.17,-.37,.038,STEEL,light);
         beam(v,p,-1.10,1.42,-.35,1.10,1.42,-.35,.045,STEEL,light);
         beam(v,p,-1.10,1.00,.53,1.10,1.00,.53,.037,EDGE,light);
-        // Padded restraint bar and low ski footrest, fixed visually only.
-        box(v,p,-.93,.958,.482,.93,1.045,.576,RUBBER,light);
+        // Metal restraint bar and low ski footrest, fixed visually only.
+        box(v,p,-.93,.958,.482,.93,1.045,.576,DARK,light);
         beam(v,p,-1.08,.25,.72,1.08,.25,.72,.035,STEEL,light);
         for(int i=-1;i<=1;i++){
             double x=i*.72;
@@ -120,7 +124,7 @@ final class ChairVisual {
     private static void roller(VertexConsumer v,PoseStack.Pose p,int light){
         // A real, twelve-sided grooved sheave. Exposed outer rings and rotating
         // alternating spokes make the direction visible without a fake texture scroll.
-        cylinder(v,p,-.108,.108,0,0,.145,RUBBER,light);
+        cylinder(v,p,-.108,.108,0,0,.145,ROLLER_STEEL,light);
         for(int side:new int[]{-1,1}){
             double a=side<0?-.225:.108,b=side<0?-.108:.225;
             band(v,p,a,b,.196,STEEL,light);

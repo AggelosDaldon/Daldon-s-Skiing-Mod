@@ -30,6 +30,9 @@ public final class Skiing {
  public static final RegistryObject<Item> PICKUP=ITEMS.register("expedition_pickup",()->new PickupItem(-1));
  public static final Map<DyeColor,RegistryObject<Item>> PICKUP_COLORS=new EnumMap<>(DyeColor.class);
  public static final RegistryObject<MenuType<PickupMenu>> PICKUP_MENU=MENUS.register("expedition_pickup_cargo",()->IForgeMenuType.create(PickupMenu::new));
+ public static final RegistryObject<SoundEvent> PICKUP_START=SOUNDS.register("pickup_start",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"pickup_start")));
+ public static final RegistryObject<SoundEvent> PICKUP_STOP=SOUNDS.register("pickup_stop",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"pickup_stop")));
+ public static final RegistryObject<SoundEvent> PICKUP_SWITCH=SOUNDS.register("pickup_switch",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"pickup_switch")));
  public static final RegistryObject<SoundEvent> PICKUP_ENGINE=SOUNDS.register("pickup_engine",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"pickup_engine")));
  public static final RegistryObject<SoundEvent> PICKUP_REV=SOUNDS.register("pickup_rev",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"pickup_rev")));
  public static final RegistryObject<SoundEvent> PICKUP_DOOR_OPEN=SOUNDS.register("pickup_door_open",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"pickup_door_open")));

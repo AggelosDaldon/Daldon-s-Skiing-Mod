@@ -23,6 +23,7 @@ import net.minecraftforge.fml.common.Mod;
 public final class SnowmobileClient {
     public static final net.minecraft.client.KeyMapping ALPINE_DRIFT=new net.minecraft.client.KeyMapping("key.daldonsskiing.drift",org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT,"key.categories.daldonsskiing");
     private static int previous=-1, lastVehicle=-1, ticks;
+    private static boolean cockpitHeld;
     private static ClientLevel lastLevel;
     private static final Map<Integer,EngineSound> SOUNDS=new HashMap<>(), REVS=new HashMap<>();
     private static final Map<Integer,Vec3> TRAIL_POS=new HashMap<>();
@@ -48,7 +49,11 @@ public final class SnowmobileClient {
         var mc=Minecraft.getInstance();if(mc.player==null||mc.screen!=null)return;
         var hit=SnowmobilePicking.select(mc.player);var pickup=PickupPicking.select(mc.player);
         if(pickup!=null&&(hit==null||pickup.distance()<hit.distance())){
-         event.setCanceled(true);event.setSwingHand(true);SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.PickupAction(pickup.entity().getId(),pickup.part()));return;
+         event.setCanceled(true);event.setSwingHand(true);
+         if(PickupPicking.isCockpit(pickup.part())){
+          if(cockpitHeld)return;cockpitHeld=true;
+         }
+         SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.PickupAction(pickup.entity().getId(),pickup.part()));return;
         }
         if(hit==null)return;
         event.setCanceled(true);event.setSwingHand(true);
@@ -58,6 +63,7 @@ public final class SnowmobileClient {
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event){
         if(event.phase!=TickEvent.Phase.END)return;
         Minecraft mc=Minecraft.getInstance();
+        if(!mc.options.keyUse.isDown()||mc.player==null||!(mc.player.getVehicle() instanceof PickupEntity))cockpitHeld=false;
         if(mc.level!=lastLevel){
             for(var s:SOUNDS.values())mc.getSoundManager().stop(s);
             for(var s:REVS.values())mc.getSoundManager().stop(s);

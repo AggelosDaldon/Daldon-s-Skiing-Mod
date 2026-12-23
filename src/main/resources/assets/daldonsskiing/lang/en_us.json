@@ -98,5 +98,8 @@
   "subtitles.daldonsskiing.pickup_door_open": "Pickup door open",
   "subtitles.daldonsskiing.pickup_door_close": "Pickup door close",
   "subtitles.daldonsskiing.pickup_gate_open": "Pickup gate open",
-  "subtitles.daldonsskiing.pickup_gate_close": "Pickup gate close"
+  "subtitles.daldonsskiing.pickup_gate_close": "Pickup gate close",
+  "subtitles.daldonsskiing.pickup_start": "Ignition starts",
+  "subtitles.daldonsskiing.pickup_stop": "Ignition stops",
+  "subtitles.daldonsskiing.pickup_switch": "Dashboard switch clicks"
 }
