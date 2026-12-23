@@ -57,11 +57,11 @@ public final class VintagePicking {
    if(e.hasEquipment(VintageEquipment.ROOF_LIGHTS))best=volume(best,e,VintageEquipment.ROOF_LIGHTS.part,from,to,new AABB(-11.2,43.65,-12.4,11.2,48,-9),max);
    if(e.hasEquipment(VintageEquipment.BEACON))best=volume(best,e,VintageEquipment.BEACON.part,from,to,new AABB(-3,43.65,23,3,49,26),max);
    if(e.hasEquipment(VintageEquipment.PLOW))best=volume(best,e,VintageEquipment.PLOW.part,from,to,new AABB(-27.3,.15,-40.3,27.3,12,-31.2),max);
-   if(e.hasEquipment(VintageEquipment.TRAILER)){Vec3 h=new Vec3(0,9.5,31.625);float a=(float)Math.toRadians(e.tow(1));best=volume(best,e,VintageEquipment.TRAILER.part,from.subtract(h).yRot(a),to.subtract(h).yRot(a),new AABB(-16,-9,20,16,24,49),max);}
+   if(e.hasEquipment(VintageEquipment.TRAILER)){Vec3 h=new Vec3(0,9.5,31.625);float inverse=(float)Math.toRadians(e.tow(1));best=volume(best,e,VintageEquipment.TRAILER.part,from.subtract(h).yRot(inverse),to.subtract(h).yRot(inverse),new AABB(-16,-9,20,16,24,49),max);}
    for(int side:new int[]{-1,1})best=door(best,e,side,from,to,max);
    Vec3 hinge=new Vec3(13.25,16,27.25);
    float angle=(float)Math.toRadians(95*e.door(VintageEntity.GATE,1));
-   best=volume(best,e,VintageEntity.GATE,from.subtract(hinge).yRot(angle),to.subtract(hinge).yRot(angle),new AABB(-28,-1,-1,1,25,7.5),max);
+   best=volume(best,e,VintageEntity.GATE,from.subtract(hinge).yRot(-angle),to.subtract(hinge).yRot(-angle),new AABB(-28,-1,-1,1,25,7.5),max);
    best=volume(best,e,BED,from,to,new AABB(-12,15,16,12,39,27.4),max);
    best=volume(best,e,CABIN,from,to,new AABB(-12.5,13,-10,12.5,40,16),max);
    best=volume(best,e,CABIN,from,to,new AABB(-14,7,-29,14,20,-11),max);

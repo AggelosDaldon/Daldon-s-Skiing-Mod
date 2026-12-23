@@ -15,12 +15,13 @@ jobs:
       - name: Test alpine slope and drift physics
         run: |
           mkdir -p /tmp/ski-test
-          javac -d /tmp/ski-test src/main/java/com/daldon/skiing/SnowmobilePhysics.java tools/SkiTest.java src/main/java/com/daldon/skiing/CabinClearance.java tools/CabinClearanceTest.java src/main/java/com/daldon/skiing/CableMotion.java tools/CableMotionTest.java src/main/java/com/daldon/skiing/TerrainPose.java tools/SnowTerrainTest.java src/main/java/com/daldon/skiing/PickupRules.java tools/PickupRulesTest.java
+          javac -d /tmp/ski-test src/main/java/com/daldon/skiing/SnowmobilePhysics.java tools/SkiTest.java src/main/java/com/daldon/skiing/CabinClearance.java tools/CabinClearanceTest.java src/main/java/com/daldon/skiing/CableMotion.java tools/CableMotionTest.java src/main/java/com/daldon/skiing/TerrainPose.java tools/SnowTerrainTest.java src/main/java/com/daldon/skiing/PickupRules.java tools/PickupRulesTest.java src/main/java/com/daldon/skiing/VintageRules.java tools/VintageRulesTest.java
           java -cp /tmp/ski-test com.daldon.skiing.SkiTest
           java -cp /tmp/ski-test com.daldon.skiing.CabinClearanceTest
           java -cp /tmp/ski-test com.daldon.skiing.CableMotionTest
           java -cp /tmp/ski-test com.daldon.skiing.SnowTerrainTest
           java -cp /tmp/ski-test com.daldon.skiing.PickupRulesTest
+          java -cp /tmp/ski-test com.daldon.skiing.VintageRulesTest
       - run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
