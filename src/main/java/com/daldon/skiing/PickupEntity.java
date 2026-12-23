@@ -34,6 +34,7 @@ public final class PickupEntity extends Entity {
  private int controls,lastInput=-100,lerpSteps,lastCockpitUse=-100;
  private float ignitionVisual,previousIgnition,plowVisual=1f,previousPlow=1f,beaconAngle,previousBeacon;
  private Player previousDriver;
+ private UUID petPassenger,petLoader;private boolean petWasOrdered,petWasSitting;
  private double lx,ly,lz,fallSpeed;
  private float lyaw,damage,posePitch,poseRoll,poseHeight;
  private final float[] opening=new float[3],previousOpening=new float[3];
@@ -62,7 +63,25 @@ public final class PickupEntity extends Entity {
  public float pitch(float part){return level().isClientSide?Mth.lerp(part,prevPitch,visualPitch):entityData.get(PITCH);}
  public float roll(float part){return level().isClientSide?Mth.lerp(part,prevRoll,visualRoll):entityData.get(ROLL);}
  public float height(float part){return level().isClientSide?Mth.lerp(part,prevHeight,visualHeight):entityData.get(HEIGHT);}
- public Player driver(){return getFirstPassenger() instanceof Player p?p:null;}
+ public Player driver(){for(Entity e:getPassengers())if(e instanceof Player p)return p;return null;}
+ public Mob pet(){for(Entity e:getPassengers())if(e instanceof Mob mob)return mob;return null;}
+ private boolean loadPet(ServerPlayer player,Mob mob){
+  if(pet()!=null||getPassengers().size()>=2||!open(RIGHT)&&!open(LEFT))return false;
+  boolean wasOrdered=mob instanceof TamableAnimal t&&t.isOrderedToSit(),wasSitting=mob instanceof TamableAnimal t&&t.isInSittingPose();
+  if(!mob.startRiding(this))return false;
+  petPassenger=mob.getUUID();petLoader=player.getUUID();petWasOrdered=wasOrdered;petWasSitting=wasSitting;
+  if(mob.isLeashed())mob.dropLeash(true,true);
+  if(mob instanceof TamableAnimal t){t.setOrderedToSit(true);t.setInSittingPose(true);}
+  PickupPetSeat.clear(player);return true;
+ }
+ @Override protected void removePassenger(Entity e){
+  super.removePassenger(e);
+  if(petPassenger!=null&&petPassenger.equals(e.getUUID())){
+   if(!level().isClientSide&&e instanceof TamableAnimal t){t.setOrderedToSit(petWasOrdered);t.setInSittingPose(petWasSitting);}
+   petPassenger=null;petLoader=null;
+  }
+ }
+ private boolean mayUnloadPet(Player p,Mob mob){return p.getUUID().equals(petLoader)||mob instanceof TamableAnimal t&&t.isOwnedBy(p)||p.getAbilities().instabuild;}
  public void input(Player p,int keys){if(driver()==p){controls=keys&31;lastInput=tickCount;}}
  private void updateLoad(){
   if(level().isClientSide)return;
@@ -113,6 +132,7 @@ public final class PickupEntity extends Entity {
   for(int i=0;i<3;i++)opening[i]=Mth.approach(opening[i],open(1<<i)?1:0,.14f);
   Player driver=driver();if(driver!=previousDriver){controls=0;lastInput=-100;previousDriver=driver;}
   if(driver==null||tickCount-lastInput>12)controls=0;
+  if(pet() instanceof TamableAnimal t)t.setInSittingPose(true);
   boolean water=isInWater();if(water&&isUnderWater()&&driver!=null){ejectPassengers();driver=null;controls=0;}
   boolean powered=engine()&&driver!=null&&!water;
   boolean movingInput=powered&&(controls&3)!=0;
@@ -179,16 +199,17 @@ public final class PickupEntity extends Entity {
  @Override public boolean isPickable(){return !isRemoved();}
  @Override public boolean canBeCollidedWith(){return !isRemoved();}
  @Override public boolean isPushable(){return false;}
- @Override protected boolean canAddPassenger(Entity e){return e instanceof Player&&getPassengers().size()<2;}
+ @Override protected boolean canAddPassenger(Entity e){return getPassengers().size()<2&&(e instanceof Player||e instanceof Mob&&pet()==null&&getPassengers().stream().filter(q->q instanceof Player).count()<2);}
  @Override public boolean shouldRiderSit(){return true;}
  @Override protected void positionRider(Entity e,MoveFunction move){
   if(!hasPassenger(e))return;
-  Vec3 v=new Vec3(getPassengers().indexOf(e)==0?DRIVER_X:-DRIVER_X,SEAT_Y,SEAT_Z);
+  Vec3 v=new Vec3(e==driver()?DRIVER_X:-DRIVER_X,e instanceof Mob?1.06:SEAT_Y,SEAT_Z);
   v=v.zRot((float)Math.toRadians(roll(1))).xRot((float)Math.toRadians(pitch(1))).yRot((float)-Math.toRadians(getYRot()));
   move.accept(e,getX()+v.x,getY()+v.y+height(1),getZ()+v.z);e.fallDistance=0;
+  if(e instanceof Mob mob){mob.setYRot(getYRot());mob.setYBodyRot(getYRot());mob.setYHeadRot(getYRot());}
  }
  @Override public Vec3 getDismountLocationForPassenger(LivingEntity e){
-  double side=getPassengers().indexOf(e)==0?-1:1;
+  double side=e==driver()?-1:1;
   for(double sign:new double[]{side,-side}){Vec3 q=position().add(new Vec3(sign*1.65,.35,0).yRot((float)-Math.toRadians(getYRot())));if(level().noCollision(e,e.getBoundingBox().move(q.subtract(e.position()))))return q;}
   return position().add(0,2.4,0);
  }
@@ -225,6 +246,19 @@ public final class PickupEntity extends Entity {
    return InteractionResult.CONSUME;
   }
   if(part==PickupPicking.CABIN){
+   if(p instanceof ServerPlayer sp){
+    Mob onboard=pet();
+    if(onboard!=null&&p.isShiftKeyDown()&&mayUnloadPet(p,onboard)){
+     onboard.stopRiding();p.displayClientMessage(Component.literal("Pet got out of the pickup."),true);return InteractionResult.CONSUME;
+    }
+    Mob selected=PickupPetSeat.selected(sp,this);
+    if(selected!=null){
+     if(!open(LEFT)&&!open(RIGHT))p.displayClientMessage(Component.literal("Open a door first."),true);
+     else if(loadPet(sp,selected))p.displayClientMessage(Component.literal("Pet is seated in the passenger seat. Sneak-click inside to let it out."),true);
+     else p.displayClientMessage(Component.literal("The passenger seat is occupied."),true);
+     return InteractionResult.CONSUME;
+    }
+   }
    if(p.isShiftKeyDown()&&p.getMainHandItem().isEmpty()&&!isVehicle()&&cargo.isEmpty()&&p.mayBuild()){
     ItemStack s=asItem();if(!p.addItem(s))p.drop(s,false);discard();return InteractionResult.CONSUME;
    }
@@ -248,11 +282,13 @@ public final class PickupEntity extends Entity {
   }return true;
  }
  @Override protected void addAdditionalSaveData(CompoundTag t){
+  if(petPassenger!=null){t.putUUID("PetPassenger",petPassenger);if(petLoader!=null)t.putUUID("PetLoader",petLoader);t.putBoolean("PetWasOrdered",petWasOrdered);t.putBoolean("PetWasSitting",petWasSitting);}
   t.putBoolean("Engine",engine());t.putInt("Switches",entityData.get(SWITCHES));
   t.putInt("Color",color());t.putInt("Open",entityData.get(OPEN));t.putFloat("Damage",damage);
   ListTag list=new ListTag();for(int i=0;i<CARGO_SIZE;i++)if(!cargo.getItem(i).isEmpty()){CompoundTag q=new CompoundTag();q.putInt("Slot",i);cargo.getItem(i).save(q);list.add(q);}t.put("Cargo",list);
  }
  @Override protected void readAdditionalSaveData(CompoundTag t){
+  if(t.hasUUID("PetPassenger")){petPassenger=t.getUUID("PetPassenger");petLoader=t.hasUUID("PetLoader")?t.getUUID("PetLoader"):null;petWasOrdered=t.getBoolean("PetWasOrdered");petWasSitting=t.getBoolean("PetWasSitting");}
   entityData.set(ENGINE,t.getBoolean("Engine"));entityData.set(SWITCHES,t.getInt("Switches")&15);
   setColor(t.contains("Color")?t.getInt("Color"):-1);entityData.set(OPEN,t.getInt("Open")&7);damage=t.getFloat("Damage");
   ListTag items=t.getList("Cargo",10);for(int i=0;i<items.size();i++){CompoundTag q=items.getCompound(i);int slot=q.getInt("Slot");if(slot>=0&&slot<CARGO_SIZE)cargo.setItem(slot,ItemStack.of(q));}updateLoad();
