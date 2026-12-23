@@ -281,7 +281,7 @@ public final class PickupEntity extends Entity {
     }
    }
    if(p.isShiftKeyDown()&&p.getMainHandItem().isEmpty()&&!isVehicle()&&cargo.isEmpty()&&p.mayBuild()){
-    ItemStack s=asItem();if(!p.addItem(s))p.drop(s,false);for(PickupEquipment gear:PickupEquipment.values())if(hasEquipment(gear)){ItemStack item=new ItemStack(gear.item());if(!p.addItem(item))p.drop(item,false);}discard();return InteractionResult.CONSUME;
+    ItemStack s=asItem();if(!p.addItem(s))p.drop(s,false);for(PickupEquipment installed:PickupEquipment.values())if(hasEquipment(installed)){ItemStack item=new ItemStack(installed.item());if(!p.addItem(item))p.drop(item,false);}discard();return InteractionResult.CONSUME;
    }
    if(!open(LEFT)&&!open(RIGHT)){p.displayClientMessage(Component.literal("Open a door first, then click inside the cabin."),true);return InteractionResult.CONSUME;}
    if(getPassengers().size()<2&&p.startRiding(this)){setOpen(GATE,false);p.displayClientMessage(Component.literal("Right-click the ignition key to start • W/S: drive/reverse • A/D: steer • Shift: exit"),true);}
