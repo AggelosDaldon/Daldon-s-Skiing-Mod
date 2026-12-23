@@ -1,37 +1,58 @@
-"""Original vehicle-specific latch, hinge and weighted door slam sound effects."""
+"""Original heavy steel vehicle door/gate sounds: transient-rich latch and panel impacts."""
 import numpy as np,subprocess,wave,io,json
 from pathlib import Path
 root=Path('src/main/resources/assets/daldonsskiing')
 out=root/'sounds/pickup';sr=44100
 def sound(kind,seed):
  rng=np.random.default_rng(seed);gate=kind.startswith('gate');close=kind.endswith('close')
- n=int(sr*(.77 if gate else .63));mix=np.zeros(n)
- pitch=rng.uniform(.94,1.05)
- def impact(at,amp,freq,decay,noise=.35):
-  k=int(at*sr);t=np.arange(n-k)/sr
-  f=freq*pitch;rs=rng.normal(size=len(t))
-  # band-limited metal snap mixed with damped mass resonance
-  hp=np.r_[0,np.diff(rs)];lp=np.convolve(rs,np.ones(15)/15,mode='same')
-  shape=np.exp(-t/decay)*(1-np.exp(-t/.0008))
-  y=(.56*np.sin(2*np.pi*f*t)+.18*np.sin(2*np.pi*f*1.89*t)+.11*np.sin(2*np.pi*f*3.13*t)+noise*(.60*hp+.60*lp))*shape
-  mix[k:]+=amp*y
+ n=int(sr*(.72 if gate else .59));mix=np.zeros(n)
+ pitch=rng.uniform(.96,1.04)
+ def noiseband(m,lo,hi):
+  a=rng.normal(size=m);f=np.fft.rfftfreq(m,1/sr)
+  H=(f/np.maximum(f+lo,1e-8))**2*np.exp(-(f/hi)**2)
+  a=np.fft.irfft(np.fft.rfft(a)*H,m)
+  return a/max(1e-8,np.std(a))
+ def transient(at,amp,lo,hi,decay):
+  k=int(at*sr);m=n-k;t=np.arange(m)/sr
+  env=np.minimum(1,t/.0007)*np.exp(-t/decay)
+  mix[k:]+=amp*noiseband(m,lo,hi)*env
+ def panel(at,amp,mass=1.0,decay=.065):
+  k=int(at*sr);m=n-k;t=np.arange(m)/sr
+  # Dense, inharmonic panel modes with rapid damping, excited by a sharp steel impact.
+  # Low-frequency body-shell thump is much stronger than the short metal ringing.
+  mode_f=[61,94,141,203,277,389,561,737,1029,1490,2100,3180]
+  gains=[.30,.26,.23,.17,.13,.12,.08,.065,.044,.026,.014,.010]
+  y=np.zeros(m)
+  for i,(f,g) in enumerate(zip(mode_f,gains)):
+   df=decay/(1+i*.36)
+   y+=g*np.sin(2*np.pi*f*pitch*mass*t+rng.uniform(-.3,.3))*np.exp(-t/df)
+  y+=.17*noiseband(m,55,450)*np.exp(-t/.031)+.20*noiseband(m,450,4600)*np.exp(-t/.010)
+  mix[k:]+=amp*y*np.minimum(1,t/.0005)
  def hinge(at,length,amp):
   k=int(at*sr);m=min(int(length*sr),n-k);t=np.arange(m)/sr
-  r=rng.normal(size=m);r=np.convolve(r,np.ones(25)/25,mode='same')
-  env=np.sin(np.pi*t/max(length,.001))**2
-  mix[k:k+m]+=amp*env*(r+.18*np.sin(2*np.pi*(260*t+70*t*t)))
+  env=np.sin(np.pi*t/length)**2
+  mix[k:k+m]+=amp*env*noiseband(m,150,1800)
+ mass=.81 if gate else 1
  if close:
-  hinge(.012,.24 if gate else .19,.11);impact(.18 if not gate else .23,.22,480,.024,.52)
-  slam=.26 if not gate else .33
-  impact(slam,1.0,87 if gate else 105,.055,.22)
-  impact(slam+.008,.68,228,.025,.75);impact(slam+.034,.24,690,.021,.5)
-  impact(slam+.08,.11,115,.060,.18)
+  # Short movement, then a single broad and weighty steel-on-rubber hit.
+  hinge(.012,.14 if gate else .11,.027)
+  slam=.195 if gate else .155
+  panel(slam,1.16,mass,.085 if gate else .066)
+  transient(slam,.26,850,5900,.010)
+  panel(slam+.009,.55,mass*1.12,.037)
+  transient(slam+.018,.16,1500,6500,.013)
+  # Latch bolt and shell rattle, distinctly metallic but not a ringing bell.
+  for dt,a in ((.035,.13),(.048,.09),(.069,.045)):
+   transient(slam+dt,a,850,4200,.008)
  else:
-  impact(.012,.54,540,.019,.78);impact(.046,.45,230,.038,.44)
-  hinge(.08,.30 if gate else .23,.22);impact(.15,.16,155,.047,.30)
-  impact(.37 if gate else .29,.26,175,.033,.28)
- # soft clip, gentle high frequency damping
- mix=np.tanh(mix*1.3);mix*=min(1,.92/(max(abs(mix))+1e-8));mix[-441:]*=np.linspace(1,0,441)
+  # A substantial steel latch releases and the door shifts on its hinges.
+  panel(.008,.66,mass*1.2,.045);transient(.010,.25,1000,6900,.012)
+  transient(.039,.20,550,4500,.014)
+  hinge(.065,.19 if gate else .15,.045)
+  panel(.24 if gate else .185,.62,mass,.058)
+  transient(.25 if gate else .195,.13,750,4500,.015)
+ # prevent clipping while retaining an immediate punch
+ mix=np.tanh(mix*1.05);mix*=.88/max(.001,np.max(np.abs(mix)));mix[-441:]*=np.linspace(1,0,441)
  b=io.BytesIO()
  with wave.open(b,'wb') as w:w.setparams((1,2,sr,0,'NONE','not compressed'));w.writeframes((mix*32767).astype('<i2').tobytes())
  return b.getvalue()

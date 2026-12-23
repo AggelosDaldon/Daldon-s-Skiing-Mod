@@ -83,12 +83,12 @@ public final class SnowmobileClient {
             SOUNDS.clear();REVS.clear();TRAIL_POS.clear();lastLevel=mc.level;previous=-1;lastVehicle=-1;
         }
         if(mc.player==null||mc.level==null){cameraTruck=null;return;}
-        if(mc.player.getVehicle() instanceof PickupEntity||mc.player.getVehicle() instanceof VintageEntity||mc.player.getVehicle() instanceof SnowmobileEntity){
+        if(mc.player.getVehicle() instanceof PickupEntity||mc.player.getVehicle() instanceof VintageEntity||mc.player.getVehicle() instanceof SnowmobileEntity||mc.player.getVehicle() instanceof AlpineEntity){
            Entity truck=mc.player.getVehicle();
            float yaw=truck.getYRot();
            if(cameraTruck==truck&&ClientOptions.PICKUP_FOLLOW_CAMERA.get()){
              var mode=ClientOptions.CAMERA.get();
-             boolean cameraSteering=(truck instanceof PickupEntity pe?pe.driver()==mc.player:truck instanceof VintageEntity ve?ve.driver()==mc.player:((SnowmobileEntity)truck).driver()==mc.player)&&(mode==ClientOptions.Steering.ALWAYS||mode==ClientOptions.Steering.HOLD_CTRL&&net.minecraft.client.gui.screens.Screen.hasControlDown());
+             boolean cameraSteering=(truck instanceof PickupEntity pe?pe.driver()==mc.player:truck instanceof VintageEntity ve?ve.driver()==mc.player:truck instanceof SnowmobileEntity sm?sm.driver()==mc.player:truck.getFirstPassenger()==mc.player)&&(mode==ClientOptions.Steering.ALWAYS||mode==ClientOptions.Steering.HOLD_CTRL&&net.minecraft.client.gui.screens.Screen.hasControlDown());
              if(!cameraSteering){
                float delta=PickupRules.cameraYawDelta(cameraTruckYaw,yaw);
                if(Math.abs(delta)<45f){mc.player.setYRot(mc.player.getYRot()+delta);mc.player.setYHeadRot(mc.player.getYHeadRot()+delta);}

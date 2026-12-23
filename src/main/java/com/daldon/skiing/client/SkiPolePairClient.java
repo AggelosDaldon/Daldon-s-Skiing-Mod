@@ -50,10 +50,19 @@ public final class SkiPolePairClient {
  @SubscribeEvent public static void firstPerson(RenderHandEvent e){
   var mc=Minecraft.getInstance();var p=mc.player;if(p==null||p.isSpectator())return;
   ItemStack stack=pair(p);if(stack.isEmpty()||!e.getItemStack().is(Skiing.SKI_POLE.get()))return;
-  HumanoidArm arm=spare(p);boolean left=arm==HumanoidArm.LEFT;int side=left?-1:1;
-  PoseStack pose=e.getPoseStack();pose.pushPose();
-  pose.translate(side*.56,-.52-e.getEquipProgress()*.6,-.72);
-  mc.gameRenderer.itemInHandRenderer.renderItem(p,stack,left?ItemDisplayContext.FIRST_PERSON_LEFT_HAND:ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,left,pose,e.getMultiBufferSource(),e.getPackedLight());
-  pose.popPose();
+  // Render the pair ourselves on the occupied-hand event. Both poles share
+  // one mirrored transform instead of mixing the vanilla hand path with a
+  // separately positioned spare. Prevent the original item from drawing twice.
+  e.setCanceled(true);
+  float equip=e.getEquipProgress(),swing=e.getSwingProgress();
+  float bob=net.minecraft.util.Mth.sin(net.minecraft.util.Mth.sqrt(swing)*(float)Math.PI)*.035f;
+  for(HumanoidArm arm:new HumanoidArm[]{HumanoidArm.LEFT,HumanoidArm.RIGHT}){
+   boolean left=arm==HumanoidArm.LEFT;int side=left?-1:1;
+   PoseStack pose=e.getPoseStack();pose.pushPose();
+   pose.translate(side*.49,-.53-equip*.57+bob,-.79);
+   pose.mulPose(Axis.YP.rotationDegrees(side*4));
+   mc.gameRenderer.itemInHandRenderer.renderItem(p,stack,left?ItemDisplayContext.FIRST_PERSON_LEFT_HAND:ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,left,pose,e.getMultiBufferSource(),e.getPackedLight());
+   pose.popPose();
+  }
  }
 }

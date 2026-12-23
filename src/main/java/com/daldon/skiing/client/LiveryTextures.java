@@ -42,7 +42,7 @@ public final class LiveryTextures {
   }
  }
  private static void paint(NativeImage image,int[] rect,int index,int tint,int zone)throws IOException{
-  Symbol icon=symbol(index);int rgb=DyeColor.byId(tint).getTextColor(),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;
+  Symbol icon=symbol(index);int rgb=LiveryDesign.rgb(tint),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;
   // Respect the original flat face aspect ratio. Leave clearance from hinges and edges.
   double scale=Math.min(rect[2]*(zone==3?.70:.86)/icon.width,rect[3]*(zone==8||zone==7?.72:.78)/icon.height);
   int w=Math.max(1,(int)Math.round(icon.width*scale)),h=Math.max(1,(int)Math.round(icon.height*scale));
@@ -50,7 +50,7 @@ public final class LiveryTextures {
   for(int y=0;y<h;y++)for(int x=0;x<w;x++){
    int a=icon.alpha[Math.min(icon.height-1,y*icon.height/h)*icon.width+Math.min(icon.width-1,x*icon.width/w)];
    if(a==0)continue;int old=image.getPixelRGBA(x0+x,y0+y),oa=old>>>24;if(oa==0)continue;
-   // slight paint texture carried through opaque graphics
+   // Exact muted decal pigment; main body paint is unchanged.
    int rr=((old&255)*(255-a)+r*a+127)/255,gg=((old>>8&255)*(255-a)+g*a+127)/255,bb=((old>>16&255)*(255-a)+b*a+127)/255;
    image.setPixelRGBA(x0+x,y0+y,oa<<24|bb<<16|gg<<8|rr);
   }

@@ -102,7 +102,7 @@ public final class VintageEntity extends Entity {
  private void setOpen(int bit,boolean value){
   if(open(bit)==value)return;entityData.set(OPEN,value?entityData.get(OPEN)|bit:entityData.get(OPEN)&~bit);
   var event=bit==GATE?(value?Skiing.PICKUP_GATE_OPEN:Skiing.PICKUP_GATE_CLOSE):(value?Skiing.PICKUP_DOOR_OPEN:Skiing.PICKUP_DOOR_CLOSE);
-  level().playSound(null,blockPosition(),event.get(),SoundSource.NEUTRAL,.85f,.97f+random.nextFloat()*.06f);
+  level().playSound(null,blockPosition(),event.get(),SoundSource.NEUTRAL,value?.83f:1.0f,.97f+random.nextFloat()*.06f);
  }
  private boolean supported(){return level().getBlockCollisions(this,getBoundingBox().move(0,-.045,0)).iterator().hasNext();}
  private double supportDrop(){

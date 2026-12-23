@@ -43,7 +43,7 @@ public final class LiveryScreen extends Screen {
  private void changeTint(int delta){design=LiveryDesign.set(design,zone,pattern(),(tint()+delta+16)%16);refresh();}
  private void refresh(){
   pattern.setMessage(Component.literal(LiveryDesign.PATTERNS[pattern()]));
-  dye.setMessage(Component.literal(DyeColor.byId(tint()).getName()));
+  dye.setMessage(Component.literal(LiveryDesign.colorName(tint())));
   upholstery.setMessage(Component.literal(seat<0?"Original":DyeColor.byId(seat).getName()));
   for(int z=0;z<zones.length;z++)if(zones[z]!=null){zones[z].active=z!=zone;zones[z].setMessage(Component.literal(LiveryDesign.ZONES[z]+(LiveryDesign.pattern(design,z)>0?" *":"")));}
  }
@@ -83,11 +83,11 @@ public final class LiveryScreen extends Screen {
   int x=left+previewWidth+8, rw=w-previewWidth-16;
   g.drawString(font,"Symbol",x,viewY,0xff34434a,false);g.drawString(font,"Decal color",x,viewY+32,0xff34434a,false);g.drawString(font,"Seat color",x,viewY+64,0xff34434a,false);
   if(viewBottom>viewY+110&&pattern()>0){
-   int id=pattern(),rgb=DyeColor.byId(tint()).getTextColor();
+   int id=pattern(),rgb=LiveryDesign.rgb(tint());
    int xx=x+(rw-56)/2,yy=viewY+96;g.fill(xx-2,yy-2,xx+58,yy+30,0xff48555b);
    com.mojang.blaze3d.systems.RenderSystem.setShaderColor((rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f,1);
    // blit a 128x64 symbol tile at 56x28 screen pixels
-   g.blit(LiveryTextures.SYMBOLS,xx,yy,56,28,id%4*128,id/4*64,128,64,512,256);
+   g.blit(LiveryTextures.SYMBOLS,xx,yy,56,28,id%4*128,id/4*64,128,64,LiveryDesign.ATLAS_WIDTH,LiveryDesign.ATLAS_HEIGHT);
    com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1,1,1,1);
   }
   g.drawCenteredString(font,"Drag to rotate",left+previewWidth/2,top+h-21,0xff34434a);

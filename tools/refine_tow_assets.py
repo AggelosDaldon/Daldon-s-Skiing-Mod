@@ -16,7 +16,10 @@ def load(path,select,offset, split=False):
    if not isinstance(child,str):walk(child);continue
    if not select(name):continue
    e=lookup[child];n=e['name'];group=name
-   if split and (n=='trailer_tongue' or n.startswith('trailer_drawbar_') and n!='trailer_drawbar_crossbrace' or n=='parking_leg_tongue_bracket'):group='trailer_drawbar'
+   if split and (n in ('trailer_tongue','trailer_swivel_eye','trailer_yoke') or n.startswith('trailer_drawbar_') and n!='trailer_drawbar_crossbrace'):group='trailer_drawbar'
+   # The complete parking jack remains attached to the same deforming tongue;
+   # its bracket, crank, sleeve, shaft and foot retain their original texture.
+   if split and n.startswith('parking_leg_') and name not in ('trailer_support_shaft','trailer_support_foot'):group='trailer_support_mount'
    key=(group,0);p,verts=groups.setdefault(key,(pivot,[]))
    m=transform(e.get('rotation',[0,0,0]),e['origin']);pts=cube(e['from'],e['to'])@m[:3,:3].T+m[:3,3]
    for f,q in e['faces'].items():
@@ -36,6 +39,7 @@ g,_=load(root/'Expedition_Trailer_Stage_3_Towing.bbmodel',lambda n:True,[0,0,35.
 park,_=load(root/'Expedition_Trailer_Stage_3_Parked.bbmodel',lambda n:n in ('trailer_support_shaft','trailer_support_foot'),[0,0,35.75])
 for k,v in park.items():g[(k[0]+'_parked',k[1])]=v
 write('trailer',g,np.array([0,0,35.75]))
+if '--trailer-only' in __import__('sys').argv:raise SystemExit(0)
 g,d=load(Path('../upload/Black_Expedition_Pickup_V2.5_1to1 (1).bbmodel'),lambda n:n.startswith('beacon_'),[0,40.5,7.75])
 write('beacon_legacy',g,np.array([0,40.5,7.75]))
 a=Image.open(io.BytesIO(base64.b64decode(d['textures'][0]['source'].split(',',1)[1]))).convert('RGBA')

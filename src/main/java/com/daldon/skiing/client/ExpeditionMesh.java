@@ -43,7 +43,7 @@ public final class ExpeditionMesh {
   var p=pose.last();float[] a=group.vertices;double span=35.75/16.0-.75;
   var delta=h.subtract(0,.59375,35.75/16.0);
   for(int i=0;i<a.length;i+=8){
-   double w=Math.max(0,Math.min(1,(group.z+a[i+2]-.75)/span));
+   double w=(group.z+a[i+2]-.75)/span;
    // Inverse transpose of the linear part (a shear along the drawbar).
    double nx=a[i+3],ny=a[i+4],nz=(a[i+5]-(delta.x*nx+delta.y*ny)/span)/Math.max(.35,1+delta.z/span);
    double len=Math.sqrt(nx*nx+ny*ny+nz*nz);if(len<1e-6)len=1;
