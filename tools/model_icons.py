@@ -103,78 +103,79 @@ def save(im,n):im.save(A/'textures/item'/f'{n}.png',optimize=True)
 def variants(name,render,colors,default=None,black_original=False):
     save(render(default),name)
     for n,c in zip(NAMES,colors):save(render(None if n=='black' and black_original else rgb(c)),n+'_'+name)
-# Actual truck and sled, in unloaded inventory state. Truck includes the installed accessories.
-p=bb(next(U.glob('Black_Expedition_Pickup_V2.5_1to1*bbmodel')))
-variants('expedition_pickup',scene(bbfaces(p,ignored={'cargo_1','cargo_2','cargo_3'}),atlas(p),rgba(A/'textures/entity/expedition_pickup_dye.png'),cam=(1.25,1.05,-1.6)),FIRE,black_original=True)
-s=bb('../model_inputs/base/Black_Snowmobile_1to1.bbmodel')
-java=Path('src/main/java/com/daldon/skiing/client/model/BlackSnowmobileModel.java').read_text()
-paint=set(re.findall(r'getChild\("([^"]+)"\)',java.split('paintParts = new ModelPart[]{',1)[1].split('};',1)[0]))
-variants('snowmobile',scene(bbfaces(s,paint=paint),atlas(s),cam=(1.05,.95,-1.45),neutral_snow=True),FIRE,black_original=True)
-# Two alpine gear models use exactly the dimensions and curvature of AlpineRenderer.
-hardware=(103,112,113);metal=(200,206,207)
-def gear(board):
-    f=[]
-    def add(a,b,col=(234,235,236),paint=False,rot=(0,0,0),pivot=(0,0,0)):f.extend(primitive(a,b,col,paint,rot,pivot))
-    if board:
-        add((-3.65,0,-10.5),(3.65,.8,10.5),paint=True)
-        for side in (-1,1):
-            z=side*10.5;add((-4,0,min(z,z+side*3.8)),(4,.8,max(z,z+side*3.8)),paint=True,rot=(-side*math.degrees(.20),0,0),pivot=(0,0,z))
-            z=side*14.1;add((-2.8,.7,min(z,z+side*1.5)),(2.8,1.5,max(z,z+side*1.5)),paint=True,rot=(-side*math.degrees(.34),0,0),pivot=(0,.7,z))
-        for z in (-5,5):
-            add((-2.9,.8,z-2.1),(2.9,1.7,z+2.1),hardware)
-            for x in (-3,2.25):add((x,1.7,z-2.1),(x+.75,3.3,z+2.1),hardware)
-            add((-2.2,3.25,z-1.6),(2.2,3.8,z-.5),metal);add((-2.2,2.95,z+.6),(2.2,3.5,z+1.6),hardware)
-    else:
-        for x in (-3,3):
-            add((x-1.35,0,-13),(x+1.35,.7,13),paint=True)
+if __name__ == "__main__":
+    # Actual truck and sled, in unloaded inventory state. Truck includes the installed accessories.
+    p=bb(next(U.glob('Black_Expedition_Pickup_V2.5_1to1*bbmodel')))
+    variants('expedition_pickup',scene(bbfaces(p,ignored={'cargo_1','cargo_2','cargo_3','bed_sports_bar','beacon_mount','beacon_lens','beacon_rotor','roof_spot_mount','roof_spot_lights','plow_mount','plow_blade','plow_ram'}),atlas(p),rgba(A/'textures/entity/expedition_pickup_dye.png'),cam=(1.25,1.05,-1.6)),FIRE,black_original=True)
+    s=bb('../model_inputs/base/Black_Snowmobile_1to1.bbmodel')
+    java=Path('src/main/java/com/daldon/skiing/client/model/BlackSnowmobileModel.java').read_text()
+    paint=set(re.findall(r'getChild\("([^"]+)"\)',java.split('paintParts = new ModelPart[]{',1)[1].split('};',1)[0]))
+    variants('snowmobile',scene(bbfaces(s,paint=paint),atlas(s),cam=(1.05,.95,-1.45),neutral_snow=True),FIRE,black_original=True)
+    # Two alpine gear models use exactly the dimensions and curvature of AlpineRenderer.
+    hardware=(103,112,113);metal=(200,206,207)
+    def gear(board):
+        f=[]
+        def add(a,b,col=(234,235,236),paint=False,rot=(0,0,0),pivot=(0,0,0)):f.extend(primitive(a,b,col,paint,rot,pivot))
+        if board:
+            add((-3.65,0,-10.5),(3.65,.8,10.5),paint=True)
             for side in (-1,1):
-                z=side*13;add((x-1.6,0,min(z,z+side*3)),(x+1.6,.7,max(z,z+side*3)),paint=True,rot=(-side*math.degrees(.30),0,0),pivot=(x,0,z))
-            add((x-1.3,.7,-3),(x+1.3,1.5,3),hardware)
-            add((x-1.5,1.5,-3),(x+1.5,2.8,-1.6),metal);add((x-1.3,1.5,1.6),(x+1.3,3.1,3),hardware)
-    return scene(f,cam=(1.05,2.4,-1.1))
-for n,b in [('snowboard',True),('skis',False)]:variants(n,gear(b),DIFF,default=np.array([.24,.61,.65]))
-# Attachment model atlases: no fabricated shapes, use empty trailer from the newest pack.
-z=zipfile.ZipFile(next(U.glob('Snowmobile_Attachments_V2*zip')))
-attachments={}
-for n,model in [('cargo_trailer','Cargo_Sled.bbmodel'),('snow_plow','Wide_Snowplow.bbmodel'),('amber_beacon','Warning_Beacon.bbmodel')]:
-    p=json.loads(z.read(model));attachments[n]=scene(bbfaces(p,ignored={'cargo_1','cargo_2','cargo_3'}),atlas(p),cam=(1.2,.9,-1.55) if n!='amber_beacon' else (1.3,.5,-1.2))()
-# Tools have no entity mesh. Give their existing silhouettes original chunky steel geometry.
-def tool(n):
-    f=[]
-    def box(a,b,c,rot=(0,0,0),pivot=(0,0,0)):f.extend(primitive(a,b,c,rotation=rot,origin=pivot))
-    steel=(139,153,161);dark=(66,75,82);edge=(196,205,208);black=(39,46,51)
-    if n=='attachment_tool':
-        box((-1,0,-.8),(1,12,.8),steel);box((-1.15,.0,-.95),(1.15,6,.95),dark)
-        box((-3,10,-1),(3,12,1),steel);box((-3,12,-1),(-1.35,17,1),edge,rot=(0,0,12),pivot=(-2,12,0));box((1.35,12,-1),(3,17,1),edge,rot=(0,0,-12),pivot=(2,12,0))
-    elif n=='cable_linker':
-        box((-1,0,-1),(1,11,1),dark);box((-.7,2,-1.2),(.7,9,-.9),edge)
-        box((-2.4,10,-1.6),(2.4,15,1.6),steel);box((-1.8,10.6,-1.7),(1.8,14.4,-1.55),(230,145,48));box((-1.8,10.6,1.55),(1.8,14.4,1.7),(230,145,48))
-    else:
-        box((-2,4,-9),(2,8,7),dark);box((-1.55,4.6,-12),(1.55,7.4,-9),steel);box((-1.1,5,-12.1),(1.1,7,-11.9),black)
-        box((-1.6,8,-2),(1.6,11,3),(121,176,194));box((-1.2,11,-1.6),(1.2,11.8,2.6),(192,223,230));box((-1,0,1),(1,4,3.5),black)
-        box((-2.3,4,5),(2.3,8.5,7.6),steel)
-    return scene(f,cam=(1.4,.75,-1.1) if n!='snowball_launcher' else (1.15,1,-1.6))()
-attachments['attachment_tool']=tool('attachment_tool');attachments['snowball_launcher']=tool('snowball_launcher')
-save(tool('cable_linker'),'cable_linker')
-# Generated legacy resource package stays the sole owner of these paths.
-zp=Path('tools/winter_assets_017.b64')
-old=zipfile.ZipFile(io.BytesIO(base64.b64decode(zp.read_text())));buf=io.BytesIO()
-with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED) as out:
-    for name in old.namelist():
-        stem=Path(name).stem
-        if name.endswith('.png') and stem in attachments:
-            b=io.BytesIO();attachments[stem].save(b,format='PNG',optimize=True);raw=b.getvalue()
-        else:raw=old.read(name)
-        out.writestr(name,raw)
-zp.write_text(base64.b64encode(buf.getvalue()).decode()+'\n')
-# Preview: same alpha sprites as the actual inventory, 64px and vanilla-scale thumbnail.
-names=['expedition_pickup','red_expedition_pickup','snowmobile','blue_snowmobile','cargo_trailer','snow_plow','amber_beacon','attachment_tool','snowball_launcher','cable_linker','snowboard','skis','red_snowboard','blue_skis','white_snowmobile','green_expedition_pickup']
-im=Image.new('RGB',(800,480),(213,217,220));draw=ImageDraw.Draw(im)
-for i,n in enumerate(names):
-    icon=attachments[n] if n in attachments else Image.open(A/'textures/item'/f'{n}.png').convert('RGBA')
-    x=i%4*200;y=i//4*120;draw.rounded_rectangle((x+5,y+5,x+195,y+115),radius=7,fill=(178,186,192),outline=(150,158,165))
-    sprite=icon.resize((80,80),Image.Resampling.NEAREST);im.paste(sprite,(x+51,y+8),sprite)
-    thumb=icon.resize((16,16),Image.Resampling.LANCZOS);im.paste(thumb,(x+144,y+41),thumb)
-    label=n.replace('_',' ');draw.text((x+100,y+102),label,fill=(33,42,49),anchor='mm')
-im.save('../delivery/Skiing-0.1.14-Icons.png')
-print('Inventory textures generated: 68 dyed/base vehicles and alpine gear, 6 accessories/tools; block items retain their exact native 3D model.')
+                z=side*10.5;add((-4,0,min(z,z+side*3.8)),(4,.8,max(z,z+side*3.8)),paint=True,rot=(-side*math.degrees(.20),0,0),pivot=(0,0,z))
+                z=side*14.1;add((-2.8,.7,min(z,z+side*1.5)),(2.8,1.5,max(z,z+side*1.5)),paint=True,rot=(-side*math.degrees(.34),0,0),pivot=(0,.7,z))
+            for z in (-5,5):
+                add((-2.9,.8,z-2.1),(2.9,1.7,z+2.1),hardware)
+                for x in (-3,2.25):add((x,1.7,z-2.1),(x+.75,3.3,z+2.1),hardware)
+                add((-2.2,3.25,z-1.6),(2.2,3.8,z-.5),metal);add((-2.2,2.95,z+.6),(2.2,3.5,z+1.6),hardware)
+        else:
+            for x in (-3,3):
+                add((x-1.35,0,-13),(x+1.35,.7,13),paint=True)
+                for side in (-1,1):
+                    z=side*13;add((x-1.6,0,min(z,z+side*3)),(x+1.6,.7,max(z,z+side*3)),paint=True,rot=(-side*math.degrees(.30),0,0),pivot=(x,0,z))
+                add((x-1.3,.7,-3),(x+1.3,1.5,3),hardware)
+                add((x-1.5,1.5,-3),(x+1.5,2.8,-1.6),metal);add((x-1.3,1.5,1.6),(x+1.3,3.1,3),hardware)
+        return scene(f,cam=(1.05,2.4,-1.1))
+    for n,b in [('snowboard',True),('skis',False)]:variants(n,gear(b),DIFF,default=np.array([.24,.61,.65]))
+    # Attachment model atlases: no fabricated shapes, use empty trailer from the newest pack.
+    z=zipfile.ZipFile(next(U.glob('Snowmobile_Attachments_V2*zip')))
+    attachments={}
+    for n,model in [('cargo_trailer','Cargo_Sled.bbmodel'),('snow_plow','Wide_Snowplow.bbmodel'),('amber_beacon','Warning_Beacon.bbmodel')]:
+        p=json.loads(z.read(model));attachments[n]=scene(bbfaces(p,ignored={'cargo_1','cargo_2','cargo_3'}),atlas(p),cam=(1.2,.9,-1.55) if n!='amber_beacon' else (1.3,.5,-1.2))()
+    # Tools have no entity mesh. Give their existing silhouettes original chunky steel geometry.
+    def tool(n):
+        f=[]
+        def box(a,b,c,rot=(0,0,0),pivot=(0,0,0)):f.extend(primitive(a,b,c,rotation=rot,origin=pivot))
+        steel=(139,153,161);dark=(66,75,82);edge=(196,205,208);black=(39,46,51)
+        if n=='attachment_tool':
+            box((-1,0,-.8),(1,12,.8),steel);box((-1.15,.0,-.95),(1.15,6,.95),dark)
+            box((-3,10,-1),(3,12,1),steel);box((-3,12,-1),(-1.35,17,1),edge,rot=(0,0,12),pivot=(-2,12,0));box((1.35,12,-1),(3,17,1),edge,rot=(0,0,-12),pivot=(2,12,0))
+        elif n=='cable_linker':
+            box((-1,0,-1),(1,11,1),dark);box((-.7,2,-1.2),(.7,9,-.9),edge)
+            box((-2.4,10,-1.6),(2.4,15,1.6),steel);box((-1.8,10.6,-1.7),(1.8,14.4,-1.55),(230,145,48));box((-1.8,10.6,1.55),(1.8,14.4,1.7),(230,145,48))
+        else:
+            box((-2,4,-9),(2,8,7),dark);box((-1.55,4.6,-12),(1.55,7.4,-9),steel);box((-1.1,5,-12.1),(1.1,7,-11.9),black)
+            box((-1.6,8,-2),(1.6,11,3),(121,176,194));box((-1.2,11,-1.6),(1.2,11.8,2.6),(192,223,230));box((-1,0,1),(1,4,3.5),black)
+            box((-2.3,4,5),(2.3,8.5,7.6),steel)
+        return scene(f,cam=(1.4,.75,-1.1) if n!='snowball_launcher' else (1.15,1,-1.6))()
+    attachments['attachment_tool']=tool('attachment_tool')
+    save(tool('cable_linker'),'cable_linker')
+    # Generated legacy resource package stays the sole owner of these paths.
+    zp=Path('tools/winter_assets_017.b64')
+    old=zipfile.ZipFile(io.BytesIO(base64.b64decode(zp.read_text())));buf=io.BytesIO()
+    with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED) as out:
+        for name in old.namelist():
+            stem=Path(name).stem
+            if name.endswith('.png') and stem in attachments:
+                b=io.BytesIO();attachments[stem].save(b,format='PNG',optimize=True);raw=b.getvalue()
+            else:raw=old.read(name)
+            out.writestr(name,raw)
+    zp.write_text(base64.b64encode(buf.getvalue()).decode()+'\n')
+    # Preview: same alpha sprites as the actual inventory, 64px and vanilla-scale thumbnail.
+    names=['expedition_pickup','red_expedition_pickup','snowmobile','blue_snowmobile','cargo_trailer','snow_plow','amber_beacon','attachment_tool','cable_linker','snowboard','skis','red_snowboard','blue_skis','white_snowmobile','green_expedition_pickup']
+    im=Image.new('RGB',(800,480),(213,217,220));draw=ImageDraw.Draw(im)
+    for i,n in enumerate(names):
+        icon=attachments[n] if n in attachments else Image.open(A/'textures/item'/f'{n}.png').convert('RGBA')
+        x=i%4*200;y=i//4*120;draw.rounded_rectangle((x+5,y+5,x+195,y+115),radius=7,fill=(178,186,192),outline=(150,158,165))
+        sprite=icon.resize((80,80),Image.Resampling.NEAREST);im.paste(sprite,(x+51,y+8),sprite)
+        thumb=icon.resize((16,16),Image.Resampling.LANCZOS);im.paste(thumb,(x+144,y+41),thumb)
+        label=n.replace('_',' ');draw.text((x+100,y+102),label,fill=(33,42,49),anchor='mm')
+    im.save('../delivery/Skiing-0.1.14-Icons.png')
+    print('Inventory textures generated: 68 dyed/base vehicles and alpine gear, 6 accessories/tools; block items retain their exact native 3D model.')

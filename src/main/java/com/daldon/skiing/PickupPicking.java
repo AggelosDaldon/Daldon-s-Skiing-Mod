@@ -11,7 +11,7 @@ public final class PickupPicking {
  /** Exact local four-times model grid, including the chassis inclination. */
  private static Vec3 model(PickupEntity e,Vec3 p){
   Vec3 v=p.subtract(e.position().add(0,e.height(1),0)).yRot((float)Math.toRadians(e.getYRot())).xRot((float)-Math.toRadians(e.pitch(1))).zRot((float)-Math.toRadians(e.roll(1)));
-  return new Vec3(v.x*64,-v.y*64,-v.z*64);
+  return new Vec3(-v.x*64,-v.y*64,-v.z*64);
  }
  private static Selection volume(Selection old,PickupEntity e,int part,Vec3 a,Vec3 b,AABB box,double max){
   double d=(box.contains(a)?0:box.clip(a,b).map(a::distanceTo).orElse(Double.POSITIVE_INFINITY))/64;
@@ -40,6 +40,14 @@ public final class PickupPicking {
   Selection best=null;
   for(PickupEntity e:level.getEntitiesOfClass(PickupEntity.class,search,q->!q.isRemoved())){
    Vec3 from=model(e,a),to=model(e,b);
+   // Mounts and accessory geometry use the supplied 4x model coordinates.
+   // The tool can target the actual fitted hardware rather than the chassis.
+   if(p.getMainHandItem().is(Skiing.ATTACHMENT_TOOL.get())){
+    if(e.hasEquipment(PickupEquipment.BED_BAR))best=volume(best,e,PickupEquipment.BED_BAR.part,from,to,new AABB(-65,-148,35,65,-80,80),max);
+    if(e.hasEquipment(PickupEquipment.BEACON))best=volume(best,e,PickupEquipment.BEACON.part,from,to,new AABB(-12,-179,20,12,-157,42),max);
+    if(e.hasEquipment(PickupEquipment.ROOF_LIGHTS))best=volume(best,e,PickupEquipment.ROOF_LIGHTS.part,from,to,new AABB(-43,-174,-53,43,-151,-30),max);
+    if(e.hasEquipment(PickupEquipment.PLOW))best=volume(best,e,PickupEquipment.PLOW.part,from,to,new AABB(-122,-46,-171,122,1,-152),max);
+   }
    for(int side:new int[]{-1,1}){
     int part=side<0?PickupEntity.LEFT:PickupEntity.RIGHT;
     Vec3 pivot=new Vec3(side*64,-55,-47);

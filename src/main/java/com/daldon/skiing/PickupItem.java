@@ -20,5 +20,5 @@ public final class PickupItem extends Item {
   if(!c.getPlayer().getAbilities().instabuild)c.getItemInHand().shrink(1);
   l.gameEvent(c.getPlayer(),GameEvent.ENTITY_PLACE,e.position());return InteractionResult.CONSUME;
  }
- @Override public void appendHoverText(ItemStack s,Level l,List<Component> lines,TooltipFlag f){lines.add(Component.literal("Open either door, then click the seat to enter. Open the tailgate to access 162 cargo slots.").withStyle(net.minecraft.ChatFormatting.GRAY));}
+ @Override public void appendHoverText(ItemStack s,Level l,List<Component> lines,TooltipFlag f){lines.add(Component.literal("Bare pickup. Right-click with separately purchased pickup equipment to install. Open a door to enter; open the tailgate for cargo.").withStyle(net.minecraft.ChatFormatting.GRAY));}
 }

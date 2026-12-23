@@ -9,28 +9,35 @@ import net.minecraft.world.item.*;
 public final class VendorMenu extends AbstractContainerMenu {
  public record Offer(Item item,Item currency,int price){}
  private final BlockPos pos;
+ public final VendorBlock.Kind kind;
  public final List<Offer> offers;
- public VendorMenu(int id,Inventory inv,FriendlyByteBuf b){this(id,inv,b.readBlockPos());}
- public VendorMenu(int id,Inventory inv,BlockPos pos){super(Skiing.VENDOR_MENU.get(),id);this.pos=pos;
-  offers=Skiing.ITEMS.getEntries().stream().sorted(Comparator.<net.minecraftforge.registries.RegistryObject<Item>>comparingInt(r->category(r.getId().getPath())).thenComparing(r->r.getId().getPath())).map(r->offer(r.get(),r.getId().getPath())).toList();}
- static int category(String name){
-  // Base vehicles and their accessories first, then winter equipment, lift hardware and dyes.
-  if(name.equals("expedition_pickup"))return 0;
-  if(name.equals("snowmobile"))return 1;
-  if(Set.of("cargo_trailer","snow_plow","amber_beacon","attachment_tool").contains(name))return 2;
-  if(Set.of("snowboard","skis","ski_pole","snowball_launcher").contains(name))return 3;
-  if(name.startsWith("cable_"))return 4;
-  if(name.endsWith("_expedition_pickup"))return 5;
-  if(name.endsWith("_snowmobile"))return 6;
-  if(name.endsWith("_skis")||name.endsWith("_snowboard"))return 7;
-  return 8;
+ public VendorMenu(int id,Inventory inv,FriendlyByteBuf b){this(id,inv,b.readBlockPos(),b.readEnum(VendorBlock.Kind.class));}
+ public VendorMenu(int id,Inventory inv,BlockPos pos,VendorBlock.Kind kind){
+  super(Skiing.VENDOR_MENU.get(),id);this.pos=pos;this.kind=kind;
+  offers=Skiing.ITEMS.getEntries().stream().filter(r->belongs(kind,r.getId().getPath())).sorted(Comparator.<net.minecraftforge.registries.RegistryObject<Item>>comparingInt(r->category(r.getId().getPath())).thenComparing(r->r.getId().getPath())).map(r->offer(r.get(),r.getId().getPath())).toList();
+ }
+ static boolean belongs(VendorBlock.Kind kind,String n){
+  return switch(kind){
+   case SKI->n.endsWith("skis")||n.endsWith("snowboard")||Set.of("ski_pole","pole_rack","ski_rack","snowboard_rack").contains(n);
+   case VEHICLE->n.endsWith("expedition_pickup")||n.endsWith("snowmobile")||n.startsWith("pickup_")||Set.of("cargo_trailer","snow_plow","amber_beacon","attachment_tool").contains(n);
+   case CABLE->n.startsWith("cable_")&&!n.equals("cable_vendor");
+  };
+ }
+ static int category(String n){
+  if(Set.of("expedition_pickup","snowboard","cable_station").contains(n))return 0;
+  if(Set.of("snowmobile","skis","cable_support").contains(n))return 1;
+  if(n.startsWith("pickup_")||Set.of("cargo_trailer","snow_plow","amber_beacon","attachment_tool","ski_pole","pole_rack","ski_rack","snowboard_rack","cable_controller","cable_display","cable_linker").contains(n))return 2;
+  return 3;
  }
  static Offer offer(Item i,String n){
-  boolean diamond=n.endsWith("expedition_pickup")||n.equals("amber_beacon")||n.endsWith("snowmobile")||n.equals("cargo_trailer")||n.equals("snow_plow")||n.equals("cable_controller")||n.equals("snowball_launcher")||n.endsWith("snowboard")||n.endsWith("skis");
-  int price=n.endsWith("expedition_pickup")?18:n.equals("amber_beacon")?3:n.equals("attachment_tool")?4:n.endsWith("snowmobile")?10:n.equals("cargo_trailer")?8:n.equals("snow_plow")?7:n.equals("cable_controller")?8:n.equals("snowball_launcher")?7:n.equals("cable_station")?10:n.equals("cable_support")?8:n.equals("cable_display")?9:n.equals("cable_linker")?6:5;
+  boolean diamond=n.endsWith("expedition_pickup")||n.startsWith("pickup_")||n.equals("amber_beacon")||n.endsWith("snowmobile")||n.equals("cargo_trailer")||n.equals("snow_plow")||n.equals("cable_controller")||n.endsWith("snowboard")||n.endsWith("skis");
+  int price=n.endsWith("expedition_pickup")?25:n.equals("pickup_bed_bar")?3:n.equals("pickup_beacon")?4:n.equals("pickup_roof_lights")?5:n.equals("pickup_plow")?9:n.equals("amber_beacon")?3:n.equals("attachment_tool")?4:n.endsWith("snowmobile")?10:n.equals("cargo_trailer")?8:n.equals("snow_plow")?7:n.equals("cable_controller")?8:n.equals("cable_station")?10:n.equals("cable_support")?8:n.equals("cable_display")?9:n.equals("cable_linker")?6:5;
   return new Offer(i,diamond?Items.DIAMOND:Items.IRON_INGOT,price);
  }
- @Override public boolean stillValid(Player p){return p.level().getBlockState(pos).is(Skiing.VENDOR.get())&&p.distanceToSqr(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)<64;}
+ @Override public boolean stillValid(Player p){
+  var state=p.level().getBlockState(pos);
+  return state.getBlock() instanceof VendorBlock vendor&&vendor.kind==kind&&state.getValue(VendorBlock.HALF)==net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER&&p.distanceToSqr(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)<64;
+ }
  @Override public ItemStack quickMoveStack(Player p,int i){return ItemStack.EMPTY;}
  @Override public boolean clickMenuButton(Player p,int id){
   if(!stillValid(p)||id<0||id>=offers.size())return false;

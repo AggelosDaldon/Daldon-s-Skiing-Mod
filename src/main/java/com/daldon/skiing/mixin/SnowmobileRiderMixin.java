@@ -44,7 +44,7 @@ public abstract class SnowmobileRiderMixin {
     }
     @Unique private static void gadgets$pickupAim(net.minecraft.client.model.geom.ModelPart arm,int side,float angle){
         double scale=16/.9375;
-        double gripX=side*(9.5/64d)*Math.cos(angle),gripY=86/64d-side*(9.5/64d)*Math.sin(angle),gripZ=27.5/64d;
+        double gripX=side*(9.5/64d)*Math.cos(angle),gripY=86/64d+side*(9.5/64d)*Math.sin(angle),gripZ=27.5/64d;
         double x=gripX*scale-arm.x,y=(com.daldon.skiing.PickupEntity.SEAT_Y+1.50-gripY)*scale-arm.y;
         double z=-(gripZ-com.daldon.skiing.PickupEntity.SEAT_Z)*scale-arm.z;
         arm.xRot=(float)Math.atan2(z,Math.hypot(x,y));arm.yRot=0;arm.zRot=(float)-Math.atan2(x,y);

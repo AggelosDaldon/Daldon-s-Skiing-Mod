@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,half=lower": {
+      "model": "daldonsskiing:block/cable_vendor"
+    },
+    "facing=east,half=lower": {
+      "model": "daldonsskiing:block/cable_vendor",
+      "y": 90
+    },
+    "facing=south,half=lower": {
+      "model": "daldonsskiing:block/cable_vendor",
+      "y": 180
+    },
+    "facing=west,half=lower": {
+      "model": "daldonsskiing:block/cable_vendor",
+      "y": 270
+    },
+    "facing=north,half=upper": {
+      "model": "daldonsskiing:block/cable_vendor_upper"
+    },
+    "facing=east,half=upper": {
+      "model": "daldonsskiing:block/cable_vendor_upper",
+      "y": 90
+    },
+    "facing=south,half=upper": {
+      "model": "daldonsskiing:block/cable_vendor_upper",
+      "y": 180
+    },
+    "facing=west,half=upper": {
+      "model": "daldonsskiing:block/cable_vendor_upper",
+      "y": 270
+    }
+  }
+}

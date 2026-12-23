@@ -1194,15 +1194,19 @@ public final class BlackExpeditionPickupModel<T extends Entity> extends EntityMo
         }
         pose.popPose();
     }
-    public void renderGlass(PoseStack pose,VertexConsumer consumer,int light,int overlay) {renderGlass(pose,consumer,light,overlay,false);}
-    // Call with true only for the local player seated in this pickup in first person.
-    public void renderGlass(PoseStack pose,VertexConsumer consumer,int light,int overlay,boolean firstPerson) {
+    public void renderGlass(PoseStack pose,VertexConsumer consumer,int light,int overlay) {
         begin(pose);
-        if(!firstPerson) windshield_glass.render(pose,consumer,light,overlay);
+        windshield_glass.render(pose,consumer,light,overlay);
         fixed_glass.render(pose,consumer,light,overlay);
         left_door_glass.render(pose,consumer,light,overlay);
         right_door_glass.render(pose,consumer,light,overlay);
-        if(beacon) beacon_lens.render(pose,consumer,light,overlay);
+        pose.popPose();
+    }
+    public void renderBeaconLens(PoseStack pose,VertexConsumer consumer,int light,int overlay,boolean enabled,float pulse){
+        if(!beacon)return;
+        begin(pose);
+        if(enabled)beacon_lens.render(pose,consumer,light,overlay,.55f+.45f*pulse,.48f+.52f*pulse,.42f+.58f*pulse,.54f+.44f*pulse);
+        else beacon_lens.render(pose,consumer,light,overlay);
         pose.popPose();
     }
 }

@@ -73,8 +73,8 @@
   "item.daldonsskiing.snow_plow": "Snow Plow",
   "item.daldonsskiing.amber_beacon": "Amber Beacon",
   "item.daldonsskiing.attachment_tool": "Attachment Tool",
-  "item.daldonsskiing.snowball_launcher": "Snowball Launcher",
-  "block.daldonsskiing.ski_vendor": "Ski Resort Vendor",
+  "item.daldonsskiing.snowball_launcher": "Retired Equipment",
+  "block.daldonsskiing.ski_vendor": "Ski Equipment Vendor",
   "item.daldonsskiing.expedition_pickup": "Expedition Pickup",
   "item.daldonsskiing.white_expedition_pickup": "White Expedition Pickup",
   "item.daldonsskiing.orange_expedition_pickup": "Orange Expedition Pickup",
@@ -101,5 +101,11 @@
   "subtitles.daldonsskiing.pickup_gate_close": "Pickup gate close",
   "subtitles.daldonsskiing.pickup_start": "Ignition starts",
   "subtitles.daldonsskiing.pickup_stop": "Ignition stops",
-  "subtitles.daldonsskiing.pickup_switch": "Dashboard switch clicks"
+  "subtitles.daldonsskiing.pickup_switch": "Dashboard switch clicks",
+  "block.daldonsskiing.vehicle_vendor": "Vehicle & Accessories Vendor",
+  "block.daldonsskiing.cable_vendor": "Cable Car Equipment Vendor",
+  "item.daldonsskiing.pickup_bed_bar": "Pickup Sports Bar",
+  "item.daldonsskiing.pickup_beacon": "Pickup Amber Beacon",
+  "item.daldonsskiing.pickup_roof_lights": "Pickup Roof Lights",
+  "item.daldonsskiing.pickup_plow": "Pickup Snow Plow"
 }
