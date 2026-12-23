@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "daldonsskiing:item/light_gray_nordic_vintage_4x4"
+  }
+}

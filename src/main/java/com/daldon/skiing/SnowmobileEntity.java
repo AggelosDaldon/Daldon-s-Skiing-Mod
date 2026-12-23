@@ -43,31 +43,18 @@ public final class SnowmobileEntity extends Entity {
     private static final EntityDataAccessor<Integer> ATTACH=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> TOW_LOAD=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> TOW_ANGLE=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.FLOAT);
-    private static final net.minecraft.server.level.TicketType<java.util.UUID> TOW_TICKET=net.minecraft.server.level.TicketType.create("daldon_ski_tow",java.util.Comparator.<java.util.UUID>naturalOrder(),40);
-    private java.util.UUID trailer;
-    private BlockPos trailerLast;
+    public final TowLink towing=new TowLink(this);
     private float towVisual,previousTowVisual;
     private float plowVisual=1f,previousPlowVisual=1f;
     public float plowLift(float partial){return Mth.lerp(partial,previousPlowVisual,plowVisual);}
-    public boolean ownsTrailer(SnowTrailer t){return trailer!=null&&trailer.equals(t.getUUID());}
+    public boolean ownsTrailer(SnowTrailer t){return towing.owns(t);}
     public int trailerCargoStage(){return entityData.get(TOW_LOAD);}
     public float trailerAngle(float partial){return level().isClientSide?Mth.lerp(partial,previousTowVisual,towVisual):entityData.get(TOW_ANGLE);}
-    @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(attachment(16)?4.5:2,1,attachment(16)?4.5:2);}
-    private void updateTrailer(){
-        if(trailer==null||!(level() instanceof net.minecraft.server.level.ServerLevel server))return;
-        if(server.getEntity(trailer) instanceof SnowTrailer tow){
-            tow.follow(this);entityData.set(TOW_LOAD,tow.cargoStage());
-            trailerLast=tow.blockPosition();
-            if(driver()!=null&&!new net.minecraft.world.level.ChunkPos(trailerLast).equals(new net.minecraft.world.level.ChunkPos(blockPosition())))server.getChunkSource().addRegionTicket(TOW_TICKET,new net.minecraft.world.level.ChunkPos(trailerLast),2,trailer);
-            entityData.set(TOW_ANGLE,Mth.wrapDegrees(tow.getYRot()-getYRot()));
-        }else {
-            if(trailerLast==null)trailerLast=BlockPos.containing(position().subtract(Vec3.directionFromRotation(0,getYRot()).scale(SnowTrailer.HITCH+SnowTrailer.DRAWBAR)));
-            server.getChunkSource().addRegionTicket(TOW_TICKET,new net.minecraft.world.level.ChunkPos(trailerLast),2,trailer);
-        }
-    }
+    @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(2,1,2);}
+    private void updateTrailer(){towing.tick();flag(16,towing.linked());SnowTrailer t=towing.cart();if(t!=null){entityData.set(TOW_LOAD,t.cargoStage());entityData.set(TOW_ANGLE,Mth.wrapDegrees(t.getYRot()-getYRot()));}}
     public boolean attachment(int bit){return (entityData.get(ATTACH)&bit)!=0;}
     private void flag(int bit,boolean on){entityData.set(ATTACH,on?entityData.get(ATTACH)|bit:entityData.get(ATTACH)&~bit);}
-    public void detachTrailer(){flag(16,false);trailer=null;trailerLast=null;entityData.set(TOW_ANGLE,0F);entityData.set(TOW_LOAD,0);}
+    public void detachTrailer(){towing.detach();flag(16,false);}
     private float pitchVisual,rollVisual,heightVisual,prevPitchVisual,prevRollVisual,prevHeightVisual;
     private float displacementPitch,displacementRoll,displacementHeight,bounce;
     private boolean allContacts=true;
@@ -124,7 +111,7 @@ public final class SnowmobileEntity extends Entity {
     public float terrainHeight(float partial){return level().isClientSide?Mth.lerp(partial,prevHeightVisual,heightVisual):entityData.get(TERRAIN_HEIGHT);}
     public boolean isSnowSurface(BlockState state){return state.getBlock() instanceof SnowLayerBlock||state.is(SNOW_SURFACES);}
     public boolean engine(){ return entityData.get(ENGINE); }
-    public Player driver(){ return getFirstPassenger() instanceof Player p ? p : null; }
+    public Player driver(){ for(Entity e:getPassengers())if(e instanceof Player p)return p;return null; }
     public void input(Player sender,int mask) {
         if(driver()==sender){ controls=mask & 31; lastInput=tickCount; }
     }
@@ -233,12 +220,13 @@ public final class SnowmobileEntity extends Entity {
         Vec3 before=position();
         // Smaller horizontal collision steps keep fast travel from skipping
         // short ledges. The vanilla step-up solver still handles climbing.
-        setDeltaMovement(motion.x(),verticalSpeed,motion.z());
-        int substeps=Math.max(1,(int)Math.ceil(Math.hypot(motion.x(),motion.z())/0.22));
+        Vec3 towMove=towing.limitMove(motion.x(),motion.z());
+        setDeltaMovement(towMove.x,verticalSpeed,towMove.z);
+        int substeps=Math.max(1,(int)Math.ceil(towMove.horizontalDistance()/0.22));
         boolean hitWall=false, followedGround=groundBefore||nearSupport;
         for(int i=0;i<substeps;i++){
             double dy=followedGround&&!water&&!isNoGravity()?-0.10:verticalSpeed/substeps;
-            move(MoverType.SELF,new Vec3(motion.x()/substeps,dy,motion.z()/substeps));
+            move(MoverType.SELF,new Vec3(towMove.x/substeps,dy,towMove.z/substeps));
             hitWall|=horizontalCollision;
             boolean hasSupport=supported();
             if(followedGround&&!water&&!isNoGravity()&&!hasSupport){
@@ -306,18 +294,19 @@ public final class SnowmobileEntity extends Entity {
     @Override public boolean isPickable(){return !isRemoved();}
     @Override public boolean canBeCollidedWith(){return !isRemoved();}
     @Override public boolean isPushable(){return false;}
-    @Override protected boolean canAddPassenger(Entity entity){return getPassengers().size()<2&&entity instanceof Player;}
+    @Override protected void removePassenger(Entity e){super.removePassenger(e);if(!level().isClientSide&&e instanceof Mob m)PickupPetSeat.restore(m);}
+    @Override protected boolean canAddPassenger(Entity entity){return getPassengers().size()<2&&(entity instanceof Player||entity instanceof Mob&&getPassengers().stream().noneMatch(q->q instanceof Mob));}
     @Override protected void positionRider(Entity passenger, MoveFunction move){
         if(!hasPassenger(passenger))return;
         // Rotate the seat anchor with the chassis before transforming to world yaw.
         double roll=Math.toRadians(terrainRoll(1)),pitch=Math.toRadians(terrainPitch(1));
-        passenger.fallDistance=0;double y=SEAT_Y,z=SEAT_Z+(getPassengers().indexOf(passenger)==0?0:0.64);
+        passenger.fallDistance=0;double y=SEAT_Y+(passenger instanceof Mob?.55:0),z=SEAT_Z+(passenger==driver()?0:0.64);
         double x=-Math.sin(roll)*y;y*=Math.cos(roll);
         double yp=y*Math.cos(pitch)-z*Math.sin(pitch);
         double zp=y*Math.sin(pitch)+z*Math.cos(pitch);
         double rad=Math.toRadians(180-getYRot());
         move.accept(passenger,getX()+Math.cos(rad)*x+Math.sin(rad)*zp,
-            getY()+terrainHeight(1)+yp,getZ()-Math.sin(rad)*x+Math.cos(rad)*zp);
+            getY()+terrainHeight(1)+yp,getZ()-Math.sin(rad)*x+Math.cos(rad)*zp);if(passenger instanceof Mob m){m.setYRot(getYRot());m.setYBodyRot(getYRot());m.setYHeadRot(getYRot());}
     }
     private ItemStack asItem(){
         return new ItemStack(color()<0?Skiing.SNOWMOBILE.get():Skiing.SNOWMOBILE_COLORS.get(DyeColor.byId(color())).get());
@@ -346,12 +335,16 @@ public final class SnowmobileEntity extends Entity {
         ItemStack held=player.getItemInHand(hand);
         int bit=held.is(Skiing.PLOW_ITEM.get())?1:held.is(Skiing.BEACON_ITEM.get())?4:held.is(Skiing.TRAILER_ITEM.get())?16:0;
         if(bit!=0&&!attachment(bit)){if(!level().isClientSide&&player.mayBuild()){
-         if(bit==16){SnowTrailer t=Skiing.TRAILER.get().create(level());if(t==null)return InteractionResult.FAIL;Vec3 q=position().subtract(Vec3.directionFromRotation(0,getYRot()).scale(SnowTrailer.HITCH+SnowTrailer.DRAWBAR));t.setPos(q.x,q.y,q.z);t.setYRot(getYRot());t.parent=getUUID();if(!level().addFreshEntity(t))return InteractionResult.FAIL;trailer=t.getUUID();trailerLast=t.blockPosition();t.follow(this);entityData.set(TOW_ANGLE,0F); }
+         if(bit==16&&!towing.install(false))return InteractionResult.FAIL;
          flag(bit,true);if(!player.getAbilities().instabuild)held.shrink(1);
         }return InteractionResult.sidedSuccess(level().isClientSide);}
         if(held.is(Skiing.ATTACHMENT_TOOL.get())&&(attachment(1)||attachment(4))){if(!level().isClientSide&&player.mayBuild()){int b=attachment(1)?1:4;flag(b,false);flag(b*2,false);ItemStack stack=new ItemStack(b==1?Skiing.PLOW_ITEM.get():Skiing.BEACON_ITEM.get());if(!player.addItem(stack))player.drop(stack,false);}return InteractionResult.sidedSuccess(level().isClientSide);}
         if(player.isShiftKeyDown()&&held.isEmpty()&&(attachment(1)||attachment(4))){if(!level().isClientSide){double side=player.position().subtract(position()).dot(Vec3.directionFromRotation(0,getYRot()));int b=attachment(1)&&(!attachment(4)||side>=0)?2:8;flag(b,!attachment(b));level().playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.LEVER_CLICK,net.minecraft.sounds.SoundSource.BLOCKS,.7f,1f);}return InteractionResult.sidedSuccess(level().isClientSide);}
 
+        if(!level().isClientSide&&player instanceof net.minecraft.server.level.ServerPlayer sp&&!player.isPassenger()){
+            if(player.isShiftKeyDown()&&PickupPetSeat.unload(sp,this))return InteractionResult.CONSUME;
+            if(PickupPetSeat.tryLoad(sp,this,2))return InteractionResult.CONSUME;
+        }
         if(player.isShiftKeyDown()&&held.isEmpty()&&!isVehicle()&&!attachment(16)&&Math.abs(speed())<0.03F){
             if(!level().isClientSide && player.mayBuild()){
                 ItemStack stack=asItem(); if(!player.addItem(stack))player.drop(stack,false);discard();
@@ -372,15 +365,15 @@ public final class SnowmobileEntity extends Entity {
         damage+=amount;
         if(damage>=20||source.getEntity() instanceof Player p&&p.getAbilities().instabuild){
             ejectPassengers();
-            if(attachment(1))spawnAtLocation(new ItemStack(Skiing.PLOW_ITEM.get()));if(attachment(4))spawnAtLocation(new ItemStack(Skiing.BEACON_ITEM.get()));if(trailer!=null&&level() instanceof net.minecraft.server.level.ServerLevel server&&server.getEntity(trailer) instanceof SnowTrailer t)t.parent=null;
+            if(attachment(1))spawnAtLocation(new ItemStack(Skiing.PLOW_ITEM.get()));if(attachment(4))spawnAtLocation(new ItemStack(Skiing.BEACON_ITEM.get()));towing.detach();
             if(level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)
                     && !(source.getEntity() instanceof Player p && p.getAbilities().instabuild))spawnAtLocation(asItem());
             discard();
         }
         return true;
     }
-    @Override protected void readAdditionalSaveData(CompoundTag tag){entityData.set(ATTACH,tag.getInt("Attachments"));if(tag.hasUUID("Trailer"))trailer=tag.getUUID("Trailer");if(tag.contains("TrailerLast"))trailerLast=BlockPos.of(tag.getLong("TrailerLast"));entityData.set(TOW_ANGLE,tag.getFloat("TowAngle"));damage=tag.getFloat("Damage");setColor(tag.contains("Color")?tag.getInt("Color"):-1);}
-    @Override protected void addAdditionalSaveData(CompoundTag tag){tag.putInt("Attachments",entityData.get(ATTACH));if(trailer!=null)tag.putUUID("Trailer",trailer);if(trailerLast!=null)tag.putLong("TrailerLast",trailerLast.asLong());tag.putFloat("TowAngle",entityData.get(TOW_ANGLE));tag.putFloat("Damage",damage);tag.putInt("Color",color());}
+    @Override protected void readAdditionalSaveData(CompoundTag tag){entityData.set(ATTACH,tag.getInt("Attachments"));towing.migrateSnow(tag);entityData.set(TOW_ANGLE,tag.getFloat("TowAngle"));damage=tag.getFloat("Damage");setColor(tag.contains("Color")?tag.getInt("Color"):-1);}
+    @Override protected void addAdditionalSaveData(CompoundTag tag){tag.putInt("Attachments",entityData.get(ATTACH));towing.save(tag);tag.putFloat("TowAngle",entityData.get(TOW_ANGLE));tag.putFloat("Damage",damage);tag.putInt("Color",color());}
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket(){return NetworkHooks.getEntitySpawningPacket(this);}
 }
 

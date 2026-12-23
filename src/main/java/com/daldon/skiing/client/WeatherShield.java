@@ -31,7 +31,7 @@ public final class WeatherShield {
    else if(v instanceof PickupEntity e){
     Vec3 q=pickupLocal(e,p);
     if(Math.abs(q.x)<.96&&q.y>.84&&q.y<2.32&&q.z>-.56&&q.z<.82){
-     if(e.open(PickupEntity.LEFT)&&q.x<-.6||e.open(PickupEntity.RIGHT)&&q.x>.6)continue;
+     if(e.open(PickupEntity.LEFT)&&q.x>.6||e.open(PickupEntity.RIGHT)&&q.x<-.6)continue;
      recentHits.put(e.getUUID(),tick);return true;
     }
    }
@@ -39,7 +39,7 @@ public final class WeatherShield {
  }
  /** A few short-lived droplets/flakes just outside the original windscreen pane.
   * The same visual responds to actual custom particle collisions and vanilla precipitation. */
- static void drawWindshield(PickupEntity e,com.mojang.blaze3d.vertex.PoseStack pose,net.minecraft.client.renderer.MultiBufferSource buffers,int light,float partial){
+ static void drawWindshield(Entity e,com.mojang.blaze3d.vertex.PoseStack pose,net.minecraft.client.renderer.MultiBufferSource buffers,int light,float partial){
   refresh();if(world==null)return;
   boolean wet=world.isRaining()&&world.canSeeSky(e.blockPosition().above(3));
   if(!wet&&!recentHits.containsKey(e.getUUID()))return;
@@ -51,11 +51,11 @@ public final class WeatherShield {
   for(int i=0;i<9;i++){
    double time=(clock+i*3.47)/18,phase=time-Math.floor(time);if(phase>.65)continue;
    Random rand=new Random(e.getId()*137L+i*977L+(long)Math.floor(time)*677L);
-   double x=(rand.nextDouble()-.5)*1.48,y=1.44+rand.nextDouble()*.74;
+   double x=(rand.nextDouble()-.5)*1.48,y=(e instanceof VintageEntity?1.49:1.39)+rand.nextDouble()*.74;
    y-=phase*(snow?.035:.14);
    float width=snow?.022f:.011f,height=snow?.022f:.031f;
    int alpha=(int)((1-phase/.65)*(snow?126:103));
-   double z=.8138;
+   double z=e instanceof VintageEntity?.708:.815;
    float[][] points={{(float)x-width,(float)y-height,0,1},{(float)x+width,(float)y-height,1,1},{(float)x+width,(float)y+height,1,0},{(float)x-width,(float)y+height,0,0}};
    for(float[] a:points)v.vertex(p.pose(),a[0],a[1],(float)z).color(212,232,240,alpha).uv(a[2],a[3]).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(light).normal(p.normal(),0,0,1).endVertex();
   }

@@ -20,7 +20,7 @@ public final class PickupPetRender {
  private static final Set<LivingEntity> scaled=Collections.newSetFromMap(new IdentityHashMap<>());
  @SubscribeEvent(priority=EventPriority.LOWEST) public static void pre(RenderLivingEvent.Pre<?,?> event){
   var e=event.getEntity();
-  if(!(e instanceof Mob)||!(e.getVehicle() instanceof PickupEntity truck)||truck.pet()!=e)return;
+  if(!(e instanceof Mob)||!(e.getVehicle() instanceof PickupEntity||e.getVehicle() instanceof com.daldon.skiing.VintageEntity||e.getVehicle() instanceof com.daldon.skiing.SnowmobileEntity))return;
   float factor=Math.min(1f,Math.min(.95f/Math.max(.01f,e.getBbWidth()),1.2f/Math.max(.01f,e.getBbHeight())));
   if(factor>=.999f)return;
   event.getPoseStack().pushPose();event.getPoseStack().scale(factor,factor,factor);scaled.add(e);

@@ -13,7 +13,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.level.BlockGetter;
 /** Temporary non-item light that expires on its own and never replaces terrain. */
 public final class SnowmobileLightBlock extends Block {
-    public SnowmobileLightBlock(){super(Properties.of().noCollission().noOcclusion().replaceable().strength(-1,3600000).noLootTable().lightLevel(s->15));}
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty LEVEL=net.minecraft.world.level.block.state.properties.IntegerProperty.create("level",0,15);
+    public SnowmobileLightBlock(){super(Properties.of().noCollission().noOcclusion().replaceable().strength(-1,3600000).noLootTable().lightLevel(s->s.getValue(LEVEL)));registerDefaultState(stateDefinition.any().setValue(LEVEL,15));}
+    @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block,BlockState> b){b.add(LEVEL);}
     @Override public RenderShape getRenderShape(BlockState state){return RenderShape.INVISIBLE;}
     @Override public VoxelShape getShape(BlockState state,BlockGetter world,BlockPos pos,CollisionContext ctx){return Shapes.empty();}
     @Override public void onPlace(BlockState state,Level level,BlockPos pos,BlockState old,boolean moving){

@@ -5,9 +5,9 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 public final class PickupPicking {
  private PickupPicking(){}
- public static final int CABIN=8,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36;
+ public static final int CABIN=8,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36,TOW_BUTTON=37,CABIN_LIGHT=38;
  public static boolean isInteriorDoor(int part){return part==PickupEntity.LEFT||part==PickupEntity.RIGHT;}
- public static boolean isCockpit(int part){return part>=IGNITION&&part<=SWITCH_4;}
+ public static boolean isCockpit(int part){return part>=IGNITION&&part<=CABIN_LIGHT;}
  public record Selection(PickupEntity entity,int part,double distance){}
  /** Exact local four-times model grid, including the chassis inclination. */
  private static Vec3 model(PickupEntity e,Vec3 p){
@@ -33,10 +33,12 @@ public final class PickupPicking {
    double reach=3.35;Vec3 eye=p.getEyePosition(),end=eye.add(p.getViewVector(1).scale(reach));
    Vec3 a=model(truck,eye),b=model(truck,end);Selection best=null;
    if(truck.driver()==p){
-    best=volume(best,truck,IGNITION,a,b,new AABB(-17,-83,-34,-9,-76,-24),reach);
+    best=volume(best,truck,IGNITION,a,b,new AABB(-18,-83,-37,-9,-74,-25),reach);
     for(int i=0;i<4;i++){double x=-18+i*12;
      best=volume(best,truck,SWITCH_1+i,a,b,new AABB(x-4,-147,-39,x+4,-137,-27),reach);
     }
+    best=volume(best,truck,TOW_BUTTON,a,b,new AABB(-3,-70,-5,3,-65,2),reach);
+    best=volume(best,truck,CABIN_LIGHT,a,b,new AABB(-6,-151,8,6,-146,16),reach);
    }
    for(int side:new int[]{-1,1})best=door(best,truck,side,a,b,reach);
    return best;
@@ -53,6 +55,7 @@ public final class PickupPicking {
    Vec3 from=model(e,a),to=model(e,b);
    // Mounts and accessory geometry use the supplied 4x model coordinates.
    // The tool can target the actual fitted hardware rather than the chassis.
+   if(e.hasEquipment(PickupEquipment.RACK))best=volume(best,e,PickupEquipment.RACK.part,from,to,new AABB(-58,-188,-44,58,-157,45),max);
    if(p.getMainHandItem().is(Skiing.ATTACHMENT_TOOL.get())){
     if(e.hasEquipment(PickupEquipment.BEACON))best=volume(best,e,PickupEquipment.BEACON.part,from,to,new AABB(-12,-179,20,12,-157,42),max);
     if(e.hasEquipment(PickupEquipment.ROOF_LIGHTS))best=volume(best,e,PickupEquipment.ROOF_LIGHTS.part,from,to,new AABB(-43,-174,-53,43,-151,-30),max);

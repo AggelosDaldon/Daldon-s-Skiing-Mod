@@ -22,6 +22,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid=Skiing.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.FORGE)
 public final class SnowmobileClient {
     public static final net.minecraft.client.KeyMapping ALPINE_DRIFT=new net.minecraft.client.KeyMapping("key.daldonsskiing.drift",org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT,"key.categories.daldonsskiing");
+    public static final net.minecraft.client.KeyMapping TOW=new net.minecraft.client.KeyMapping("key.daldonsskiing.tow",org.lwjgl.glfw.GLFW.GLFW_KEY_R,"key.categories.daldonsskiing");
     private static int previous=-1, lastVehicle=-1, ticks;
     private static boolean cockpitHeld;
     private static Entity cameraTruck;private static float cameraTruckYaw;
@@ -30,11 +31,8 @@ public final class SnowmobileClient {
     private static final Map<Integer,Vec3> TRAIL_POS=new HashMap<>();
     @Mod.EventBusSubscriber(modid=Skiing.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
     public static final class Registration{
-        @SubscribeEvent public static void keys(net.minecraftforge.client.event.RegisterKeyMappingsEvent e){e.register(ALPINE_DRIFT);}
+        @SubscribeEvent public static void keys(net.minecraftforge.client.event.RegisterKeyMappingsEvent e){e.register(ALPINE_DRIFT);e.register(TOW);}
         @SubscribeEvent public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e){
-            e.registerLayerDefinition(NordicVintage4x4Model.LAYER,NordicVintage4x4Model::createBodyLayer);
-            e.registerLayerDefinition(NordicVintageTrailerModel.LAYER,NordicVintageTrailerModel::createBodyLayer);
-            e.registerLayerDefinition(BlackExpeditionPickupModel.LAYER,BlackExpeditionPickupModel::createBodyLayer);
             e.registerLayerDefinition(BlackSnowmobileModel.LAYER,BlackSnowmobileModel::createBodyLayer);
             e.registerLayerDefinition(WideSnowplowAttachmentModel.LAYER,WideSnowplowAttachmentModel::createBodyLayer);
             e.registerLayerDefinition(WarningBeaconAttachmentModel.LAYER,WarningBeaconAttachmentModel::createBodyLayer);
@@ -78,12 +76,12 @@ public final class SnowmobileClient {
             SOUNDS.clear();REVS.clear();TRAIL_POS.clear();lastLevel=mc.level;previous=-1;lastVehicle=-1;
         }
         if(mc.player==null||mc.level==null){cameraTruck=null;return;}
-        if(mc.player.getVehicle() instanceof PickupEntity||mc.player.getVehicle() instanceof VintageEntity){
+        if(mc.player.getVehicle() instanceof PickupEntity||mc.player.getVehicle() instanceof VintageEntity||mc.player.getVehicle() instanceof SnowmobileEntity){
            Entity truck=mc.player.getVehicle();
            float yaw=truck.getYRot();
            if(cameraTruck==truck&&ClientOptions.PICKUP_FOLLOW_CAMERA.get()){
              var mode=ClientOptions.CAMERA.get();
-             boolean cameraSteering=(truck instanceof PickupEntity pe?pe.driver()==mc.player:((VintageEntity)truck).driver()==mc.player)&&(mode==ClientOptions.Steering.ALWAYS||mode==ClientOptions.Steering.HOLD_CTRL&&net.minecraft.client.gui.screens.Screen.hasControlDown());
+             boolean cameraSteering=(truck instanceof PickupEntity pe?pe.driver()==mc.player:truck instanceof VintageEntity ve?ve.driver()==mc.player:((SnowmobileEntity)truck).driver()==mc.player)&&(mode==ClientOptions.Steering.ALWAYS||mode==ClientOptions.Steering.HOLD_CTRL&&net.minecraft.client.gui.screens.Screen.hasControlDown());
              if(!cameraSteering){
                float delta=PickupRules.cameraYawDelta(cameraTruckYaw,yaw);
                if(Math.abs(delta)<45f){mc.player.setYRot(mc.player.getYRot()+delta);mc.player.setYHeadRot(mc.player.getYHeadRot()+delta);}
@@ -91,6 +89,7 @@ public final class SnowmobileClient {
            }
            cameraTruck=truck;cameraTruckYaw=yaw;
         }else cameraTruck=null;
+        while(TOW.consumeClick()){if(mc.screen==null&&mc.player.getVehicle() instanceof SnowmobileEntity sled&&sled.driver()==mc.player)SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.TowAction());}
         if(mc.player.getVehicle() instanceof SnowmobileEntity || mc.player.getVehicle() instanceof AlpineEntity || mc.player.getVehicle() instanceof PickupEntity || mc.player.getVehicle() instanceof VintageEntity){
             Entity e=mc.player.getVehicle();
             int keys=0;
@@ -116,6 +115,8 @@ public final class SnowmobileClient {
         REVS.entrySet().removeIf(x->x.getValue().isStopped());
         Set<Integer> seen=new HashSet<>();
         for(Entity entity:mc.level.entitiesForRendering()){
+            if(entity instanceof PickupEntity p&&Math.abs(p.speed())>.07&&mc.player.distanceToSqr(p)<48*48)vehicleSpray(mc.level,p,p.grime());
+            if(entity instanceof VintageEntity j&&Math.abs(j.speed())>.07&&mc.player.distanceToSqr(j)<48*48)vehicleSpray(mc.level,j,j.grime());
             if(entity instanceof SnowmobileEntity e){
                 seen.add(e.getId());
                 if(e.engine()&&!SOUNDS.containsKey(e.getId())){
@@ -129,6 +130,17 @@ public final class SnowmobileClient {
             }
         }
         TRAIL_POS.keySet().retainAll(seen);
+    }
+    private static void vehicleSpray(ClientLevel l,Entity e,int grime){
+        if((e.tickCount&1)!=0)return;
+        var ground=l.getBlockState(net.minecraft.core.BlockPos.containing(e.getX(),e.getY()-.10,e.getZ()));
+        boolean snow=ground.is(Blocks.SNOW)||ground.is(Blocks.SNOW_BLOCK)||ground.is(Blocks.POWDER_SNOW)||(grime&255)>35;
+        boolean mud=ground.is(Blocks.DIRT)||ground.is(Blocks.GRASS_BLOCK)||ground.is(Blocks.MUD)||ground.is(Blocks.DIRT_PATH)||((grime>>8)&255)>35;
+        if(!snow&&!mud)return;
+        Vec3 back=Vec3.directionFromRotation(0,e.getYRot()).scale(-1);Vec3 side=new Vec3(back.z,0,-back.x);
+        for(double sign:new double[]{-1,1}){Vec3 q=e.position().add(back.scale(1.20)).add(side.scale(sign*.95)).add(0,.1,0);
+          l.addParticle(new BlockParticleOption(ParticleTypes.BLOCK,(snow?Blocks.SNOW_BLOCK:Blocks.MUD).defaultBlockState()),q.x,q.y,q.z,back.x*.14+side.x*sign*.07,.12,back.z*.14+side.z*sign*.07);
+        }
     }
     private static void snowTrail(ClientLevel level,SnowmobileEntity e,Vec3 previous,Vec3 now){
         float speed=Math.abs(e.speed());

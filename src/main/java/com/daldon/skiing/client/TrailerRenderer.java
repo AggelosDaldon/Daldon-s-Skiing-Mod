@@ -18,12 +18,10 @@ public final class TrailerRenderer extends EntityRenderer<SnowTrailer>{
  public TrailerRenderer(EntityRendererProvider.Context c){super(c);shadowRadius=.7f;model=new CargoSledAttachmentModel<>(c.bakeLayer(CargoSledAttachmentModel.LAYER));}
  @Override public ResourceLocation getTextureLocation(SnowTrailer t){return CargoSledAttachmentModel.TEXTURE;}
  @Override public void render(SnowTrailer e,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light){
-  // The towing vehicle draws its own model from the interpolated hitch. The server entity
-  // remains the authoritative interaction hitbox, inventory, and persistent cargo.
-  if(e.level().getEntity(e.parentId()) instanceof SnowmobileEntity sled&&sled.attachment(16))return;
-  pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+  if(e.car()){ExpeditionVisual.trailer(e,yaw,partial,pose,buffers,light);super.render(e,yaw,partial,pose,buffers,light);return;}
+  pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw));pose.mulPose(Axis.XP.rotationDegrees(-e.pitch(partial)));
   pose.translate(0,0,SnowTrailer.HITCH+SnowTrailer.DRAWBAR);
-  SnowmobileRenderer.modelSpace(pose);model.hitch.visible=false;model.setTrailerPose(0,0);model.setCargoStage(e.cargoStage());
+  SnowmobileRenderer.modelSpace(pose);model.hitch.visible=e.attached();model.setTrailerPose(0,0);model.setCargoStage(e.cargoStage());
   model.renderToBuffer(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(CargoSledAttachmentModel.TEXTURE)),light,OverlayTexture.NO_OVERLAY,1,1,1,1);
   pose.popPose();super.render(e,yaw,partial,pose,buffers,light);
  }

@@ -67,13 +67,8 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
                 var camera=net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(e.position());
                 float view=(float)(Math.atan2(-camera.x,camera.z)-Math.toRadians(yaw));
                 float pulse=beacon.beamPulse(view);
-                beacon.renderActiveLens(pose,lens,LightTexture.pack(Math.max(LightTexture.block(light),7+(int)(8*pulse)),LightTexture.sky(light)),overlay,pulse);
+                beacon.renderActiveLens(pose,lens,LightTexture.pack(Math.max(LightTexture.block(light),5+(int)(2*pulse)),LightTexture.sky(light)),overlay,pulse);
             }else beacon.renderLens(pose,lens,light,overlay);
-        }
-        if(e.attachment(16)){
-            cargo.hitch.visible=true;cargo.setCargoStage(e.trailerCargoStage());
-            cargo.setTrailerPose((float)Math.toRadians(e.trailerAngle(partial)),(float)Math.toRadians(e.terrainPitch(partial)));
-            cargo.renderToBuffer(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(CargoSledAttachmentModel.TEXTURE)),light,overlay,1,1,1,1);
         }
         pose.popPose();
         super.render(e,yaw,partial,pose,buffers,light);

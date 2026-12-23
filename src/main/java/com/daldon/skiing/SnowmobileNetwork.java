@@ -4,13 +4,18 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.*;
 import net.minecraftforge.network.simple.SimpleChannel;
 public final class SnowmobileNetwork {
-    private static final String VERSION="13";
+    private static final String VERSION="14";
     public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(new ResourceLocation(Skiing.ID,"snowmobile"),()->VERSION,VERSION::equals,VERSION::equals);
     public record Input(int keys){}
     public record PickupAction(int entity,int part){}
     public record PartAction(int entity,int part){}
     public record VintageAction(int entity,int part){}
+    public record TowAction(){}
+    public record LiverySelection(int pattern,int tint,int seat){}
     public static void init(){
+        CHANNEL.registerMessage(7,LiverySelection.class,(p,b)->{b.writeByte(p.pattern());b.writeByte(p.tint());b.writeByte(p.seat());},b->new LiverySelection(b.readUnsignedByte(),b.readUnsignedByte(),b.readByte()),(p,s)->{var c=s.get();c.enqueueWork(()->{var user=c.getSender();if(user!=null&&user.getMainHandItem().is(Skiing.LIVERY_TOOL.get()))LiveryTool.configure(user.getMainHandItem(),p.pattern(),p.tint(),p.seat());});c.setPacketHandled(true);},Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(6,TowAction.class,(p,b)->{},b->new TowAction(),(p,s)->{var c=s.get();c.enqueueWork(()->{var user=c.getSender();if(user!=null&&user.getVehicle() instanceof SnowmobileEntity v&&v.driver()==user){long now=v.level().getGameTime();if(now-user.getPersistentData().getLong("SkiTowClick")>=5){user.getPersistentData().putLong("SkiTowClick",now);v.towing.toggle(user);}}});c.setPacketHandled(true);},Optional.of(NetworkDirection.PLAY_TO_SERVER));
+
         CHANNEL.registerMessage(5,VintageAction.class,(p,b)->{b.writeVarInt(p.entity());b.writeByte(p.part());},b->new VintageAction(b.readVarInt(),b.readUnsignedByte()),(p,s)->{
             var c=s.get();c.enqueueWork(()->{var player=c.getSender();if(player==null)return;var hit=VintagePicking.select(player);
              if(hit!=null&&hit.entity().getId()==p.entity()&&hit.part()==p.part())hit.entity().interactPart(player,p.part());});c.setPacketHandled(true);

@@ -12,7 +12,7 @@ public final class SnowmobilePicking {
     public record Selection(Entity entity,int part,double distance){}
     public static boolean supportedHand(Player p){
         var held=p.getMainHandItem();
-        return held.isEmpty()||held.is(Skiing.ATTACHMENT_TOOL.get())||held.is(Skiing.PLOW_ITEM.get())||held.is(Skiing.BEACON_ITEM.get())||held.is(Skiing.TRAILER_ITEM.get());
+        return held.isEmpty()||held.is(net.minecraft.world.item.Items.LEAD)||held.is(Skiing.ATTACHMENT_TOOL.get())||held.is(Skiing.PLOW_ITEM.get())||held.is(Skiing.BEACON_ITEM.get())||held.is(Skiing.TRAILER_ITEM.get());
     }
     private static Vec3 local(SnowmobileEntity e,Vec3 p){
         return p.subtract(e.position().add(0,e.terrainHeight(1),0))
@@ -58,7 +58,7 @@ public final class SnowmobilePicking {
         for(var e:level.getEntitiesOfClass(SnowTrailer.class,search,q->!q.isRemoved())){
             Vec3 a=start.subtract(e.position()).yRot((float)Math.toRadians(e.getYRot()));
             Vec3 b=end.subtract(e.position()).yRot((float)Math.toRadians(e.getYRot()));
-            best=volume(best,e,TRAILER,a,b,new AABB(-.60,-.04,-.88,.60,.96,.89),max);
+            best=volume(best,e,TRAILER,a,b,e.car()?new AABB(-1.1,-.04,-1.3,1.1,2.1,1.5):new AABB(-.60,-.04,-.88,.60,.96,.89),max);
         }
         return best;
     }
