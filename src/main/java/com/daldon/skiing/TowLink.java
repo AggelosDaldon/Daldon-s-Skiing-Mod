@@ -50,7 +50,7 @@ public final class TowLink {
  public Vec3 limitMove(double x,double z){
   if(!linked())return new Vec3(x,0,z);SnowTrailer t=cart();if(t==null)return Vec3.ZERO;
   Vec3 gap=hitchPosition(vehicle).subtract(t.hitchPoint());
-  if(gap.horizontalDistance()>1.1&&gap.x*x+gap.z*z>0)return Vec3.ZERO;
+  if(gap.horizontalDistance()>.45&&gap.x*x+gap.z*z>0){double factor=Math.max(0,Math.min(1,(1.25-gap.horizontalDistance())/.8));return new Vec3(x*factor,0,z*factor);}
   return new Vec3(x,0,z);
  }
  public void tick(){

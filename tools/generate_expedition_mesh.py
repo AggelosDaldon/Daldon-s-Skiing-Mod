@@ -57,9 +57,17 @@ for typ in ['pickup','jeep']:
   if key[1] in (7,8):rng.shuffle(v);groups[key]=v[:128]
  payload={key:(data['groups'][key[0]],v) for key,v in groups.items()}
  (dest/(typ+'.mesh.gz')).write_bytes(write(payload))
- # supplied base/white atlas; only body material uses white texture, vanilla dye tints it
- for f,filename in [(root/'atlas.png',typ+'_atlas'),(root/'dyes/white.png',typ+'_paint')]:
-  (dest/(filename+'.png')).write_bytes(f.read_bytes())
+ # Exact supplied dyes, with transparent non-painted pixels to avoid changing other materials.
+ (dest/(typ+'_atlas.png')).write_bytes((root/'atlas.png').read_bytes())
+ mask=np.zeros((2048,2048),dtype=bool)
+ for part in data['parts']:
+  if part['mat']!='body' or part['group'].startswith('trailer_'):continue
+  for u,v,w,h in part['faces'].values():mask[max(0,v-1):min(2048,v+h+1),max(0,u-1):min(2048,u+w+1)]=True
+ for f in (root/'dyes').glob('*.png'):
+  a=np.array(Image.open(f).convert('RGBA'));a[~mask]=[0,0,0,0]
+  Image.fromarray(a).save(dest/(typ+'_dye_'+f.stem+'.png'),optimize=True)
+ for f in ['interior_lights_emissive','beacon_emissive']:
+  (dest/(typ+'_'+f+'.png')).write_bytes((root/(f+'.png')).read_bytes())
  seat=Image.open(root/'atlas.png').convert('RGBA'); a=np.array(seat)
  for p in data['parts']:
   if p['mat']!='seat':continue

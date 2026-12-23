@@ -47,7 +47,7 @@ public final class SnowTrailer extends Entity {
   setYRot(Mth.approachDegrees(getYRot(),v.getYRot()+articulation,8));
   Vec3 q=h.subtract(Vec3.directionFromRotation(0,getYRot()).scale(drawbar()));
   Vec3 delta=new Vec3(q.x-getX(),0,q.z-getZ());double len=delta.horizontalDistance();
-  if(len>1.3)delta=delta.scale(1.3/len);
+  if(len>1.75)delta=delta.scale(1.75/len);
   drive(delta);
   float grade=(float)Math.toDegrees(Math.atan2(h.y-getY(),drawbar()));
   entityData.set(PITCH,Mth.approach(entityData.get(PITCH),Mth.clamp(grade,-12,12),2.2f));
