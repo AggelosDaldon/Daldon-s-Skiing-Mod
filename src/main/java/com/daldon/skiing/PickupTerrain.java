@@ -15,7 +15,7 @@ final class PickupTerrain {
    BlockPos k=new BlockPos(x,y,z);var state=level.getBlockState(k);
    if(state.hasProperty(SnowLayerBlock.LAYERS)){
     double h=y+state.getValue(SnowLayerBlock.LAYERS)/8d;
-    if(h<=PickupRules.canStep(Math.max(0,h-p.y))&&h>top){top=h;soft=true;}
+    if(PickupRules.canStep(Math.max(0,h-p.y))&&h>top){top=h;soft=true;}
    }
    for(var box:state.getCollisionShape(level,k).toAabbs()){
     AABB b=box.move(k);if(p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ&&PickupRules.canStep(Math.max(0,b.maxY-p.y))&&b.maxY>top){top=b.maxY;soft=false;}
