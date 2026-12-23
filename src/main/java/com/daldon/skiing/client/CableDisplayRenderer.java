@@ -12,7 +12,7 @@ public final class CableDisplayRenderer implements BlockEntityRenderer<CableCont
  @Override public void render(CableControllerEntity c,float partial,PoseStack p,MultiBufferSource b,int light,int overlay){
   if(!c.getBlockState().is(Skiing.DISPLAY.get()))return;
   var facing=c.getBlockState().getValue(CableControllerBlock.FACING);
-  p.pushPose();p.translate(.5,.5,.5);p.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));p.translate(0,0,.508);p.scale(.0095f,-.0095f,.0095f);
+  p.pushPose();p.translate(.5,.5,.5);p.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));p.translate(0,0,.432);p.scale(.0066f,-.0066f,.0066f);
   text(c.status,p,b,-23,c.status.equals("OBSTRUCTED")?0xffff6554:0xff9ee4b5);
   String[] cars=c.locations.split(" [|] ");
   int panel=0;
@@ -22,7 +22,7 @@ public final class CableDisplayRenderer implements BlockEntityRenderer<CableCont
   }
   int start=panel*3;
   for(int i=start;i<Math.min(start+3,cars.length);i++)text(cars[i],p,b,-9+12*(i-start),0xffd5e6da);
-  if(panel==0&&cars.length>3)text("+ panels for cabins",p,b,31,0xffb7c8ba);
+  if(panel==0&&cars.length>3)text("+ panels for cabins",p,b,27,0xffb7c8ba);
   p.popPose();
  }
  void text(String s,PoseStack p,MultiBufferSource b,int y,int color){s=font.plainSubstrByWidth(s,90);font.drawInBatch(s,-font.width(s)/2f,y,color,false,p.last().pose(),b,Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);}

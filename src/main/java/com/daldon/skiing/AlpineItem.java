@@ -18,5 +18,5 @@ public final class AlpineItem extends Item {
   if(!l.noCollision(e)||!l.addFreshEntity(e))return InteractionResult.FAIL;
   if(!c.getPlayer().isCreative())c.getItemInHand().shrink(1);return InteractionResult.CONSUME;
  }
- @Override public void appendHoverText(ItemStack s,Level l,List<Component> lines,TooltipFlag f){lines.add(Component.literal("W: push | S: brake | A/D: steer | Space + turn: drift"));lines.add(Component.literal("Dye the equipment to customize its color."));}
+ @Override public void appendHoverText(ItemStack s,Level l,List<Component> lines,TooltipFlag f){lines.add(Component.literal("W: push | S: brake | A/D: steer | Left Alt + turn: drift | Space: charge jump"));lines.add(Component.literal("Dye the equipment to customize its color."));}
 }

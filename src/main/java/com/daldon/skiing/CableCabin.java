@@ -32,6 +32,7 @@ public final class CableCabin extends Entity {
  private boolean chairDimensions;
  @Override public EntityDimensions getDimensions(Pose p){return EntityDimensions.scalable(2.5F,chairDimensions?1.65F:.24F);}
  @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key){super.onSyncedDataUpdated(key);if(CHAIR.equals(key)){chairDimensions=chair();refreshDimensions();}}
+ public boolean moving(){return !entityData.get(STOPPED);}
  public boolean chair(){return entityData.get(CHAIR);}
  public List<BlockPos> lightPositions(){return List.of(BlockPos.containing(position().add(0,1.2,0)),BlockPos.containing(position().add(0,2.1,0)));}
  public int number(){return entityData.get(NUMBER);}
@@ -136,7 +137,8 @@ public final class CableCabin extends Entity {
  @Override protected void positionRider(Entity passenger,MoveFunction move){if(!hasPassenger(passenger))return;int i=getPassengers().indexOf(passenger);Vec3 q=new Vec3((i-1)*.70,-.04,.04).yRot(-getYRot()*Mth.DEG_TO_RAD);move.accept(passenger,getX()+q.x,getY()+q.y,getZ()+q.z);passenger.fallDistance=0;}
  @Override public boolean shouldRiderSit(){return chair();}
 
- @Override public InteractionResult interact(Player p,InteractionHand hand){if(chair()&&entityData.get(STOPPED)&&getPassengers().size()<3){if(!level().isClientSide)p.startRiding(this);return InteractionResult.sidedSuccess(level().isClientSide);}return InteractionResult.PASS;}
+ @Override public InteractionResult interact(Player p,InteractionHand hand){if(chair()&&!p.isSpectator()&&!p.isPassenger()&&getPassengers().size()<3){if(!level().isClientSide)p.startRiding(this,true);return InteractionResult.sidedSuccess(level().isClientSide);}return InteractionResult.PASS;}
+ @Override public InteractionResult interactAt(Player p,Vec3 hit,InteractionHand hand){return chair()?interact(p,hand):super.interactAt(p,hit,hand);}
  @Override public Vec3 getDismountLocationForPassenger(LivingEntity p){return position().add(0,.28,0);}
  @Override public boolean shouldRenderAtSqrDistance(double distance){return distance<1024d*1024d;}
  @Override public boolean hurt(DamageSource s,float a){return false;}

@@ -15,15 +15,15 @@ final class ChairVisual {
         ROLLER_STEEL={52,61,65}, BRASS={177,151,99};
 
     static void draw(PoseStack pose,MultiBufferSource buffers,int light,double travel,float pitch){
-        VertexConsumer v=buffers.getBuffer(RenderType.entityCutoutNoCull(SnowmobileRenderer.STEEL));
+        VertexConsumer v=buffers.getBuffer(RenderType.entityCutoutNoCull(new net.minecraft.resources.ResourceLocation(com.daldon.skiing.Skiing.ID,"textures/entity/chair_metal.png")));
         var p=pose.last();
 
         // Galvanised chassis: a shallow seat pan with a rolled lip, two rails and
         // diagonal seat supports. Preserve the existing passenger seat height.
         box(v,p,-1.15,.42,-.39,1.15,.52,.37,DARK,light);
-        box(v,p,-1.13,.51,-.39,1.13,.55,.37,STEEL,light);
-        box(v,p,-1.14,.47,.35,1.14,.56,.41,EDGE,light);
-        box(v,p,-1.14,.46,-.42,1.14,.51,-.37,EDGE,light);
+        box(v,p,-1.125,.515,-.365,1.125,.55,.345,STEEL,light);
+        box(v,p,-1.165,.465,.335,1.165,.57,.415,EDGE,light);
+        box(v,p,-1.16,.445,-.435,1.16,.535,-.36,EDGE,light);
         for(int side:new int[]{-1,1}){
             double x=side*1.10;
             beam(v,p,x,.41,-.37,x,.41,.35,.035,STEEL,light);
@@ -44,14 +44,14 @@ final class ChairVisual {
             box(v,p,x-.337,.55,-.34,x+.337,.60,.33,DARK,light);
             for(int j=0;j<4;j++){
                 double z=-.32+j*.163;
-                box(v,p,x-.325,.60,z,x+.325,.635,z+.130,STEEL,light);
-                box(v,p,x-.325,.60,z+.13,x+.325,.635,z+.141,EDGE,light);
+                box(v,p,x-.325,.60,z,x+.325,.635,z+.141,STEEL,light);
+                // One painted slat, not two coplanar edge meshes.
             }
             box(v,p,x-.315,.64,-.39,x+.315,.73,-.28,DARK,light);
             for(int j=0;j<4;j++){
                 double y=.74+j*.102;
-                box(v,p,x-.32,y,-.398,x+.32,y+.073,-.285,STEEL,light);
-                box(v,p,x-.32,y+.073,-.398,x+.32,y+.081,-.281,EDGE,light);
+                box(v,p,x-.32,y,-.398,x+.32,y+.081,-.285,STEEL,light);
+                // The edge is lit by the face normal.
             }
             box(v,p,x-.306,1.145,-.398,x+.306,1.18,-.29,EDGE,light);
         }
@@ -59,7 +59,7 @@ final class ChairVisual {
         beam(v,p,-1.10,1.42,-.35,1.10,1.42,-.35,.045,STEEL,light);
         beam(v,p,-1.10,1.00,.53,1.10,1.00,.53,.037,EDGE,light);
         // Metal restraint bar and low ski footrest, fixed visually only.
-        box(v,p,-.93,.958,.482,.93,1.045,.576,DARK,light);
+        box(v,p,-.93,.949,.475,.93,1.052,.585,DARK,light);
         beam(v,p,-1.08,.25,.72,1.08,.25,.72,.035,STEEL,light);
         for(int i=-1;i<=1;i++){
             double x=i*.72;
@@ -68,16 +68,20 @@ final class ChairVisual {
 
         // Curved head frame: triangular welded braces to an articulated central hanger.
         for(int side:new int[]{-1,1}){
-            beam(v,p,side*1.10,1.42,-.35,side*.71,1.76,-.35,.045,EDGE,light);
-            beam(v,p,side*.71,1.76,-.35,side*.20,2.02,-.26,.048,STEEL,light);
-            beam(v,p,side*1.10,1.25,-.36,side*.45,1.62,-.35,.026,DARK,light);
+            beam(v,p,side*1.10,1.42,-.35,side*.71,1.76,-.35,.040,EDGE,light);
+            beam(v,p,side*.71,1.76,-.35,side*.20,2.02,-.26,.042,STEEL,light);
+            beam(v,p,side*1.10,1.25,-.36,side*.45,1.62,-.35,.025,DARK,light);
+            box(v,p,side*.71-.057,1.703,-.407,side*.71+.057,1.817,-.293,DARK,light);
+            box(v,p,side*1.10-.063,1.357,-.413,side*1.10+.063,1.483,-.287,DARK,light);
         }
         box(v,p,-.28,1.94,-.35,.28,2.10,-.18,DARK,light);
-        box(v,p,-.20,2.03,-.33,.20,2.14,-.20,EDGE,light);
+        box(v,p,-.20,2.03,-.455,.20,2.14,-.065,EDGE,light);
         beam(v,p,0,2.10,-.26,0,2.43,-.26,.080,STEEL,light);
-        beam(v,p,0,2.43,-.26,0,2.74,-.13,.080,STEEL,light);
+        beam(v,p,0,2.43,-.26,0,2.74,-.13,.071,STEEL,light);
+        box(v,p,-.104,2.37,-.364,.104,2.49,-.156,DARK,light);
+        box(v,p,-.096,2.68,-.226,.096,2.80,-.034,DARK,light);
         beam(v,p,0,2.74,-.13,0,2.96,0,.074,EDGE,light);
-        box(v,p,-.155,2.88,-.115,.155,3.015,.115,DARK,light);
+        box(v,p,-.155,2.88,-.125,.155,3.035,.125,DARK,light);
         cylinder(v,p,-.182,.182,2.961,0,.065,BOLT,light);
 
         // A short clevis connects the upright hanger to a pitched grip head.
@@ -124,14 +128,14 @@ final class ChairVisual {
     private static void roller(VertexConsumer v,PoseStack.Pose p,int light){
         // A real, twelve-sided grooved sheave. Exposed outer rings and rotating
         // alternating spokes make the direction visible without a fake texture scroll.
-        cylinder(v,p,-.108,.108,0,0,.145,ROLLER_STEEL,light);
+        band(v,p,-.108,.108,.145,ROLLER_STEEL,light);
         for(int side:new int[]{-1,1}){
             double a=side<0?-.225:.108,b=side<0?-.108:.225;
             band(v,p,a,b,.196,STEEL,light);
             annulus(v,p,side*.108,0,0,.145,.196,STEEL,light,-side);
             double face=side*.226;
             annulus(v,p,face,0,0,.15,.196,EDGE,light,side);
-            annulus(v,p,face,0,0,.060,.15,DARK,light,side);
+            annulus(v,p,face-side*.002,0,0,.062,.15,DARK,light,side);
             for(int i=0;i<6;i++){
                 double angle=i*Math.PI/3;
                 double y=Math.cos(angle),z=Math.sin(angle);

@@ -1,17 +1,16 @@
 package com.daldon.skiing.mixin;
-import com.daldon.skiing.CableCabin;
-import net.minecraft.client.Minecraft;
+import com.daldon.skiing.client.WeatherShield;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.*;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(LevelRenderer.class)
 public abstract class CabinWeatherMixin {
- @Inject(method="renderSnowAndRain",at=@At("HEAD"),cancellable=true)
- private void skiing$shelter(LightTexture light,float partial,double x,double y,double z,CallbackInfo ci){
- var l=Minecraft.getInstance().level;if(l==null)return;Vec3 p=new Vec3(x,y,z);
- for(var e:l.entitiesForRendering())if(e instanceof CableCabin c&&!c.chair()&&c.inside(p)){ci.cancel();return;}
- }
+ @Redirect(method="renderSnowAndRain",at=@At(value="INVOKE",target="Lnet/minecraft/client/multiplayer/ClientLevel;getHeight(Lnet/minecraft/world/level/levelgen/Heightmap$Types;II)I"),require=0)
+ private int skiing$roof(ClientLevel l,Heightmap.Types type,int x,int z){return WeatherShield.roof(l.getHeight(type,x,z),x,z);}
+ @Redirect(method="renderSnowAndRain",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/Level;getHeight(Lnet/minecraft/world/level/levelgen/Heightmap$Types;II)I"),require=0)
+ private int skiing$roofBase(Level l,Heightmap.Types type,int x,int z){return WeatherShield.roof(l.getHeight(type,x,z),x,z);}
 }

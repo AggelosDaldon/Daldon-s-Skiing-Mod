@@ -115,5 +115,15 @@
         "stream": false
       }
     ]
+  },
+  "cable_motor": {
+    "subtitle": "subtitles.daldonsskiing.cable_motor",
+    "sounds": [
+      {
+        "name": "daldonsskiing:cable/motor",
+        "stream": false,
+        "attenuation_distance": 16
+      }
+    ]
   }
 }

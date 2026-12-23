@@ -20,9 +20,9 @@ public final class AlpineEffects {
   Set<Integer> seen=new HashSet<>();
   for(var ent:mc.level.entitiesForRendering())if(ent instanceof AlpineEntity g){
    seen.add(g.getId());Vec3 now=g.position(),old=prev.put(g.getId(),now);float speed=Math.abs(g.speed());if(speed>.02&&!sounds.containsKey(g.getId())){Slide s=new Slide(g);sounds.put(g.getId(),s);mc.getSoundManager().play(s);}
-   if(speed<.035||!g.snow())continue;
+   if(speed<.035||!g.snow()||mc.player==null||g.distanceToSqr(mc.player)>48*48)continue;
    if(old==null||old.distanceToSqr(now)>9)old=now;
-   double rad=Math.toRadians(g.getYRot()),dx=Math.sin(rad),dz=-Math.cos(rad);int count=3+(int)(speed*11)+(g.drifting()?5:0);
+   double rad=Math.toRadians(g.getYRot()),dx=Math.sin(rad),dz=-Math.cos(rad);int count=Math.min(12,2+(int)(speed*6)+(g.drifting()?3:0));
    for(int i=0;i<count;i++){Vec3 p=old.lerp(now,(i+.5)/count);double side=(mc.level.random.nextDouble()-.5)*.62;double x=p.x+dx*.6+Math.cos(rad)*side,z=p.z+dz*.6+Math.sin(rad)*side;
     mc.level.addParticle(ParticleTypes.SNOWFLAKE,x,p.y+.065,z,dx*speed*.2,.04+speed*.12,dz*speed*.2);
     if(i%3==0)mc.level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK,Blocks.SNOW_BLOCK.defaultBlockState()),x,p.y+.06,z,dx*.05,.03,dz*.05);

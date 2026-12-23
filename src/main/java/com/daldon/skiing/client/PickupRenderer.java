@@ -14,7 +14,7 @@ public final class PickupRenderer extends EntityRenderer<PickupEntity> {
  public PickupRenderer(EntityRendererProvider.Context c){super(c);shadowRadius=1.15f;model=new BlackExpeditionPickupModel<>(c.bakeLayer(BlackExpeditionPickupModel.LAYER));}
  @Override public ResourceLocation getTextureLocation(PickupEntity e){return BlackExpeditionPickupModel.TEXTURE;}
  @Override public void render(PickupEntity e,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light){
-  pose.pushPose();pose.translate(0,e.height(partial),0);pose.mulPose(Axis.YP.rotationDegrees(-yaw));pose.mulPose(Axis.XP.rotationDegrees(-e.pitch(partial)));pose.mulPose(Axis.ZP.rotationDegrees(-e.roll(partial)));SnowmobileRenderer.modelSpace(pose);
+  pose.pushPose();pose.translate(0,e.height(partial),0);pose.mulPose(Axis.YP.rotationDegrees(-yaw));pose.mulPose(Axis.XP.rotationDegrees(-e.pitch(partial)));pose.mulPose(Axis.ZP.rotationDegrees(-e.roll(partial)));WeatherShield.drawWindshield(e,pose,buffers,light,partial);SnowmobileRenderer.modelSpace(pose);
   // Convert the supplied left-handed front-facing model to driver-left in Minecraft.
   pose.scale(-1f,1f,1f);
   model.setDoors(e.door(PickupEntity.LEFT,partial),e.door(PickupEntity.RIGHT,partial));model.setTailgate(e.door(PickupEntity.GATE,partial));
