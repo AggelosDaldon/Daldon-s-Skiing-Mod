@@ -57,7 +57,7 @@ public final class WarningBeaconAttachmentModel<T extends Entity> extends Entity
     /** Angle in radians, driven by a synchronized on/off timer. */
     public void setBeaconAngle(float radians) { rotor.yRot = radians; }
     public void setBeaconTime(float ageInTicks, boolean enabled) {
-        rotor.yRot = enabled ? ageInTicks * 0.22F : 0F;
+        rotor.yRot = enabled ? ageInTicks * 0.32F : 0F;
     }
     /** Render mast with an opaque buffer. Render rotor separately for optional full-bright. */
     public void renderMast(PoseStack pose, VertexConsumer buffer, int light, int overlay) {
@@ -71,10 +71,10 @@ public final class WarningBeaconAttachmentModel<T extends Entity> extends Entity
         renderPass(glass, pose, buffer, light, overlay);
     }
     public float beamPulse(float viewAngle){
-        return (float)Math.pow(Math.max(0,Math.cos(rotor.yRot-viewAngle)),5);
+        return (float)Math.pow(.5+.5*Math.cos(rotor.yRot-viewAngle),4);
     }
     public void renderActiveLens(PoseStack pose,VertexConsumer buffer,int light,int overlay,float pulse){
-        renderPass(glass,pose,buffer,light,overlay,.55f+.45f*pulse,.48f+.52f*pulse,.42f+.58f*pulse,.54f+.44f*pulse);
+        renderPass(glass,pose,buffer,light,overlay,.38f+.62f*pulse,.24f+.46f*pulse,.15f+.35f*pulse,.40f+.59f*pulse);
     }
     private void renderPass(ModelPart part, PoseStack pose, VertexConsumer buffer, int light, int overlay) {
         renderPass(part,pose,buffer,light,overlay,1,1,1,1);

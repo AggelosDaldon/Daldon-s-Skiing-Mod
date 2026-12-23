@@ -59,6 +59,10 @@
       {
         "name": "daldonsskiing:pickup/door_open",
         "stream": false
+      },
+      {
+        "name": "daldonsskiing:pickup/door_open_2",
+        "stream": false
       }
     ]
   },
@@ -67,6 +71,10 @@
     "sounds": [
       {
         "name": "daldonsskiing:pickup/door_close",
+        "stream": false
+      },
+      {
+        "name": "daldonsskiing:pickup/door_close_2",
         "stream": false
       }
     ]
@@ -77,6 +85,10 @@
       {
         "name": "daldonsskiing:pickup/gate_open",
         "stream": false
+      },
+      {
+        "name": "daldonsskiing:pickup/gate_open_2",
+        "stream": false
       }
     ]
   },
@@ -85,6 +97,10 @@
     "sounds": [
       {
         "name": "daldonsskiing:pickup/gate_close",
+        "stream": false
+      },
+      {
+        "name": "daldonsskiing:pickup/gate_close_2",
         "stream": false
       }
     ]

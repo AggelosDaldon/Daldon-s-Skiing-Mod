@@ -68,7 +68,7 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
                 var camera=net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(e.position());
                 float view=(float)(Math.atan2(-camera.x,camera.z)-Math.toRadians(yaw));
                 float pulse=beacon.beamPulse(view);
-                beacon.renderActiveLens(pose,lens,LightTexture.pack(Math.max(LightTexture.block(light),5+(int)(2*pulse)),LightTexture.sky(light)),overlay,pulse);
+                beacon.renderActiveLens(pose,lens,LightTexture.pack(Math.max(LightTexture.block(light),3+(int)(12*pulse)),LightTexture.sky(light)),overlay,pulse);
             }else beacon.renderLens(pose,lens,light,overlay);
         }
         pose.popPose();

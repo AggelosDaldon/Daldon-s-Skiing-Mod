@@ -28,14 +28,19 @@ public final class GearRackClient {
   Renderer(BlockEntityRendererProvider.Context c){}
   @Override public void render(GearRackEntity rack,float partial,PoseStack pose,MultiBufferSource b,int light,int overlay){
    var f=rack.getBlockState().getValue(GearRackBlock.FACING);
-   pose.pushPose();pose.translate(.5,0,.5);pose.mulPose(Axis.YP.rotationDegrees(-f.toYRot()));
+   pose.pushPose();pose.translate(.5,0,.5);pose.mulPose(Axis.YP.rotationDegrees(rack.kind()==0?180-f.toYRot():-f.toYRot()));
    for(int i=0;i<rack.getContainerSize();i++){var stack=rack.getItem(i);if(stack.isEmpty())continue;
-    pose.pushPose();int n=rack.getContainerSize();if(rack.kind()==0)pose.translate((i-2)*.18,.58,-.12);
+    pose.pushPose();int n=rack.getContainerSize();if(rack.kind()==0)pose.translate((i-2)*.18,.50,0);
     else if(rack.kind()==1)pose.translate(0,1.10,(i-1)*.27);
     else pose.translate(0,.64,-.10);
     if(rack.kind()==0){
-     pose.scale(1f,1f,1f);
-     Minecraft.getInstance().getItemRenderer().renderStatic(stack,ItemDisplayContext.FIXED,light,overlay,pose,b,rack.getLevel(),i);
+     // Both poles occupy one fork slot, separated in depth. The shaft centers
+     // match the five exact fork apertures; baskets do not overlap neighboring slots.
+     for(int pole=0;pole<2;pole++){
+      pose.pushPose();pose.translate(0,pole*.025,(9.8+pole*2.50)/16-.5);
+      Minecraft.getInstance().getItemRenderer().renderStatic(stack,ItemDisplayContext.FIXED,light,overlay,pose,b,rack.getLevel(),i);
+      pose.popPose();
+     }
     }else{
      boolean board=rack.kind()==2;int color=-1;
      for(var entry:(board?Skiing.BOARD_COLORS:Skiing.SKI_COLORS).entrySet())if(stack.is(entry.getValue().get()))color=entry.getKey().getId();

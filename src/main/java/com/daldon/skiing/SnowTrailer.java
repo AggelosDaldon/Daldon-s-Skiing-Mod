@@ -110,7 +110,7 @@ public final class SnowTrailer extends Entity {
    if(p.getItemInHand(hand).is(Skiing.ATTACHMENT_TOOL.get())){
     if(!cargo.isEmpty()){p.displayClientMessage(Component.literal("Empty cargo before packing the trailer."),true);return InteractionResult.CONSUME;}
     if(parent!=null){p.displayClientMessage(Component.literal("Detach the trailer first."),true);return InteractionResult.CONSUME;}
-    if(p.mayBuild()){ItemStack item=new ItemStack(Skiing.TRAILER_ITEM.get());if(!p.addItem(item))p.drop(item,false);discard();}
+    if(p.mayBuild()){ItemStack item=new ItemStack(car()?Skiing.VINTAGE_TRAILER.get():Skiing.TRAILER_ITEM.get());if(!p.addItem(item))p.drop(item,false);discard();}
    }else CargoMenu.open(sp,cargo,capacity(),()->!isRemoved()&&sp.distanceToSqr(this)<64,car()?"Expedition trailer":"Cargo sled");
   }return InteractionResult.sidedSuccess(level().isClientSide);
  }

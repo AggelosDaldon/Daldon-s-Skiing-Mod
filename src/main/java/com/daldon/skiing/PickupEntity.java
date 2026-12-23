@@ -26,6 +26,7 @@ public final class PickupEntity extends Entity {
  public static final int LIGHT_MAIN=1,LIGHT_ROOF=2,LIGHT_BEACON=4,PLOW_DOWN=8;
  public static final double DRIVER_X=7.25/16.0,SEAT_Y=.34,SEAT_Z=-1.625/16.0;
  private static final EntityDataAccessor<Integer> COLOR=id(EntityDataSerializers.INT), OPEN=id(EntityDataSerializers.INT),LOAD=id(EntityDataSerializers.INT),SWITCHES=id(EntityDataSerializers.INT),EQUIPMENT=id(EntityDataSerializers.INT);
+ private static final EntityDataAccessor<String> DECALS=id(EntityDataSerializers.STRING);
  private static final EntityDataAccessor<Integer> LIVERY=id(EntityDataSerializers.INT),LIVERY_TINT=id(EntityDataSerializers.INT),SEAT_TINT=id(EntityDataSerializers.INT),GRIME=id(EntityDataSerializers.INT),ROOF_LOAD=id(EntityDataSerializers.INT);
  private static final EntityDataAccessor<Float> SPEED=id(EntityDataSerializers.FLOAT),STEER=id(EntityDataSerializers.FLOAT),PITCH=id(EntityDataSerializers.FLOAT),ROLL=id(EntityDataSerializers.FLOAT),HEIGHT=id(EntityDataSerializers.FLOAT);
  private static final EntityDataAccessor<Boolean> ENGINE=id(EntityDataSerializers.BOOLEAN),BRAKE=id(EntityDataSerializers.BOOLEAN);
@@ -42,11 +43,12 @@ public final class PickupEntity extends Entity {
  private final float[] opening=new float[3],previousOpening=new float[3];
  private float wheel,previousWheel,visualPitch,visualRoll,visualHeight,prevPitch,prevRoll,prevHeight,visualSteer,prevSteer;
  public PickupEntity(EntityType<? extends PickupEntity> t,Level l){super(t,l);setMaxUpStep(PickupRules.MAX_STEP_UP);blocksBuilding=true;cargo.addListener(c->updateLoad());roof.addListener(c->updateLoad());}
- @Override protected void defineSynchedData(){entityData.define(COLOR,-1);entityData.define(OPEN,0);entityData.define(LOAD,0);entityData.define(SPEED,0f);entityData.define(STEER,0f);entityData.define(PITCH,0f);entityData.define(ROLL,0f);entityData.define(HEIGHT,0f);entityData.define(ENGINE,false);entityData.define(SWITCHES,0);entityData.define(EQUIPMENT,0);entityData.define(BRAKE,false);entityData.define(LIVERY,0);entityData.define(LIVERY_TINT,0);entityData.define(SEAT_TINT,-1);entityData.define(GRIME,0);entityData.define(ROOF_LOAD,0);}
- public boolean applyLivery(Player p,int pattern,int tint,int seat){
+ @Override protected void defineSynchedData(){entityData.define(COLOR,-1);entityData.define(OPEN,0);entityData.define(LOAD,0);entityData.define(SPEED,0f);entityData.define(STEER,0f);entityData.define(PITCH,0f);entityData.define(ROLL,0f);entityData.define(HEIGHT,0f);entityData.define(ENGINE,false);entityData.define(SWITCHES,0);entityData.define(EQUIPMENT,0);entityData.define(BRAKE,false);entityData.define(DECALS,LiveryDesign.EMPTY);entityData.define(LIVERY,0);entityData.define(LIVERY_TINT,0);entityData.define(SEAT_TINT,-1);entityData.define(GRIME,0);entityData.define(ROOF_LOAD,0);}
+ public boolean applyLivery(Player p,String design,int seat){
   if(level().isClientSide||isRemoved()||Math.abs(speed())>.05||p.isPassenger()||!p.mayBuild()||p.distanceToSqr(this)>64||!p.getMainHandItem().is(Skiing.LIVERY_TOOL.get()))return false;
-  entityData.set(LIVERY,Mth.clamp(pattern,0,LiveryTool.PATTERNS.length-1));entityData.set(LIVERY_TINT,tint&15);entityData.set(SEAT_TINT,Mth.clamp(seat,-1,15));return true;
+  entityData.set(DECALS,LiveryDesign.valid(design));entityData.set(LIVERY,0);entityData.set(LIVERY_TINT,0);entityData.set(SEAT_TINT,Mth.clamp(seat,-1,15));return true;
  }
+ public String decals(){return entityData.get(DECALS);}
  public int livery(){return entityData.get(LIVERY);}
  public int liveryTint(){return entityData.get(LIVERY_TINT);}
  public int seatTint(){return entityData.get(SEAT_TINT);}
@@ -188,10 +190,11 @@ public final class PickupEntity extends Entity {
   }
   entityData.set(SPEED,physics.actualSpeed());entityData.set(BRAKE,powered&&(controls&2)!=0&&physics.actualSpeed()>=0);
   if(anyLights())for(BlockPos p:lightPositions())if(level().hasChunkAt(p)&&level().getBlockState(p).isAir()){
-   int intensity=cabinLight()&&p.equals(cabinLampPos())?6:beacon()&&p.equals(beaconLampPos())?2:15;
+   int intensity=cabinLight()&&p.equals(cabinLampPos())?6:15;
    level().setBlock(p,Skiing.SNOWMOBILE_LIGHT.get().defaultBlockState().setValue(SnowmobileLightBlock.LEVEL,intensity),Block.UPDATE_ALL);
   }
-  if(tickCount%10==0)entityData.set(GRIME,VehicleGrime.update(this,grime(),snow,block,Math.abs(speed())));
+  if(grime()!=0)entityData.set(GRIME,0);
+  PickupPetSeat.syncDogSeat(this,false);
   towing.tick();
   setDeltaMovement(travelled.x,fallSpeed,travelled.z);
  }
@@ -211,7 +214,7 @@ public final class PickupEntity extends Entity {
   if(roofLights())for(double z:new double[]{2.5,5,7.5,10,12.5})for(double x:new double[]{-1.6,0,1.6})lightAt(result,new Vec3(x,1.85+height(1),z),yaw);
 
   if(cabinLight())result.add(cabinLampPos());
-  if(beacon())result.add(beaconLampPos());
+
   return result;
  }
  private void lightAt(Set<BlockPos> result,Vec3 local,float yaw){
@@ -251,7 +254,9 @@ public final class PickupEntity extends Entity {
    toggle(part);return InteractionResult.CONSUME;
   }
   if(PickupPicking.isCockpit(part)){
-   if(driver()!=p)return InteractionResult.PASS;
+   boolean external=!p.isPassenger()&&p.mayBuild()&&Math.abs(speed())<.05&&(open(LEFT)||open(RIGHT))
+    &&(part>=PickupPicking.SWITCH_1&&part<=PickupPicking.SWITCH_4||part==PickupPicking.CABIN_LIGHT);
+   if(driver()!=p&&!external)return InteractionResult.PASS;
    if(level().isClientSide)return InteractionResult.SUCCESS;
    if(tickCount-lastCockpitUse<4)return InteractionResult.CONSUME;
    lastCockpitUse=tickCount;
@@ -275,10 +280,11 @@ public final class PickupEntity extends Entity {
   if(p.isPassenger())return InteractionResult.PASS;
   if(level().isClientSide)return InteractionResult.SUCCESS;
   if(Math.abs(speed())>.05)return InteractionResult.CONSUME;
-  if(TrailerItem.matches(p.getMainHandItem())){
+  if(TrailerItem.matches(p.getMainHandItem(),true)){
    if(p.mayBuild()&&towing.install(true)&&!p.getAbilities().instabuild)p.getMainHandItem().shrink(1);
    return InteractionResult.CONSUME;
   }
+  if(TrailerItem.matches(p.getMainHandItem(),false)){p.displayClientMessage(Component.literal("This sled is for a snowmobile."),true);return InteractionResult.CONSUME;}
   if(p.getMainHandItem().is(Skiing.LIVERY_TOOL.get())){
    return InteractionResult.CONSUME;
   }
@@ -351,7 +357,7 @@ public final class PickupEntity extends Entity {
   entityData.set(SWITCHES,entityData.get(SWITCHES)&(bits|32));
  }
  @Override protected void addAdditionalSaveData(CompoundTag t){
-  towing.save(t);t.putInt("Livery",livery());t.putInt("LiveryTint",liveryTint());t.putInt("SeatTint",seatTint());t.putInt("Grime",grime());
+  towing.save(t);t.putString("Decals",decals());t.putInt("Livery",livery());t.putInt("LiveryTint",liveryTint());t.putInt("SeatTint",seatTint());t.putInt("Grime",grime());
   if(petPassenger!=null){t.putUUID("PetPassenger",petPassenger);if(petLoader!=null)t.putUUID("PetLoader",petLoader);t.putBoolean("PetWasOrdered",petWasOrdered);t.putBoolean("PetWasSitting",petWasSitting);}
   t.putInt("Equipment",entityData.get(EQUIPMENT));
   t.putBoolean("Engine",engine());t.putInt("Switches",entityData.get(SWITCHES));
@@ -359,7 +365,7 @@ public final class PickupEntity extends Entity {
   ListTag list=new ListTag();for(int i=0;i<CARGO_SIZE;i++)if(!cargo.getItem(i).isEmpty()){CompoundTag q=new CompoundTag();q.putInt("Slot",i);cargo.getItem(i).save(q);list.add(q);}t.put("Cargo",list);t.put("Roof",CargoMenu.save(roof));
  }
  @Override protected void readAdditionalSaveData(CompoundTag t){
-  towing.load(t);entityData.set(LIVERY,Mth.clamp(t.getInt("Livery"),0,LiveryTool.PATTERNS.length-1));entityData.set(LIVERY_TINT,t.getInt("LiveryTint")&15);entityData.set(SEAT_TINT,t.contains("SeatTint")?Mth.clamp(t.getInt("SeatTint"),-1,15):-1);entityData.set(GRIME,t.getInt("Grime")&0xffffff);
+  towing.load(t);entityData.set(DECALS,t.contains("Decals")?LiveryDesign.valid(t.getString("Decals")):LiveryDesign.migrate(t.getInt("Livery"),t.getInt("LiveryTint")));entityData.set(LIVERY,Mth.clamp(t.getInt("Livery"),0,LiveryTool.PATTERNS.length-1));entityData.set(LIVERY_TINT,t.getInt("LiveryTint")&15);entityData.set(SEAT_TINT,t.contains("SeatTint")?Mth.clamp(t.getInt("SeatTint"),-1,15):-1);entityData.set(GRIME,t.getInt("Grime")&0xffffff);
   if(t.hasUUID("PetPassenger")){petPassenger=t.getUUID("PetPassenger");petLoader=t.hasUUID("PetLoader")?t.getUUID("PetLoader"):null;petWasOrdered=t.getBoolean("PetWasOrdered");petWasSitting=t.getBoolean("PetWasSitting");}
   // Previously placed 0.1.14 trucks already owned all of these visible parts.
   entityData.set(EQUIPMENT,t.contains("Equipment")?t.getInt("Equipment")&PickupEquipment.OPTIONAL:PickupEquipment.OPTIONAL&~PickupEquipment.RACK.bit);

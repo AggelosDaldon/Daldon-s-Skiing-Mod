@@ -51,6 +51,7 @@ public final class PickupPetSeat {
   boolean sitting=mob instanceof net.minecraft.world.entity.TamableAnimal t&&t.isInSittingPose();
   mob.dropLeash(true,false);mob.getNavigation().stop();
   if(mob instanceof net.minecraft.world.entity.TamableAnimal t){t.setOrderedToSit(false);t.setInSittingPose(false);}
+  authorizeDoggyTalents(mob);
   if(!mob.startRiding(vehicle,true)){
    mob.setLeashedTo(p,true);
    if(mob instanceof net.minecraft.world.entity.TamableAnimal t){t.setOrderedToSit(ordered);t.setInSittingPose(sitting);}
@@ -59,11 +60,29 @@ public final class PickupPetSeat {
   mob.spawnAtLocation(Items.LEAD);
   mob.getPersistentData().putUUID("SkiPetLoader",p.getUUID());mob.getPersistentData().putBoolean("SkiPetOrdered",ordered);mob.getPersistentData().putBoolean("SkiPetSitting",sitting);
   if(mob instanceof net.minecraft.world.entity.TamableAnimal t){t.setOrderedToSit(true);t.setInSittingPose(true);}
-  clear(p);return true;
+  clear(p);syncDogSeat(vehicle,true);return true;
+ }
+ /** Doggy Talents Next 1.20.x requires a one-shot riding authorization even
+  * for forced riding. Invoke only after the actual leash holder has requested boarding. */
+ public static boolean doggyTalents(Mob mob){
+  var key=net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getKey(mob.getType());
+  if(key!=null&&key.getNamespace().equals("doggytalents"))return true;
+  for(Class<?> type=mob.getClass();type!=null;type=type.getSuperclass())if(type.getName().startsWith("doggytalents."))return true;
+  return false;
+ }
+ public static void authorizeDoggyTalents(Mob mob){
+  if(!doggyTalents(mob))return;
+  try{mob.getClass().getMethod("authorizeRiding").invoke(mob);}
+  catch(ReflectiveOperationException|LinkageError ex){com.mojang.logging.LogUtils.getLogger().debug("Doggy Talents riding authorization unavailable",ex);}
+ }
+ static void syncDogSeat(net.minecraft.world.entity.Entity vehicle,boolean now){
+  if(vehicle.level().isClientSide||!now&&vehicle.tickCount%20!=0)return;
+  for(var e:vehicle.getPassengers())if(e instanceof Mob dog&&doggyTalents(dog))
+   SnowmobileNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY.with(()->vehicle),new SnowmobileNetwork.PetSeatSync(vehicle.getId(),dog.getId(),dog.getUUID()));
  }
  static boolean tryLoad(ServerPlayer p,net.minecraft.world.entity.Entity vehicle,int seats){
   Mob mob=selected(p,vehicle);if(mob==null)return false;
-  if(vehicle.getPassengers().size()>=seats||vehicle.getPassengers().stream().anyMatch(e->e instanceof Mob)){
+  if(vehicle.getPassengers().size()>=seats||vehicle.getPassengers().stream().filter(e->e instanceof Mob).count()>=(vehicle instanceof VintageEntity?3:1)){
    p.displayClientMessage(Component.literal("The pet seat is occupied."),true);
   }else if(mount(p,vehicle,mob))p.displayClientMessage(Component.literal("Pet seated. Sneak-click to let it out."),true);
   else p.displayClientMessage(Component.literal("This animal refused mounting. Its lead has been restored."),true);

@@ -5,7 +5,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 public final class PickupPicking {
  private PickupPicking(){}
- public static final int CABIN=8,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36,TOW_BUTTON=37,CABIN_LIGHT=38;
+ public static final int CABIN=8,BODY=9,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36,TOW_BUTTON=37,CABIN_LIGHT=38;
  public static boolean isInteriorDoor(int part){return part==PickupEntity.LEFT||part==PickupEntity.RIGHT;}
  public static boolean isCockpit(int part){return part>=IGNITION&&part<=CABIN_LIGHT;}
  public record Selection(PickupEntity entity,int part,double distance){}
@@ -68,9 +68,14 @@ public final class PickupPicking {
    // Cargo is selectable even with no visible contents. Closed tailgate opens first.
    best=volume(best,e,BED,from,to,new AABB(-62,-116,40,62,-60,131),max);
    // Interior/cushions are behind the actual door geometry, rather than a full side wall.
-   best=volume(best,e,CABIN,from,to,new AABB(-53,-144,-47,53,-51,38),max);
-   best=volume(best,e,CABIN,from,to,new AABB(-64,-84,-136,64,-39,-53),max);
-   best=volume(best,e,CABIN,from,to,new AABB(-64,-59,-135,64,-30,135),max);
+   if(p.getMainHandItem().isEmpty()&&Math.abs(e.speed())<.05&&(e.open(PickupEntity.LEFT)||e.open(PickupEntity.RIGHT))){
+    for(int i=0;i<4;i++){double x=-18+i*12;best=volume(best,e,SWITCH_1+i,from,to,new AABB(x-4,-147,-39,x+4,-137,-26),max);}
+    best=volume(best,e,CABIN_LIGHT,from,to,new AABB(-6,-151,8,6,-146,16),max);
+   }
+   // Only the seats, footwell and the lower door sill are boarding targets.
+   best=volume(best,e,CABIN,from,to,new AABB(-53,-96,-19,53,-51,27),max);
+   best=volume(best,e,CABIN,from,to,new AABB(-65,-64,-47,65,-32,37),max);
+   if(!p.getMainHandItem().isEmpty()&&(best==null||best.entity()!=e))best=volume(best,e,BODY,from,to,new AABB(-64,-151,-136,64,-30,132),max);
   }
   return best;
  }

@@ -5,7 +5,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 public final class VintagePicking {
  private VintagePicking(){}
- public static final int CABIN=8,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36,SWITCH_5=37,TOW_BUTTON=38,CABIN_LIGHT=39;
+ public static final int CABIN=8,BODY=9,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36,SWITCH_5=37,TOW_BUTTON=38,CABIN_LIGHT=39;
  public static boolean isInteriorDoor(int part){return part==VintageEntity.LEFT||part==VintageEntity.RIGHT;}
  public static boolean isCockpit(int part){return part>=IGNITION&&part<=CABIN_LIGHT;}
  public record Selection(VintageEntity entity,int part,double distance){}
@@ -66,8 +66,14 @@ public final class VintagePicking {
    float angle=(float)Math.toRadians(95*e.door(VintageEntity.GATE,1));
    best=volume(best,e,VintageEntity.GATE,from.subtract(hinge).yRot(-angle),to.subtract(hinge).yRot(-angle),new AABB(-28,-1,-1,1,25,7.5),max);
    best=volume(best,e,BED,from,to,new AABB(-12,15,16,12,39,27.4),max);
-   best=volume(best,e,CABIN,from,to,new AABB(-12.5,13,-10,12.5,40,16),max);
-   best=volume(best,e,CABIN,from,to,new AABB(-14,7,-29,14,20,-11),max);
+   if(p.getMainHandItem().isEmpty()&&Math.abs(e.speed())<.05&&(e.open(VintageEntity.LEFT)||e.open(VintageEntity.RIGHT))){
+    for(int i=0;i<5;i++){double x=-4.5+i*3;best=volume(best,e,SWITCH_1+i,from,to,new AABB(x-1,38,-10,x+1,42,-7),max);}
+    best=volume(best,e,CABIN_LIGHT,from,to,new AABB(-1.6,41.35,2.1,1.6,42,3.95),max);
+   }
+   // Front and rear seat cushions, low footwell and step are boarding targets.
+   best=volume(best,e,CABIN,from,to,new AABB(-12.5,13,-3,12.5,25,16),max);
+   best=volume(best,e,CABIN,from,to,new AABB(-15,8,-10.25,15,16,15.5),max);
+   if(!p.getMainHandItem().isEmpty()&&(best==null||best.entity()!=e))best=volume(best,e,BODY,from,to,new AABB(-15,7,-29,15,43.75,27),max);
   }
   return best;
  }

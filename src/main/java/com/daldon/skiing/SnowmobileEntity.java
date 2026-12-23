@@ -51,7 +51,7 @@ public final class SnowmobileEntity extends Entity {
     public int trailerCargoStage(){return entityData.get(TOW_LOAD);}
     public float trailerAngle(float partial){return level().isClientSide?Mth.lerp(partial,previousTowVisual,towVisual):entityData.get(TOW_ANGLE);}
     @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(2,1,2);}
-    private void updateTrailer(){towing.tick();flag(16,towing.linked());SnowTrailer t=towing.cart();if(t!=null){entityData.set(TOW_LOAD,t.cargoStage());entityData.set(TOW_ANGLE,Mth.wrapDegrees(t.getYRot()-getYRot()));}}
+    private void updateTrailer(){PickupPetSeat.syncDogSeat(this,false);towing.tick();flag(16,towing.linked());SnowTrailer t=towing.cart();if(t!=null){entityData.set(TOW_LOAD,t.cargoStage());entityData.set(TOW_ANGLE,Mth.wrapDegrees(t.getYRot()-getYRot()));}}
     public boolean attachment(int bit){return (entityData.get(ATTACH)&bit)!=0;}
     private void flag(int bit,boolean on){entityData.set(ATTACH,on?entityData.get(ATTACH)|bit:entityData.get(ATTACH)&~bit);}
     public void detachTrailer(){towing.detach();flag(16,false);}
@@ -333,7 +333,8 @@ public final class SnowmobileEntity extends Entity {
     }
     @Override public InteractionResult interact(Player player,InteractionHand hand){
         ItemStack held=player.getItemInHand(hand);
-        int bit=(held.is(Skiing.PLOW_ITEM.get())||held.is(Skiing.PICKUP_PLOW.get()))?1:(held.is(Skiing.BEACON_ITEM.get())||held.is(Skiing.PICKUP_BEACON.get()))?4:TrailerItem.matches(held)?16:0;
+        int bit=(held.is(Skiing.PLOW_ITEM.get())||held.is(Skiing.PICKUP_PLOW.get()))?1:(held.is(Skiing.BEACON_ITEM.get())||held.is(Skiing.PICKUP_BEACON.get()))?4:TrailerItem.matches(held,false)?16:0;
+        if(TrailerItem.matches(held,true)){if(!level().isClientSide)player.displayClientMessage(Component.literal("This trailer is for cars."),true);return InteractionResult.sidedSuccess(level().isClientSide);}
         if(bit!=0&&!attachment(bit)){if(!level().isClientSide&&player.mayBuild()){
          if(bit==16&&!towing.install(false))return InteractionResult.FAIL;
          flag(bit,true);if(!player.getAbilities().instabuild)held.shrink(1);

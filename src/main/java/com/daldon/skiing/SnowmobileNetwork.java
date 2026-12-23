@@ -4,21 +4,24 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.*;
 import net.minecraftforge.network.simple.SimpleChannel;
 public final class SnowmobileNetwork {
-    private static final String VERSION="15";
+    private static final String VERSION="16";
     public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(new ResourceLocation(Skiing.ID,"snowmobile"),()->VERSION,VERSION::equals,VERSION::equals);
     public record Input(int keys){}
     public record PickupAction(int entity,int part){}
     public record PartAction(int entity,int part){}
     public record VintageAction(int entity,int part){}
     public record TowAction(){}
-    public record LiverySelection(int entity,int pattern,int tint,int seat){}
+    public record PetSeatSync(int vehicle,int dog,java.util.UUID uuid){}
+    public record LiverySelection(int entity,String design,int seat){}
     public static void init(){
-        CHANNEL.registerMessage(7,LiverySelection.class,(p,b)->{b.writeVarInt(p.entity());b.writeByte(p.pattern());b.writeByte(p.tint());b.writeByte(p.seat());},
-          b->new LiverySelection(b.readVarInt(),b.readUnsignedByte(),b.readUnsignedByte(),b.readByte()),(p,s)->{
-           var c=s.get();c.enqueueWork(()->{var user=c.getSender();if(user==null||!user.getMainHandItem().is(Skiing.LIVERY_TOOL.get())||user.isSpectator()||p.pattern()>=LiveryTool.PATTERNS.length||p.tint()>15||p.seat()<-1||p.seat()>15)return;
+        CHANNEL.registerMessage(8,PetSeatSync.class,(p,b)->{b.writeVarInt(p.vehicle());b.writeVarInt(p.dog());b.writeUUID(p.uuid());},
+          b->new PetSeatSync(b.readVarInt(),b.readVarInt(),b.readUUID()),(p,s)->{var c=s.get();c.enqueueWork(()->net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,()->()->com.daldon.skiing.client.ClientDogSeat.sync(p)));c.setPacketHandled(true);},Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(7,LiverySelection.class,(p,b)->{b.writeVarInt(p.entity());b.writeUtf(p.design(),LiveryDesign.EMPTY.length());b.writeByte(p.seat());},
+          b->new LiverySelection(b.readVarInt(),b.readUtf(LiveryDesign.EMPTY.length()),b.readByte()),(p,s)->{
+           var c=s.get();c.enqueueWork(()->{var user=c.getSender();if(user==null||!user.getMainHandItem().is(Skiing.LIVERY_TOOL.get())||user.isSpectator()||!LiveryDesign.valid(p.design()).equals(p.design())||p.seat()<-1||p.seat()>15)return;
             var target=user.level().getEntity(p.entity());if(target==null)return;
-            boolean ok=target instanceof PickupEntity truck?truck.applyLivery(user,p.pattern(),p.tint(),p.seat()):target instanceof VintageEntity rover&&rover.applyLivery(user,p.pattern(),p.tint(),p.seat());
-            if(ok){LiveryTool.configure(user.getMainHandItem(),p.pattern(),p.tint(),p.seat());LiveryTool.applied(user);}
+            boolean ok=target instanceof PickupEntity truck?truck.applyLivery(user,p.design(),p.seat()):target instanceof VintageEntity rover&&rover.applyLivery(user,p.design(),p.seat());
+            if(ok){LiveryTool.applied(user);}
             else user.displayClientMessage(net.minecraft.network.chat.Component.literal("Stop the vehicle, stand nearby and hold the Livery Tool."),true);
            });c.setPacketHandled(true);
           },Optional.of(NetworkDirection.PLAY_TO_SERVER));

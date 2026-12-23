@@ -122,8 +122,6 @@ public final class SnowmobileClient {
         REVS.entrySet().removeIf(x->x.getValue().isStopped());
         Set<Integer> seen=new HashSet<>();
         for(Entity entity:mc.level.entitiesForRendering()){
-            if(entity instanceof PickupEntity p&&Math.abs(p.speed())>.07&&mc.player.distanceToSqr(p)<48*48)vehicleSpray(mc.level,p,p.grime());
-            if(entity instanceof VintageEntity j&&Math.abs(j.speed())>.07&&mc.player.distanceToSqr(j)<48*48)vehicleSpray(mc.level,j,j.grime());
             if(entity instanceof SnowmobileEntity e){
                 seen.add(e.getId());
                 if(e.engine()&&!SOUNDS.containsKey(e.getId())){
@@ -137,17 +135,6 @@ public final class SnowmobileClient {
             }
         }
         TRAIL_POS.keySet().retainAll(seen);
-    }
-    private static void vehicleSpray(ClientLevel l,Entity e,int grime){
-        if((e.tickCount&1)!=0)return;
-        var ground=l.getBlockState(net.minecraft.core.BlockPos.containing(e.getX(),e.getY()-.10,e.getZ()));
-        boolean snow=ground.is(Blocks.SNOW)||ground.is(Blocks.SNOW_BLOCK)||ground.is(Blocks.POWDER_SNOW)||(grime&255)>35;
-        boolean mud=ground.is(Blocks.DIRT)||ground.is(Blocks.GRASS_BLOCK)||ground.is(Blocks.MUD)||ground.is(Blocks.DIRT_PATH)||((grime>>8)&255)>35;
-        if(!snow&&!mud)return;
-        Vec3 back=Vec3.directionFromRotation(0,e.getYRot()).scale(-1);Vec3 side=new Vec3(back.z,0,-back.x);
-        for(double sign:new double[]{-1,1}){Vec3 q=e.position().add(back.scale(1.20)).add(side.scale(sign*.95)).add(0,.1,0);
-          l.addParticle(new BlockParticleOption(ParticleTypes.BLOCK,(snow?Blocks.SNOW_BLOCK:Blocks.MUD).defaultBlockState()),q.x,q.y,q.z,back.x*.14+side.x*sign*.07,.12,back.z*.14+side.z*sign*.07);
-        }
     }
     private static void snowTrail(ClientLevel level,SnowmobileEntity e,Vec3 previous,Vec3 now){
         float speed=Math.abs(e.speed());
