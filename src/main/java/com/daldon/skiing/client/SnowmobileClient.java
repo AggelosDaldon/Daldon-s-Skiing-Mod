@@ -1,6 +1,7 @@
 package com.daldon.skiing.client;
 
 import com.daldon.skiing.*;
+import com.daldon.skiing.client.model.*;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -28,6 +29,12 @@ public final class SnowmobileClient {
     @Mod.EventBusSubscriber(modid=Skiing.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
     public static final class Registration{
         @SubscribeEvent public static void keys(net.minecraftforge.client.event.RegisterKeyMappingsEvent e){e.register(ALPINE_DRIFT);}
+        @SubscribeEvent public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e){
+            e.registerLayerDefinition(BlackSnowmobileModel.LAYER,BlackSnowmobileModel::createBodyLayer);
+            e.registerLayerDefinition(WideSnowplowAttachmentModel.LAYER,WideSnowplowAttachmentModel::createBodyLayer);
+            e.registerLayerDefinition(WarningBeaconAttachmentModel.LAYER,WarningBeaconAttachmentModel::createBodyLayer);
+            e.registerLayerDefinition(CargoSledAttachmentModel.LAYER,CargoSledAttachmentModel::createBodyLayer);
+        }
         @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e){
             e.registerEntityRenderer(Skiing.SNOWMOBILE_ENTITY.get(),SnowmobileRenderer::new);
             e.registerEntityRenderer(Skiing.ALPINE.get(),AlpineRenderer::new);

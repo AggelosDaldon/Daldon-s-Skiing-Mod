@@ -27,7 +27,7 @@ import net.minecraftforge.network.NetworkHooks;
 public final class SnowmobileEntity extends Entity {
     private static final TagKey<Block> SNOW_SURFACES = TagKey.create(Registries.BLOCK, new ResourceLocation(Skiing.ID,"snowmobile_snow"));
     public static final float MODEL_SCALE = 1.27F;
-    public static final double SEAT_Y = 0.06, SEAT_Z = 0.30;
+    public static final double SEAT_Y = 0.20, SEAT_Z = 0.30;
     private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(SnowmobileEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DRIFT_CHARGE = SynchedEntityData.defineId(SnowmobileEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> BOOSTING = SynchedEntityData.defineId(SnowmobileEntity.class, EntityDataSerializers.BOOLEAN);
@@ -45,9 +45,11 @@ public final class SnowmobileEntity extends Entity {
     private java.util.UUID trailer;
     private BlockPos trailerLast;
     private float towVisual,previousTowVisual;
+    private float plowVisual=1f,previousPlowVisual=1f;
+    public float plowLift(float partial){return Mth.lerp(partial,previousPlowVisual,plowVisual);}
     public boolean ownsTrailer(SnowTrailer t){return trailer!=null&&trailer.equals(t.getUUID());}
     public float trailerAngle(float partial){return level().isClientSide?Mth.lerp(partial,previousTowVisual,towVisual):entityData.get(TOW_ANGLE);}
-    @Override public AABB getBoundingBoxForCulling(){return attachment(16)?getBoundingBox().inflate(4,1,4):super.getBoundingBoxForCulling();}
+    @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(attachment(16)?4.5:2,1,attachment(16)?4.5:2);}
     private void updateTrailer(){
         if(trailer==null||!(level() instanceof net.minecraft.server.level.ServerLevel server))return;
         if(server.getEntity(trailer) instanceof SnowTrailer tow){
@@ -173,6 +175,7 @@ public final class SnowmobileEntity extends Entity {
     @Override public void tick(){
         super.tick();
         if(level().isClientSide){
+            previousPlowVisual=plowVisual;plowVisual=Mth.approach(plowVisual,attachment(2)?0f:1f,.2f);
             previousTowVisual=towVisual;towVisual=Mth.approach(towVisual,entityData.get(TOW_ANGLE),18F);
             previousTrackDistance=trackDistance;trackDistance+=speed();
             prevPitchVisual=pitchVisual;prevRollVisual=rollVisual;prevHeightVisual=heightVisual;
@@ -212,7 +215,7 @@ public final class SnowmobileEntity extends Entity {
         if(attachment(2)||attachment(16))terrain=new SnowmobilePhysics.Surface(Math.min(terrain.topSpeed()*(attachment(16)?.82f:1f),attachment(2)?.25f:1f),terrain.grip(),terrain.rollingDrag());
         if(attachment(2)&&driver!=null&&driver.mayBuild()&&Math.abs(speed())>.02f){
           Vec3 f=Vec3.directionFromRotation(0,getYRot()),side=new Vec3(f.z,0,-f.x);
-          for(int i=-1;i<=1;i++)for(int dy=0;dy<=1;dy++){BlockPos pos=BlockPos.containing(position().add(f.scale(1.7)).add(side.scale(i*.65)).add(0,dy-.22,0));var state=level().getBlockState(pos);
+          for(int i=-1;i<=1;i++)for(int dy=0;dy<=1;dy++){BlockPos pos=BlockPos.containing(position().add(f.scale(2.18)).add(side.scale(i*.72)).add(0,dy-.22,0));var state=level().getBlockState(pos);
           if(state.getBlock() instanceof SnowLayerBlock&&net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(level(),((net.minecraft.server.level.ServerPlayer)driver).gameMode.getGameModeForPlayer(),(net.minecraft.server.level.ServerPlayer)driver,pos)!=-1)level().destroyBlock(pos,false,driver);}
         }
         if(attachment(2))physics.limitBoost();

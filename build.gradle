@@ -9,7 +9,7 @@ plugins {
 apply plugin: 'org.spongepowered.mixin'
 mixin { add sourceSets.main, 'daldonsskiing.refmap.json'; config 'daldonsskiing.mixins.json' }
 group = 'com.daldon.skiing'
-version = '0.1.10'
+version = '0.1.11'
 base { archivesName = 'Daldons-Skiing-1.20.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft {
@@ -41,4 +41,31 @@ tasks.register('decodeWinterAssets') {
 tasks.named('processResources') {
     dependsOn 'decodeWinterAssets'
     from({ zipTree(winterZip.get().asFile) })
+}
+
+// A single neutral copy serves the existing 15 non-black dye variants. The supplied
+// original atlas is used unmodified for all non-painted parts and the black sled.
+def neutralSnowmobile = layout.buildDirectory.file('generated/snowmobile/snowmobile_dye.png')
+tasks.register('generateSnowmobileDye') {
+    def source = file('src/main/resources/assets/daldonsskiing/textures/entity/black_snowmobile.png')
+    inputs.file(source)
+    outputs.file(neutralSnowmobile)
+    doLast {
+        def img = javax.imageio.ImageIO.read(source)
+        def out = new java.awt.image.BufferedImage(img.width, img.height, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        for(int y=0;y<img.height;y++) for(int x=0;x<img.width;x++) {
+            int c=img.getRGB(x,y), a=(c >>> 24)&255
+            if(a==0) continue
+            int l=(int)(.2126*((c>>16)&255)+.7152*((c>>8)&255)+.0722*(c&255))
+            int v=Math.min(255,Math.max(30,100+l*3))
+            out.setRGB(x,y,(a<<24)|(v<<16)|(v<<8)|v)
+        }
+        def dst = neutralSnowmobile.get().asFile
+        dst.parentFile.mkdirs()
+        javax.imageio.ImageIO.write(out,'png',dst)
+    }
+}
+tasks.named('processResources') {
+    dependsOn 'generateSnowmobileDye'
+    from(neutralSnowmobile) { into 'assets/daldonsskiing/textures/entity' }
 }

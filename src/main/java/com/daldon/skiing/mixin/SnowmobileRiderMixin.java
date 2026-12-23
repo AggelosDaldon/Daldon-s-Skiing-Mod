@@ -36,11 +36,11 @@ public abstract class SnowmobileRiderMixin {
     }
     @Unique private static void gadgets$aim(net.minecraft.client.model.geom.ModelPart arm,int side,float turn){
         // Grip centers relative to the steering pivot, transformed to player pixels.
-        double gripX=side*.39*Math.cos(turn);
-        double gripZ=side*.39*Math.sin(turn)+.25;
+        double gripX=side*.50*Math.cos(turn)-.09375*Math.sin(turn);
+        double gripZ=side*.50*Math.sin(turn)-.09375*Math.cos(turn)+.1875;
         double scale=16/.9375;
         double x=gripX*scale-arm.x;
-        double y=(SnowmobileEntity.SEAT_Y+1.50-1.24)*scale-arm.y;
+        double y=(SnowmobileEntity.SEAT_Y+1.50-1.3125)*scale-arm.y;
         double z=-(gripZ+SnowmobileEntity.SEAT_Z)*scale-arm.z;
         arm.xRot=(float)Math.atan2(z,Math.hypot(x,y));
         arm.yRot=0;

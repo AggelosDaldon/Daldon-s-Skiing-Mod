@@ -20,12 +20,12 @@ public final class SnowTrailer extends Entity {
  public SnowTrailer(EntityType<? extends SnowTrailer> t,Level l){super(t,l);setNoGravity(true);}
  @Override protected void defineSynchedData(){entityData.define(PARENT_ID,-1);}
  public int parentId(){return entityData.get(PARENT_ID);}
- public static final double HITCH=1.48,DRAWBAR=1.31;
+ public static final double HITCH=114.0/64.0,DRAWBAR=100.0/64.0;
  public void follow(SnowmobileEntity sled){
   entityData.set(PARENT_ID,sled.getId());
   Vec3 h=sled.position().subtract(Vec3.directionFromRotation(0,sled.getYRot()).scale(HITCH));
   Vec3 toward=h.subtract(position());float target=toward.horizontalDistance()<.05?sled.getYRot():(float)Math.toDegrees(Math.atan2(-toward.x,toward.z));
-  float articulation=net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(target-sled.getYRot()),-55,55);
+  float articulation=net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(target-sled.getYRot()),-35,35);
   setYRot(net.minecraft.util.Mth.approachDegrees(getYRot(),sled.getYRot()+articulation,18));
   Vec3 q=h.subtract(Vec3.directionFromRotation(0,getYRot()).scale(DRAWBAR));
   // Articulated hitch is a constraint, not a second independently collision-driven vehicle.
