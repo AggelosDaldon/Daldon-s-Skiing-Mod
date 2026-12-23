@@ -24,6 +24,7 @@ public final class SnowmobileClient {
     public static final net.minecraft.client.KeyMapping ALPINE_DRIFT=new net.minecraft.client.KeyMapping("key.daldonsskiing.drift",org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT,"key.categories.daldonsskiing");
     private static int previous=-1, lastVehicle=-1, ticks;
     private static boolean cockpitHeld;
+    private static PickupEntity cameraTruck;private static float cameraTruckYaw;
     private static ClientLevel lastLevel;
     private static final Map<Integer,EngineSound> SOUNDS=new HashMap<>(), REVS=new HashMap<>();
     private static final Map<Integer,Vec3> TRAIL_POS=new HashMap<>();
@@ -48,9 +49,9 @@ public final class SnowmobileClient {
         if(!event.isUseItem()||event.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND)return;
         var mc=Minecraft.getInstance();if(mc.player==null||mc.screen!=null)return;
         var hit=SnowmobilePicking.select(mc.player);var pickup=PickupPicking.select(mc.player);
-        if(pickup!=null&&(hit==null||pickup.distance()<hit.distance())){
+        if(pickup!=null&&(mc.player.getVehicle()==pickup.entity()||hit==null||pickup.distance()<hit.distance())){
          event.setCanceled(true);event.setSwingHand(true);
-         if(PickupPicking.isCockpit(pickup.part())){
+         if(PickupPicking.isCockpit(pickup.part())||mc.player.getVehicle()==pickup.entity()&&PickupPicking.isInteriorDoor(pickup.part())){
           if(cockpitHeld)return;cockpitHeld=true;
          }
          SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.PickupAction(pickup.entity().getId(),pickup.part()));return;
@@ -68,7 +69,19 @@ public final class SnowmobileClient {
             for(var s:REVS.values())mc.getSoundManager().stop(s);
             SOUNDS.clear();REVS.clear();TRAIL_POS.clear();lastLevel=mc.level;previous=-1;lastVehicle=-1;
         }
-        if(mc.player==null||mc.level==null)return;
+        if(mc.player==null||mc.level==null){cameraTruck=null;return;}
+        if(mc.player.getVehicle() instanceof PickupEntity truck){
+           float yaw=truck.getYRot();
+           if(cameraTruck==truck&&ClientOptions.PICKUP_FOLLOW_CAMERA.get()){
+             var mode=ClientOptions.CAMERA.get();
+             boolean cameraSteering=truck.driver()==mc.player&&(mode==ClientOptions.Steering.ALWAYS||mode==ClientOptions.Steering.HOLD_CTRL&&net.minecraft.client.gui.screens.Screen.hasControlDown());
+             if(!cameraSteering){
+               float delta=PickupRules.cameraYawDelta(cameraTruckYaw,yaw);
+               if(Math.abs(delta)<45f){mc.player.setYRot(mc.player.getYRot()+delta);mc.player.setYHeadRot(mc.player.getYHeadRot()+delta);}
+             }
+           }
+           cameraTruck=truck;cameraTruckYaw=yaw;
+        }else cameraTruck=null;
         if(mc.player.getVehicle() instanceof SnowmobileEntity || mc.player.getVehicle() instanceof AlpineEntity || mc.player.getVehicle() instanceof PickupEntity){
             Entity e=mc.player.getVehicle();
             int keys=0;

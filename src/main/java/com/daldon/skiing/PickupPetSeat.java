@@ -5,8 +5,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -18,8 +16,8 @@ public final class PickupPetSeat {
  private static final String PET="DaldonPickupSelectedPet",TIME="DaldonPickupSelectedPetTime";
  private PickupPetSeat(){}
  private static boolean eligible(ServerPlayer p,Mob mob){
-  return !(mob instanceof Enemy)&&!(mob instanceof TamableAnimal pet&&pet.isTame()&&!pet.isOwnedBy(p))
-   &&mob.getBbWidth()<=.9f&&mob.getBbHeight()<=1.25f&&mob.isAlive()&&!mob.isPassenger()&&!mob.isVehicle();
+  // The actual leash holder is checked when loading. Do not filter by species, size or taming.
+  return mob.isAlive()&&!mob.isPassenger()&&!mob.isVehicle();
  }
  private static void select(PlayerInteractEvent event,net.minecraft.world.entity.Entity target){
   if(event.getHand()!=InteractionHand.MAIN_HAND||!(event.getEntity() instanceof ServerPlayer p)||!(target instanceof Mob mob)
@@ -41,7 +39,7 @@ public final class PickupPetSeat {
   }
   // Also support pets already on a lead before this interaction, without selecting a random mob
   // if several are tied to the player. The lead can be the last one consumed by vanilla.
-  if(p.getMainHandItem().is(Items.LEAD)){
+  {
    var pets=p.level().getEntitiesOfClass(Mob.class,truck.getBoundingBox().inflate(5),m->eligible(p,m)&&m.getLeashHolder()==p);
    if(pets.size()==1)return pets.get(0);
   }

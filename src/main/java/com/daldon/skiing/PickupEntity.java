@@ -39,7 +39,7 @@ public final class PickupEntity extends Entity {
  private float lyaw,damage,posePitch,poseRoll,poseHeight;
  private final float[] opening=new float[3],previousOpening=new float[3];
  private float wheel,previousWheel,visualPitch,visualRoll,visualHeight,prevPitch,prevRoll,prevHeight,visualSteer,prevSteer;
- public PickupEntity(EntityType<? extends PickupEntity> t,Level l){super(t,l);setMaxUpStep(1.0f);blocksBuilding=true;cargo.addListener(c->updateLoad());}
+ public PickupEntity(EntityType<? extends PickupEntity> t,Level l){super(t,l);setMaxUpStep(PickupRules.MAX_STEP_UP);blocksBuilding=true;cargo.addListener(c->updateLoad());}
  @Override protected void defineSynchedData(){entityData.define(COLOR,-1);entityData.define(OPEN,0);entityData.define(LOAD,0);entityData.define(SPEED,0f);entityData.define(STEER,0f);entityData.define(PITCH,0f);entityData.define(ROLL,0f);entityData.define(HEIGHT,0f);entityData.define(ENGINE,false);entityData.define(SWITCHES,0);entityData.define(EQUIPMENT,0);entityData.define(BRAKE,false);}
  public int color(){return entityData.get(COLOR);}
  public void setColor(int id){entityData.set(COLOR,id>=0&&id<16?id:-1);}
@@ -47,7 +47,7 @@ public final class PickupEntity extends Entity {
  public boolean engine(){return entityData.get(ENGINE);}
  public boolean switchOn(int bit){return (entityData.get(SWITCHES)&bit)!=0;}
  public boolean lights(){return switchOn(LIGHT_MAIN);}
- public boolean hasEquipment(PickupEquipment gear){return (entityData.get(EQUIPMENT)&gear.bit)!=0;}
+ public boolean hasEquipment(PickupEquipment gear){return !gear.optional()||(entityData.get(EQUIPMENT)&gear.bit)!=0;}
  public boolean roofLights(){return hasEquipment(PickupEquipment.ROOF_LIGHTS)&&switchOn(LIGHT_ROOF);}
  public boolean beacon(){return hasEquipment(PickupEquipment.BEACON)&&switchOn(LIGHT_BEACON);}
  public boolean plowDown(){return hasEquipment(PickupEquipment.PLOW)&&switchOn(PLOW_DOWN);}
@@ -69,7 +69,7 @@ public final class PickupEntity extends Entity {
  private boolean loadPet(ServerPlayer player,Mob mob){
   if(pet()!=null||getPassengers().size()>=2||!open(RIGHT)&&!open(LEFT))return false;
   boolean wasOrdered=mob instanceof TamableAnimal t&&t.isOrderedToSit(),wasSitting=mob instanceof TamableAnimal t&&t.isInSittingPose();
-  if(!mob.startRiding(this))return false;
+  if(mob.getLeashHolder()!=player||!mob.isAlive()||mob.isPassenger()||mob.isVehicle()||!mob.startRiding(this,true))return false;
   petPassenger=mob.getUUID();petLoader=player.getUUID();petWasOrdered=wasOrdered;petWasSitting=wasSitting;
   if(mob.isLeashed())mob.dropLeash(true,true);
   if(mob instanceof TamableAnimal t){t.setOrderedToSit(true);t.setInSittingPose(true);}
@@ -113,7 +113,7 @@ public final class PickupEntity extends Entity {
   double length=Math.hypot(dx,dz);if(length<.001)return false;
   Vec3 forward=new Vec3(dx/length,0,dz/length);Vec3 nose=position().add(forward.scale(1.90+length));
   // Narrow upper bumper probe avoids driving through walls beyond the central collision box.
-  AABB probe=new AABB(nose.x-.39,nose.y+1.02,nose.z-.39,nose.x+.39,nose.y+1.76,nose.z+.39);
+  AABB probe=new AABB(nose.x-.39,nose.y+PickupRules.MAX_STEP_UP+.015,nose.z-.39,nose.x+.39,nose.y+2.18,nose.z+.39);
   return level().getBlockCollisions(this,probe).iterator().hasNext();
  }
  @Override public void tick(){
@@ -139,6 +139,7 @@ public final class PickupEntity extends Entity {
   boolean movingInput=powered&&(controls&3)!=0;
   int closing=PickupRules.autoCloseMask(driver!=null,movingInput||Math.abs(speed())>.045f);for(int bit:new int[]{LEFT,RIGHT,GATE})if((closing&bit)!=0)setOpen(bit,false);
   boolean on=supported(),near=!on&&!water&&!isNoGravity()&&TerrainPose.isStepDown(supportDrop());
+  if(on)setOnGround(true);
   Block block=ground();boolean snow=block instanceof SnowLayerBlock||block==Blocks.SNOW_BLOCK||block==Blocks.POWDER_SNOW||block.defaultBlockState().is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,new net.minecraft.resources.ResourceLocation(Skiing.ID,"snowmobile_snow")));
   boolean ice=block==Blocks.ICE||block==Blocks.PACKED_ICE||block==Blocks.BLUE_ICE||block==Blocks.FROSTED_ICE;
   SnowmobilePhysics.Surface surface=ice?SnowmobilePhysics.ICE:snow?SnowmobilePhysics.SNOW:SnowmobilePhysics.LAND;
@@ -219,6 +220,14 @@ public final class PickupEntity extends Entity {
  @Override public ItemStack getPickResult(){return asItem();}
  public InteractionResult interactPart(Player p,int part){
   if(p.isSpectator())return InteractionResult.PASS;
+  // Occupants may interact with either real hinged door, including the open panel, from inside.
+  if(p.getVehicle()==this&&PickupPicking.isInteriorDoor(part)){
+   if(level().isClientSide)return InteractionResult.SUCCESS;
+   if(tickCount-lastCockpitUse<4)return InteractionResult.CONSUME;
+   lastCockpitUse=tickCount;
+   if(Math.abs(speed())>.05f){p.displayClientMessage(Component.literal("Stop the pickup before opening a door."),true);return InteractionResult.CONSUME;}
+   toggle(part);return InteractionResult.CONSUME;
+  }
   if(PickupPicking.isCockpit(part)){
    if(driver()!=p)return InteractionResult.PASS;
    if(level().isClientSide)return InteractionResult.SUCCESS;
@@ -281,10 +290,10 @@ public final class PickupEntity extends Entity {
     }
    }
    if(p.isShiftKeyDown()&&p.getMainHandItem().isEmpty()&&!isVehicle()&&cargo.isEmpty()&&p.mayBuild()){
-    ItemStack s=asItem();if(!p.addItem(s))p.drop(s,false);for(PickupEquipment installed:PickupEquipment.values())if(hasEquipment(installed)){ItemStack item=new ItemStack(installed.item());if(!p.addItem(item))p.drop(item,false);}discard();return InteractionResult.CONSUME;
+    ItemStack s=asItem();if(!p.addItem(s))p.drop(s,false);for(PickupEquipment installed:PickupEquipment.values())if(installed.optional()&&hasEquipment(installed)){ItemStack item=new ItemStack(installed.item());if(!p.addItem(item))p.drop(item,false);}discard();return InteractionResult.CONSUME;
    }
    if(!open(LEFT)&&!open(RIGHT)){p.displayClientMessage(Component.literal("Open a door first, then click inside the cabin."),true);return InteractionResult.CONSUME;}
-   if(getPassengers().size()<2&&p.startRiding(this)){setOpen(GATE,false);p.displayClientMessage(Component.literal("Right-click the ignition key to start • W/S: drive/reverse • A/D: steer • Shift: exit"),true);}
+   if(getPassengers().size()<2&&p.startRiding(this)){setOpen(GATE,false);p.displayClientMessage(Component.literal("Right-click ignition / door handles • W/S: drive/reverse • A/D: steer • Shift: exit"),true);}
    return InteractionResult.CONSUME;
   }
   return InteractionResult.PASS;
@@ -299,7 +308,7 @@ public final class PickupEntity extends Entity {
   if(s.getEntity() instanceof Player p&&!p.mayBuild())return false;
   damage+=amount;if(damage>=30||s.getEntity() instanceof Player p&&p.getAbilities().instabuild){
    ejectPassengers();Containers.dropContents(level(),this,cargo);
-   if(level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)&&!(s.getEntity() instanceof Player p&&p.getAbilities().instabuild)){spawnAtLocation(asItem());for(PickupEquipment gear:PickupEquipment.values())if(hasEquipment(gear))spawnAtLocation(new ItemStack(gear.item()));}discard();
+   if(level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)&&!(s.getEntity() instanceof Player p&&p.getAbilities().instabuild)){spawnAtLocation(asItem());for(PickupEquipment gear:PickupEquipment.values())if(gear.optional()&&hasEquipment(gear))spawnAtLocation(new ItemStack(gear.item()));}discard();
   }return true;
  }
  private void clearUnavailableSwitches(){
@@ -319,7 +328,7 @@ public final class PickupEntity extends Entity {
  @Override protected void readAdditionalSaveData(CompoundTag t){
   if(t.hasUUID("PetPassenger")){petPassenger=t.getUUID("PetPassenger");petLoader=t.hasUUID("PetLoader")?t.getUUID("PetLoader"):null;petWasOrdered=t.getBoolean("PetWasOrdered");petWasSitting=t.getBoolean("PetWasSitting");}
   // Previously placed 0.1.14 trucks already owned all of these visible parts.
-  entityData.set(EQUIPMENT,t.contains("Equipment")?t.getInt("Equipment")&PickupEquipment.ALL:PickupEquipment.ALL);
+  entityData.set(EQUIPMENT,t.contains("Equipment")?t.getInt("Equipment")&PickupEquipment.OPTIONAL:PickupEquipment.OPTIONAL);
   entityData.set(ENGINE,t.getBoolean("Engine"));entityData.set(SWITCHES,t.getInt("Switches")&15);clearUnavailableSwitches();
   setColor(t.contains("Color")?t.getInt("Color"):-1);entityData.set(OPEN,t.getInt("Open")&7);damage=t.getFloat("Damage");
   ListTag items=t.getList("Cargo",10);for(int i=0;i<items.size();i++){CompoundTag q=items.getCompound(i);int slot=q.getInt("Slot");if(slot>=0&&slot<CARGO_SIZE)cargo.setItem(slot,ItemStack.of(q));}updateLoad();

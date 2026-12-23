@@ -6,6 +6,7 @@ import net.minecraft.world.phys.*;
 public final class PickupPicking {
  private PickupPicking(){}
  public static final int CABIN=8,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36;
+ public static boolean isInteriorDoor(int part){return part==PickupEntity.LEFT||part==PickupEntity.RIGHT;}
  public static boolean isCockpit(int part){return part>=IGNITION&&part<=SWITCH_4;}
  public record Selection(PickupEntity entity,int part,double distance){}
  /** Exact local four-times model grid, including the chassis inclination. */
@@ -17,17 +18,27 @@ public final class PickupPicking {
   double d=(box.contains(a)?0:box.clip(a,b).map(a::distanceTo).orElse(Double.POSITIVE_INFINITY))/64;
   if(d>max||old!=null&&d>=old.distance)return old;return new Selection(e,part,d);
  }
+ private static Selection door(Selection best,PickupEntity e,int side,Vec3 a,Vec3 b,double max){
+  int part=side<0?PickupEntity.LEFT:PickupEntity.RIGHT;
+  Vec3 pivot=new Vec3(side*64,-55,-47);
+  float angle=(float)Math.toRadians(side*65*e.door(part,1));
+  Vec3 da=a.subtract(pivot).yRot(-angle),db=b.subtract(pivot).yRot(-angle);
+  // Cover frame, glass, inside handle and outside handle; no whole-vehicle hitbox.
+  return volume(best,e,part,da,db,new AABB(side<0?-5:-10,-94,-3,side<0?10:5,3,80),max);
+ }
  public static Selection select(Player p){
   if(p.isSpectator())return null;
   if(p.getVehicle() instanceof PickupEntity truck){
-   if(truck.driver()!=p)return null;
-   // The supplied 1:1 model pivot grid is multiplied by four, Y inverted.
-   Vec3 eye=p.getEyePosition(),end=eye.add(p.getViewVector(1).scale(2.5));
+   // Use the same animated hinge geometry for people inside and outside.
+   double reach=3.35;Vec3 eye=p.getEyePosition(),end=eye.add(p.getViewVector(1).scale(reach));
    Vec3 a=model(truck,eye),b=model(truck,end);Selection best=null;
-   best=volume(best,truck,IGNITION,a,b,new AABB(-17,-83,-34,-9,-76,-24),2.5);
-   for(int i=0;i<4;i++){double x=-18+i*12;
-    best=volume(best,truck,SWITCH_1+i,a,b,new AABB(x-4,-147,-39,x+4,-137,-27),2.5);
+   if(truck.driver()==p){
+    best=volume(best,truck,IGNITION,a,b,new AABB(-17,-83,-34,-9,-76,-24),reach);
+    for(int i=0;i<4;i++){double x=-18+i*12;
+     best=volume(best,truck,SWITCH_1+i,a,b,new AABB(x-4,-147,-39,x+4,-137,-27),reach);
+    }
    }
+   for(int side:new int[]{-1,1})best=door(best,truck,side,a,b,reach);
    return best;
   }
   if(p.isPassenger())return null;
@@ -43,18 +54,11 @@ public final class PickupPicking {
    // Mounts and accessory geometry use the supplied 4x model coordinates.
    // The tool can target the actual fitted hardware rather than the chassis.
    if(p.getMainHandItem().is(Skiing.ATTACHMENT_TOOL.get())){
-    if(e.hasEquipment(PickupEquipment.BED_BAR))best=volume(best,e,PickupEquipment.BED_BAR.part,from,to,new AABB(-65,-148,35,65,-80,80),max);
     if(e.hasEquipment(PickupEquipment.BEACON))best=volume(best,e,PickupEquipment.BEACON.part,from,to,new AABB(-12,-179,20,12,-157,42),max);
     if(e.hasEquipment(PickupEquipment.ROOF_LIGHTS))best=volume(best,e,PickupEquipment.ROOF_LIGHTS.part,from,to,new AABB(-43,-174,-53,43,-151,-30),max);
     if(e.hasEquipment(PickupEquipment.PLOW))best=volume(best,e,PickupEquipment.PLOW.part,from,to,new AABB(-122,-46,-171,122,1,-152),max);
    }
-   for(int side:new int[]{-1,1}){
-    int part=side<0?PickupEntity.LEFT:PickupEntity.RIGHT;
-    Vec3 pivot=new Vec3(side*64,-55,-47);
-    float angle=(float)Math.toRadians(side*65*e.door(part,1));
-    Vec3 da=from.subtract(pivot).yRot(-angle),db=to.subtract(pivot).yRot(-angle);
-    best=volume(best,e,part,da,db,new AABB(side<0?-5:-10,-94,-3,side<0?10:5,3,80),max);
-   }
+   for(int side:new int[]{-1,1})best=door(best,e,side,from,to,max);
    Vec3 hinge=new Vec3(0,-65,134);
    float angle=(float)Math.toRadians(-90*e.door(PickupEntity.GATE,1));
    best=volume(best,e,PickupEntity.GATE,from.subtract(hinge).xRot(angle),to.subtract(hinge).xRot(angle),new AABB(-57,-26,-8,57,3,3),max);

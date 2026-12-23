@@ -10,14 +10,15 @@ final class PickupTerrain {
   Vec3 p=e.position().add(new Vec3(side,0,forward).yRot((float)-Math.toRadians(e.getYRot())));
   var level=e.level();double top=Double.NEGATIVE_INFINITY;boolean soft=false;
   int x=net.minecraft.util.Mth.floor(p.x),z=net.minecraft.util.Mth.floor(p.z);
-  for(int y=net.minecraft.util.Mth.floor(p.y+0.78);y>=net.minecraft.util.Mth.floor(p.y-1.15);y--){
+  if(!level.hasChunkAt(BlockPos.containing(p)))return new Contact(-.58,false,false);
+  for(int y=net.minecraft.util.Mth.floor(p.y+PickupRules.MAX_STEP_UP);y>=net.minecraft.util.Mth.floor(p.y-1.15);y--){
    BlockPos k=new BlockPos(x,y,z);var state=level.getBlockState(k);
    if(state.hasProperty(SnowLayerBlock.LAYERS)){
     double h=y+state.getValue(SnowLayerBlock.LAYERS)/8d;
-    if(h<=p.y+.8&&h>top){top=h;soft=true;}
+    if(h<=PickupRules.canStep(Math.max(0,h-p.y))&&h>top){top=h;soft=true;}
    }
    for(var box:state.getCollisionShape(level,k).toAabbs()){
-    AABB b=box.move(k);if(p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ&&b.maxY<=p.y+.80&&b.maxY>top){top=b.maxY;soft=false;}
+    AABB b=box.move(k);if(p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ&&PickupRules.canStep(Math.max(0,b.maxY-p.y))&&b.maxY>top){top=b.maxY;soft=false;}
    }
   }
   return new Contact(Double.isFinite(top)?top-p.y:-.58,soft,Double.isFinite(top));

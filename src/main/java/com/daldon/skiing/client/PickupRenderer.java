@@ -22,16 +22,15 @@ public final class PickupRenderer extends EntityRenderer<PickupEntity> {
   // The model setter negates its argument; its X axis survives modelSpace unchanged.
   // Positive world-local +Z travel needs +X rotation at the bottom contact point.
   model.setWheels(-e.wheel(partial),-e.steer(partial)*(float)Math.toRadians(22));model.setSteeringWheel(e.steer(partial)*.55f);
-  model.setAttachments(e.hasEquipment(PickupEquipment.BED_BAR),e.hasEquipment(PickupEquipment.BEACON),e.hasEquipment(PickupEquipment.ROOF_LIGHTS),e.hasEquipment(PickupEquipment.PLOW));
+  model.setAttachments(true,e.hasEquipment(PickupEquipment.BEACON),e.hasEquipment(PickupEquipment.ROOF_LIGHTS),e.hasEquipment(PickupEquipment.PLOW));
   model.setIgnitionKey(e.ignition(partial));
   model.setRoofSwitch(1,e.lights());model.setRoofSwitch(2,e.roofLights());model.setRoofSwitch(3,e.beacon());model.setRoofSwitch(4,e.plowDown());
   model.setRoofSpotsLit(e.roofLights());model.setBeaconAngle(e.beaconAngle(partial),e.beacon());model.setPlowLift(e.plowLift(partial));
   boolean dyed=e.color()>=0&&DyeColor.byId(e.color())!=DyeColor.BLACK;int overlay=OverlayTexture.NO_OVERLAY;
   model.renderBase(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(BlackExpeditionPickupModel.TEXTURE)),light,overlay,dyed);
   if(dyed){int c=DyeColor.byId(e.color()).getFireworkColor();model.renderPaint(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(DYE)),light,overlay,((c>>16)&255)/255f,((c>>8)&255)/255f,(c&255)/255f);}
-  // No-cull transparent glass is always visible, including from the driver's seat.
-  var glass=buffers.getBuffer(RenderType.entityTranslucent(BlackExpeditionPickupModel.TEXTURE));
-  model.renderGlass(pose,glass,light,overlay);
+  // Queue the panes until AFTER the opaque rider models are rendered.
+  PickupGlassPass.enqueue(model,pose,e.door(PickupEntity.LEFT,partial),e.door(PickupEntity.RIGHT,partial),light);
   if(e.hasEquipment(PickupEquipment.BEACON)){
    var camera=net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(e.position());
    var local=camera.yRot((float)Math.toRadians(yaw));
@@ -39,7 +38,7 @@ public final class PickupRenderer extends EntityRenderer<PickupEntity> {
    float view=(float)Math.atan2(-local.x,-local.z);
    float pulse=e.beacon()?(float)Math.pow(Math.max(0,Math.cos(e.beaconAngle(partial)-view)),5):0;
    int lensLight=e.beacon()?LightTexture.pack(Math.max(LightTexture.block(light),7+(int)(8*pulse)),LightTexture.sky(light)):light;
-   model.renderBeaconLens(pose,glass,lensLight,overlay,e.beacon(),pulse);
+   model.renderBeaconLens(pose,buffers.getBuffer(RenderType.entityTranslucent(BlackExpeditionPickupModel.TEXTURE)),lensLight,overlay,e.beacon(),pulse);
   }
   pose.popPose();super.render(e,yaw,partial,pose,buffers,light);
  }

@@ -6,7 +6,8 @@ import net.minecraft.world.item.ItemStack;
 /** Independent optional equipment for the expedition vehicle. */
 public enum PickupEquipment {
  BED_BAR(1,40,"Bed sports bar"),BEACON(2,41,"Pickup beacon"),ROOF_LIGHTS(4,42,"Pickup roof lights"),PLOW(8,43,"Pickup snow plow");
- public static final int ALL=15;
+ public static final int ALL=15, OPTIONAL=ALL&~1;
+ public boolean optional(){return this!=BED_BAR;}
  public final int bit,part;
  public final String label;
  PickupEquipment(int bit,int part,String label){this.bit=bit;this.part=part;this.label=label;}
@@ -16,6 +17,6 @@ public enum PickupEquipment {
   case ROOF_LIGHTS->Skiing.PICKUP_ROOF_LIGHTS.get();
   case PLOW->Skiing.PICKUP_PLOW.get();
  };}
- public static PickupEquipment held(ItemStack stack){for(PickupEquipment gear:values())if(stack.is(gear.item()))return gear;return null;}
- public static PickupEquipment part(int part){for(PickupEquipment gear:values())if(gear.part==part)return gear;return null;}
+ public static PickupEquipment held(ItemStack stack){for(PickupEquipment gear:values())if(gear.optional()&&stack.is(gear.item()))return gear;return null;}
+ public static PickupEquipment part(int part){for(PickupEquipment gear:values())if(gear.optional()&&gear.part==part)return gear;return null;}
 }
