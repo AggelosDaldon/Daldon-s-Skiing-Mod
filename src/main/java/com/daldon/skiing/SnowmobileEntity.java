@@ -321,9 +321,24 @@ public final class SnowmobileEntity extends Entity {
         return new ItemStack(color()<0?Skiing.SNOWMOBILE.get():Skiing.SNOWMOBILE_COLORS.get(DyeColor.byId(color())).get());
     }
     @Override public ItemStack getPickResult(){return asItem();}
+    public InteractionResult interactPart(Player p,int part,InteractionHand hand){
+        if(part==SnowmobilePicking.BODY)return interact(p,hand);
+        if((part!=SnowmobilePicking.PLOW&&part!=SnowmobilePicking.BEACON)||!attachment(part)||!p.mayBuild())return InteractionResult.PASS;
+        ItemStack held=p.getItemInHand(hand);
+        if(held.isEmpty()){
+            if(!level().isClientSide){flag(part*2,!attachment(part*2));level().playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.LEVER_CLICK,net.minecraft.sounds.SoundSource.BLOCKS,.7f,1f);}
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if(held.is(Skiing.ATTACHMENT_TOOL.get())){
+            if(!level().isClientSide){flag(part,false);flag(part*2,false);ItemStack stack=new ItemStack(part==1?Skiing.PLOW_ITEM.get():Skiing.BEACON_ITEM.get());if(!p.addItem(stack))p.drop(stack,false);}
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        return InteractionResult.PASS;
+    }
     @Override public InteractionResult interactAt(Player p,Vec3 hit,InteractionHand hand){
-      if(p.getItemInHand(hand).isEmpty()&&p.mayBuild()){double front=hit.dot(Vec3.directionFromRotation(0,getYRot()));int b=attachment(4)&&(hit.y>1.2||front<-.60)?8:attachment(1)&&front>.55?2:0;if(b!=0){if(!level().isClientSide){flag(b,!attachment(b));level().playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.LEVER_CLICK,net.minecraft.sounds.SoundSource.BLOCKS,.7f,1f);}return InteractionResult.sidedSuccess(level().isClientSide);}}
-      return InteractionResult.PASS;
+        // Vanilla's chassis collision box is not the switch for the lamp or plow.
+        if(hand==InteractionHand.MAIN_HAND){var target=SnowmobilePicking.select(p);if(target!=null&&target.entity()==this&&target.part()!=SnowmobilePicking.BODY)return interactPart(p,target.part(),hand);}
+        return InteractionResult.PASS;
     }
     @Override public InteractionResult interact(Player player,InteractionHand hand){
         ItemStack held=player.getItemInHand(hand);

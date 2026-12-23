@@ -4,10 +4,22 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.*;
 import net.minecraftforge.network.simple.SimpleChannel;
 public final class SnowmobileNetwork {
-    private static final String VERSION="8";
+    private static final String VERSION="9";
     public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(new ResourceLocation(Skiing.ID,"snowmobile"),()->VERSION,VERSION::equals,VERSION::equals);
     public record Input(int keys){}
+    public record PartAction(int entity,int part){}
     public static void init(){
+        CHANNEL.registerMessage(3,PartAction.class,(p,b)->{b.writeVarInt(p.entity());b.writeByte(p.part());},
+          b->new PartAction(b.readVarInt(),b.readUnsignedByte()),(p,s)->{
+            var c=s.get();c.enqueueWork(()->{
+                var player=c.getSender();if(player==null)return;
+                var hit=SnowmobilePicking.select(player);
+                if(hit==null||hit.entity().getId()!=p.entity()||hit.part()!=p.part())return;
+                var hand=net.minecraft.world.InteractionHand.MAIN_HAND;
+                if(hit.entity() instanceof SnowmobileEntity sled)sled.interactPart(player,p.part(),hand);
+                else if(hit.entity() instanceof SnowTrailer trailer&&p.part()==SnowmobilePicking.TRAILER)trailer.interact(player,hand);
+            });c.setPacketHandled(true);
+          },Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(2,CableVisualData.CarSnapshot.class,(p,b)->{
           b.writeUtf(p.dimension());b.writeVarInt(p.cars().size());
           for(var car:p.cars()){b.writeVarInt(car.entityId());b.writeUUID(car.uuid());b.writeDouble(car.pos().x);b.writeDouble(car.pos().y);b.writeDouble(car.pos().z);b.writeFloat(car.yaw());b.writeVarInt(car.number());b.writeByte(car.side());b.writeFloat(car.door());b.writeBoolean(car.chair());b.writeFloat(car.hang());}

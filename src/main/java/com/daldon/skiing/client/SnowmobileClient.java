@@ -41,6 +41,13 @@ public final class SnowmobileClient {
             e.registerEntityRenderer(Skiing.TRAILER.get(),TrailerRenderer::new);
         }
     }
+    @SubscribeEvent public static void attachmentClick(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event){
+        if(!event.isUseItem()||event.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND)return;
+        var mc=Minecraft.getInstance();if(mc.player==null||mc.screen!=null)return;
+        var hit=SnowmobilePicking.select(mc.player);if(hit==null)return;
+        event.setCanceled(true);event.setSwingHand(true);
+        SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.PartAction(hit.entity().getId(),hit.part()));
+    }
     @SubscribeEvent public static void fov(net.minecraftforge.client.event.ComputeFovModifierEvent event){if(event.getPlayer().isUsingItem()&&event.getPlayer().getUseItem().is(Skiing.SNOWBALL_LAUNCHER.get()))event.setNewFovModifier(.78f);}
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event){
         if(event.phase!=TickEvent.Phase.END)return;
