@@ -22,6 +22,14 @@ public abstract class SnowmobileRiderMixin {
             m.rightArm.xRot=-.35f;m.leftArm.xRot=-.35f;m.rightArm.zRot=.28f;m.leftArm.zRot=-.28f;
             return;
         }
+        if(entity.getVehicle() instanceof com.daldon.skiing.VintageEntity truck){
+            HumanoidModel<?> m=(HumanoidModel<?>)(Object)this;
+            m.body.xRot=0;m.body.yRot=0;m.body.zRot=0;
+            m.rightLeg.xRot=-1.38f;m.leftLeg.xRot=-1.38f;m.rightLeg.yRot=.07f;m.leftLeg.yRot=-.07f;m.rightLeg.zRot=.06f;m.leftLeg.zRot=-.06f;
+            if(truck.driver()==entity){float angle=truck.steer(1)*.55f;gadgets$vintageAim(m.rightArm,-1,angle);gadgets$vintageAim(m.leftArm,1,angle);}
+            else{m.rightArm.xRot=-.30f;m.leftArm.xRot=-.30f;m.rightArm.zRot=.09f;m.leftArm.zRot=-.09f;m.rightArm.yRot=0;m.leftArm.yRot=0;}
+            return;
+        }
         if(entity.getVehicle() instanceof com.daldon.skiing.PickupEntity truck){
             HumanoidModel<?> m=(HumanoidModel<?>)(Object)this;
             m.body.xRot=0;m.body.yRot=0;m.body.zRot=0;
@@ -41,6 +49,13 @@ public abstract class SnowmobileRiderMixin {
         model.rightLeg.xRot=-.38F;model.leftLeg.xRot=-.38F;
         model.rightLeg.yRot=0;model.leftLeg.yRot=0;
         model.rightLeg.zRot=.78F;model.leftLeg.zRot=-.78F;
+    }
+    @Unique private static void gadgets$vintageAim(net.minecraft.client.model.geom.ModelPart arm,int side,float angle){
+        double scale=16/.9375;
+        double gripX=side*(.125)*Math.cos(angle),gripY=1.28125+side*(.125)*Math.sin(angle),gripZ=.40625;
+        double x=gripX*scale-arm.x,y=(com.daldon.skiing.VintageEntity.SEAT_Y+1.50-gripY)*scale-arm.y;
+        double z=-(gripZ-com.daldon.skiing.VintageEntity.SEAT_Z)*scale-arm.z;
+        arm.xRot=(float)Math.atan2(z,Math.hypot(x,y));arm.yRot=0;arm.zRot=(float)-Math.atan2(x,y);
     }
     @Unique private static void gadgets$pickupAim(net.minecraft.client.model.geom.ModelPart arm,int side,float angle){
         double scale=16/.9375;

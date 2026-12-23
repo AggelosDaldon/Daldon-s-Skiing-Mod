@@ -24,7 +24,7 @@ public final class SnowmobileClient {
     public static final net.minecraft.client.KeyMapping ALPINE_DRIFT=new net.minecraft.client.KeyMapping("key.daldonsskiing.drift",org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT,"key.categories.daldonsskiing");
     private static int previous=-1, lastVehicle=-1, ticks;
     private static boolean cockpitHeld;
-    private static PickupEntity cameraTruck;private static float cameraTruckYaw;
+    private static Entity cameraTruck;private static float cameraTruckYaw;
     private static ClientLevel lastLevel;
     private static final Map<Integer,EngineSound> SOUNDS=new HashMap<>(), REVS=new HashMap<>();
     private static final Map<Integer,Vec3> TRAIL_POS=new HashMap<>();
@@ -32,6 +32,8 @@ public final class SnowmobileClient {
     public static final class Registration{
         @SubscribeEvent public static void keys(net.minecraftforge.client.event.RegisterKeyMappingsEvent e){e.register(ALPINE_DRIFT);}
         @SubscribeEvent public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e){
+            e.registerLayerDefinition(NordicVintage4x4Model.LAYER,NordicVintage4x4Model::createBodyLayer);
+            e.registerLayerDefinition(NordicVintageTrailerModel.LAYER,NordicVintageTrailerModel::createBodyLayer);
             e.registerLayerDefinition(BlackExpeditionPickupModel.LAYER,BlackExpeditionPickupModel::createBodyLayer);
             e.registerLayerDefinition(BlackSnowmobileModel.LAYER,BlackSnowmobileModel::createBodyLayer);
             e.registerLayerDefinition(WideSnowplowAttachmentModel.LAYER,WideSnowplowAttachmentModel::createBodyLayer);
@@ -39,6 +41,7 @@ public final class SnowmobileClient {
             e.registerLayerDefinition(CargoSledAttachmentModel.LAYER,CargoSledAttachmentModel::createBodyLayer);
         }
         @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e){
+            e.registerEntityRenderer(Skiing.VINTAGE_ENTITY.get(),VintageRenderer::new);
             e.registerEntityRenderer(Skiing.PICKUP_ENTITY.get(),PickupRenderer::new);
             e.registerEntityRenderer(Skiing.SNOWMOBILE_ENTITY.get(),SnowmobileRenderer::new);
             e.registerEntityRenderer(Skiing.ALPINE.get(),AlpineRenderer::new);
@@ -48,7 +51,12 @@ public final class SnowmobileClient {
     @SubscribeEvent public static void attachmentClick(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event){
         if(!event.isUseItem()||event.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND)return;
         var mc=Minecraft.getInstance();if(mc.player==null||mc.screen!=null)return;
-        var hit=SnowmobilePicking.select(mc.player);var pickup=PickupPicking.select(mc.player);
+        var hit=SnowmobilePicking.select(mc.player);var pickup=PickupPicking.select(mc.player);var vintage=VintagePicking.select(mc.player);
+        if(vintage!=null&&(mc.player.getVehicle()==vintage.entity()||(hit==null||vintage.distance()<hit.distance())&&(pickup==null||vintage.distance()<pickup.distance()))){
+         event.setCanceled(true);event.setSwingHand(true);if(cockpitHeld)return;cockpitHeld=true;
+         SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.VintageAction(vintage.entity().getId(),vintage.part()));return;
+        }
+        if(mc.player.getVehicle() instanceof VintageEntity)return;
         if(pickup!=null&&(mc.player.getVehicle()==pickup.entity()||hit==null||pickup.distance()<hit.distance())){
          event.setCanceled(true);event.setSwingHand(true);
          if(PickupPicking.isCockpit(pickup.part())||mc.player.getVehicle()==pickup.entity()&&PickupPicking.isInteriorDoor(pickup.part())){
@@ -63,18 +71,19 @@ public final class SnowmobileClient {
     @SubscribeEvent public static void tick(TickEvent.ClientTickEvent event){
         if(event.phase!=TickEvent.Phase.END)return;
         Minecraft mc=Minecraft.getInstance();
-        if(!mc.options.keyUse.isDown()||mc.player==null||!(mc.player.getVehicle() instanceof PickupEntity))cockpitHeld=false;
+        if(!mc.options.keyUse.isDown()||mc.player==null)cockpitHeld=false;
         if(mc.level!=lastLevel){
             for(var s:SOUNDS.values())mc.getSoundManager().stop(s);
             for(var s:REVS.values())mc.getSoundManager().stop(s);
             SOUNDS.clear();REVS.clear();TRAIL_POS.clear();lastLevel=mc.level;previous=-1;lastVehicle=-1;
         }
         if(mc.player==null||mc.level==null){cameraTruck=null;return;}
-        if(mc.player.getVehicle() instanceof PickupEntity truck){
+        if(mc.player.getVehicle() instanceof PickupEntity||mc.player.getVehicle() instanceof VintageEntity){
+           Entity truck=mc.player.getVehicle();
            float yaw=truck.getYRot();
            if(cameraTruck==truck&&ClientOptions.PICKUP_FOLLOW_CAMERA.get()){
              var mode=ClientOptions.CAMERA.get();
-             boolean cameraSteering=truck.driver()==mc.player&&(mode==ClientOptions.Steering.ALWAYS||mode==ClientOptions.Steering.HOLD_CTRL&&net.minecraft.client.gui.screens.Screen.hasControlDown());
+             boolean cameraSteering=(truck instanceof PickupEntity pe?pe.driver()==mc.player:((VintageEntity)truck).driver()==mc.player)&&(mode==ClientOptions.Steering.ALWAYS||mode==ClientOptions.Steering.HOLD_CTRL&&net.minecraft.client.gui.screens.Screen.hasControlDown());
              if(!cameraSteering){
                float delta=PickupRules.cameraYawDelta(cameraTruckYaw,yaw);
                if(Math.abs(delta)<45f){mc.player.setYRot(mc.player.getYRot()+delta);mc.player.setYHeadRot(mc.player.getYHeadRot()+delta);}
@@ -82,7 +91,7 @@ public final class SnowmobileClient {
            }
            cameraTruck=truck;cameraTruckYaw=yaw;
         }else cameraTruck=null;
-        if(mc.player.getVehicle() instanceof SnowmobileEntity || mc.player.getVehicle() instanceof AlpineEntity || mc.player.getVehicle() instanceof PickupEntity){
+        if(mc.player.getVehicle() instanceof SnowmobileEntity || mc.player.getVehicle() instanceof AlpineEntity || mc.player.getVehicle() instanceof PickupEntity || mc.player.getVehicle() instanceof VintageEntity){
             Entity e=mc.player.getVehicle();
             int keys=0;
             if(mc.screen==null){

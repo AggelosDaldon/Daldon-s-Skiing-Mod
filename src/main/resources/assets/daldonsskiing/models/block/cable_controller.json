@@ -1,9 +1,9 @@
 {
   "textures": {
     "case": "daldonsskiing:block/kiosk_case",
-    "trim": "daldonsskiing:block/console_trim",
-    "glass": "daldonsskiing:block/console_glass",
-    "screen": "daldonsskiing:block/controller_panel",
+    "trim": "daldonsskiing:block/kiosk_dark",
+    "glass": "daldonsskiing:block/control_screen_neutral",
+    "screen": "daldonsskiing:block/control_screen_neutral",
     "red": "daldonsskiing:block/console_red",
     "green": "daldonsskiing:block/console_green",
     "yellow": "daldonsskiing:block/console_yellow",

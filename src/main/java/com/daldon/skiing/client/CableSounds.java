@@ -13,7 +13,7 @@ public final class CableSounds {
  private static Loop active;
  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
   if(e.phase!=TickEvent.Phase.END)return;var mc=Minecraft.getInstance();
-  CableCabin nearest=null;double best=16*16;
+  CableCabin nearest=null;double best=24*24;
   if(mc.level!=null&&mc.player!=null)for(var entity:mc.level.entitiesForRendering())if(entity instanceof CableCabin c&&c.moving()&&!c.isRemoved()){
    double d=mc.player.distanceToSqr(c);if(d<best){best=d;nearest=c;}
   }
@@ -22,7 +22,7 @@ public final class CableSounds {
  }
  private static final class Loop extends AbstractTickableSoundInstance{
   final CableCabin cabin;
-  Loop(CableCabin c){super(Skiing.CABLE_MOTOR.get(),SoundSource.NEUTRAL,RandomSource.create());cabin=c;looping=true;delay=0;volume=.13f;pitch=1;x=c.getX();y=c.getY()+3;z=c.getZ();}
+  Loop(CableCabin c){super(Skiing.CABLE_MOTOR.get(),SoundSource.NEUTRAL,RandomSource.create());cabin=c;looping=true;delay=0;volume=.33f;pitch=c.chair()?1.10f:.94f;x=c.getX();y=c.getY()+3;z=c.getZ();}
   @Override public void tick(){if(cabin.isRemoved()||!cabin.moving()){stop();return;}x=cabin.getX();y=cabin.getY()+3;z=cabin.getZ();}
  }
 }

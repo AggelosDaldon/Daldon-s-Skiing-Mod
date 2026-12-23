@@ -1,0 +1,325 @@
+package com.daldon.skiing;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.syncher.*;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.*;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.phys.*;
+import net.minecraftforge.network.NetworkHooks;
+
+/** Independent vehicle: no inherited snowmobile state or attachment registrations. */
+public final class VintageEntity extends Entity {
+ public static final int CARGO_SIZE=54,LEFT=1,RIGHT=2,GATE=4;
+ public static final int LIGHT_ROOF=1,LIGHT_BEACON=2,PLOW_DOWN=4,LIGHT_MAIN=8;
+ public static final double DRIVER_X=6.5/16.0,SEAT_Y=VintageRules.SEAT_Y,SEAT_Z=2/16.0;
+ private static final EntityDataAccessor<Integer> COLOR=id(EntityDataSerializers.INT), OPEN=id(EntityDataSerializers.INT),LOAD=id(EntityDataSerializers.INT),SWITCHES=id(EntityDataSerializers.INT),EQUIPMENT=id(EntityDataSerializers.INT), ROOF_LOAD=id(EntityDataSerializers.INT), TRAILER_LOAD=id(EntityDataSerializers.INT);
+ private static final EntityDataAccessor<Float> SPEED=id(EntityDataSerializers.FLOAT),STEER=id(EntityDataSerializers.FLOAT),PITCH=id(EntityDataSerializers.FLOAT),ROLL=id(EntityDataSerializers.FLOAT),HEIGHT=id(EntityDataSerializers.FLOAT), TOW=id(EntityDataSerializers.FLOAT);
+ private static final EntityDataAccessor<Boolean> ENGINE=id(EntityDataSerializers.BOOLEAN),BRAKE=id(EntityDataSerializers.BOOLEAN);
+ private static <T> EntityDataAccessor<T> id(EntityDataSerializer<T> s){return SynchedEntityData.defineId(VintageEntity.class,s);}
+ private final SnowmobilePhysics physics=new SnowmobilePhysics();
+ final SimpleContainer cargo=new SimpleContainer(CARGO_SIZE), roof=new SimpleContainer(VintageRules.ROOF), trailer=new SimpleContainer(VintageRules.TRAILER);
+ private float oldTow,visualTow;
+ private int controls,lastInput=-100,lerpSteps,lastCockpitUse=-100;
+ private float ignitionVisual,previousIgnition,plowVisual=1f,previousPlow=1f,beaconAngle,previousBeacon;
+ private Player previousDriver;
+
+ private double lx,ly,lz,fallSpeed;
+ private float lyaw,damage,posePitch,poseRoll,poseHeight;
+ private final float[] opening=new float[3],previousOpening=new float[3];
+ private float wheel,previousWheel,visualPitch,visualRoll,visualHeight,prevPitch,prevRoll,prevHeight,visualSteer,prevSteer;
+ public VintageEntity(EntityType<? extends VintageEntity> t,Level l){super(t,l);setMaxUpStep(PickupRules.MAX_STEP_UP);blocksBuilding=true;cargo.addListener(c->updateLoad());roof.addListener(c->updateLoad());trailer.addListener(c->updateLoad());}
+ @Override protected void defineSynchedData(){entityData.define(COLOR,-1);entityData.define(OPEN,0);entityData.define(LOAD,0);entityData.define(SPEED,0f);entityData.define(STEER,0f);entityData.define(PITCH,0f);entityData.define(ROLL,0f);entityData.define(HEIGHT,0f);entityData.define(ENGINE,false);entityData.define(SWITCHES,0);entityData.define(EQUIPMENT,0);entityData.define(BRAKE,false);entityData.define(ROOF_LOAD,0);entityData.define(TRAILER_LOAD,0);entityData.define(TOW,0f);}
+ public int color(){return entityData.get(COLOR);}
+ public void setColor(int id){entityData.set(COLOR,id>=0&&id<16?id:-1);}
+ public float speed(){return entityData.get(SPEED);}
+ public boolean engine(){return entityData.get(ENGINE);}
+ public boolean switchOn(int bit){return (entityData.get(SWITCHES)&bit)!=0;}
+ public boolean lights(){return switchOn(LIGHT_MAIN);}
+ public boolean hasEquipment(VintageEquipment gear){return !gear.optional()||(entityData.get(EQUIPMENT)&gear.bit)!=0;}
+ public boolean roofLights(){return hasEquipment(VintageEquipment.ROOF_LIGHTS)&&switchOn(LIGHT_ROOF);}
+ public boolean beacon(){return hasEquipment(VintageEquipment.BEACON)&&switchOn(LIGHT_BEACON);}
+ public boolean plowDown(){return hasEquipment(VintageEquipment.PLOW)&&switchOn(PLOW_DOWN);}
+ public boolean anyLights(){return lights()||roofLights()||beacon();}
+ public float ignition(float partial){return Mth.lerp(partial,previousIgnition,ignitionVisual);}
+ public float plowLift(float partial){return Mth.lerp(partial,previousPlow,plowVisual);}
+ public float beaconAngle(float partial){return Mth.lerp(partial,previousBeacon,beaconAngle);}
+ public boolean brake(){return entityData.get(BRAKE);}
+ public int cargoStage(){return entityData.get(LOAD);}
+ public boolean open(int bit){return (entityData.get(OPEN)&bit)!=0;}
+ public float door(int bit,float part){int index=bit==LEFT?0:bit==RIGHT?1:2;return level().isClientSide?Mth.lerp(part,previousOpening[index],opening[index]):opening[index];}
+ public float wheel(float part){return Mth.lerp(part,previousWheel,wheel);}
+ public float steer(float part){return level().isClientSide?Mth.lerp(part,prevSteer,visualSteer):entityData.get(STEER);}
+ public float pitch(float part){return level().isClientSide?Mth.lerp(part,prevPitch,visualPitch):entityData.get(PITCH);}
+ public float roll(float part){return level().isClientSide?Mth.lerp(part,prevRoll,visualRoll):entityData.get(ROLL);}
+ public float height(float part){return level().isClientSide?Mth.lerp(part,prevHeight,visualHeight):entityData.get(HEIGHT);}
+ public Player driver(){return getFirstPassenger() instanceof Player p?p:null;}
+ public int roofStage(){return entityData.get(ROOF_LOAD);}
+ public int trailerStage(){return entityData.get(TRAILER_LOAD);}
+ public float tow(float partial){return level().isClientSide?Mth.lerp(partial,oldTow,visualTow):entityData.get(TOW);}
+ public Container cargo(int part){return part==VintageEquipment.RACK.part?roof:part==VintageEquipment.TRAILER.part?trailer:cargo;}
+ private int used(Container c){int n=0;for(int i=0;i<c.getContainerSize();i++)if(!c.getItem(i).isEmpty())n++;return n;}
+ private boolean empty(){return cargo.isEmpty()&&roof.isEmpty()&&trailer.isEmpty();}
+ public Vec3 hitch(Vec3 pos,float yaw){return pos.add(Vec3.directionFromRotation(0,yaw).scale(-VintageRules.HITCH));}
+ private Vec3 trailerCenter(Vec3 pos,float yaw,float angle){return hitch(pos,yaw).add(Vec3.directionFromRotation(0,yaw+angle).scale(-VintageRules.DRAWBAR));}
+ private boolean loaded(AABB box){return level().hasChunkAt(BlockPos.containing(box.minX,getY(),box.minZ))&&level().hasChunkAt(BlockPos.containing(box.minX,getY(),box.maxZ))&&level().hasChunkAt(BlockPos.containing(box.maxX,getY(),box.minZ))&&level().hasChunkAt(BlockPos.containing(box.maxX,getY(),box.maxZ));}
+ private boolean trailerClear(Vec3 pos,float yaw,float angle){if(!hasEquipment(VintageEquipment.TRAILER))return true;Vec3 a=trailerCenter(pos,yaw,angle);AABB bb=new AABB(a.x-.86,a.y+1.50,a.z-.86,a.x+.86,a.y+2.55,a.z+.86);return loaded(bb)&&!level().getBlockCollisions(this,bb).iterator().hasNext();}
+ public void input(Player p,int keys){if(driver()==p){controls=keys&31;lastInput=tickCount;}}
+ private void updateLoad(){
+  if(level().isClientSide)return;
+  int filled=0;for(int i=0;i<CARGO_SIZE;i++)if(!cargo.getItem(i).isEmpty())filled++;
+  entityData.set(LOAD,VintageRules.stage(filled,CARGO_SIZE));entityData.set(ROOF_LOAD,VintageRules.stage(used(roof),VintageRules.ROOF));entityData.set(TRAILER_LOAD,VintageRules.stage(used(trailer),VintageRules.TRAILER));
+ }
+ private void toggle(int bit){setOpen(bit,!open(bit));}
+ private void setOpen(int bit,boolean value){
+  if(open(bit)==value)return;entityData.set(OPEN,value?entityData.get(OPEN)|bit:entityData.get(OPEN)&~bit);
+  var event=bit==GATE?(value?Skiing.PICKUP_GATE_OPEN:Skiing.PICKUP_GATE_CLOSE):(value?Skiing.PICKUP_DOOR_OPEN:Skiing.PICKUP_DOOR_CLOSE);
+  level().playSound(null,blockPosition(),event.get(),SoundSource.NEUTRAL,.85f,.97f+random.nextFloat()*.06f);
+ }
+ private boolean supported(){return level().getBlockCollisions(this,getBoundingBox().move(0,-.045,0)).iterator().hasNext();}
+ private double supportDrop(){
+  AABB box=getBoundingBox();double maxDrop=TerrainPose.MAX_STEP_DOWN;
+  AABB scan=new AABB(box.minX,box.minY-maxDrop-.01,box.minZ,box.maxX,box.minY+.02,box.maxZ);
+  double top=Double.NEGATIVE_INFINITY;
+  for(var shape:level().getBlockCollisions(this,scan))for(AABB b:shape.toAabbs())if(b.maxY<=box.minY+.02)top=Math.max(top,b.maxY);
+  return Double.isFinite(top)?Math.max(0,box.minY-top):Double.POSITIVE_INFINITY;
+ }
+ private Block ground(){
+  for(double dep:new double[]{.02,-.16,-.45,-1.02}){
+   var s=level().getBlockState(BlockPos.containing(getX(),getY()+dep,getZ()));
+   if(!s.isAir()&&!s.is(Skiing.SNOWMOBILE_LIGHT.get()))return s.getBlock();
+  }return Blocks.SNOW_BLOCK;
+ }
+ private boolean wallAhead(double dx,double dz){
+  double length=Math.hypot(dx,dz);if(length<.001)return false;
+  Vec3 forward=new Vec3(dx/length,0,dz/length);Vec3 nose=position().add(forward.scale(1.90+length));
+  // Narrow upper bumper probe avoids driving through walls beyond the central collision box.
+  AABB probe=new AABB(nose.x-.39,nose.y+PickupRules.MAX_STEP_UP+.015,nose.z-.39,nose.x+.39,nose.y+2.72,nose.z+.39);
+  return level().getBlockCollisions(this,probe).iterator().hasNext();
+ }
+ @Override public void tick(){
+  super.tick();
+  if(level().isClientSide){
+   for(int i=0;i<3;i++){previousOpening[i]=opening[i];opening[i]=Mth.approach(opening[i],open(1<<i)?1:0,.14f);}
+   oldTow=visualTow;visualTow=Mth.approach(visualTow,entityData.get(TOW),5f);previousWheel=wheel;wheel+=speed()/.46875f;
+   previousIgnition=ignitionVisual;ignitionVisual=Mth.approach(ignitionVisual,engine()?1f:0f,.19f);
+   previousPlow=plowVisual;plowVisual=Mth.approach(plowVisual,plowDown()?0f:1f,.14f);
+   previousBeacon=beaconAngle;if(beacon())beaconAngle+=.38f;
+   prevPitch=visualPitch;prevRoll=visualRoll;prevHeight=visualHeight;prevSteer=visualSteer;
+   visualPitch=Mth.approach(visualPitch,entityData.get(PITCH),1.25f);visualRoll=Mth.approach(visualRoll,entityData.get(ROLL),1.2f);visualSteer=Mth.approach(visualSteer,entityData.get(STEER),.26f);
+   double prevBase=getY();
+   if(lerpSteps>0){setPos(Mth.lerp(1d/lerpSteps,getX(),lx),Mth.lerp(1d/lerpSteps,getY(),ly),Mth.lerp(1d/lerpSteps,getZ(),lz));setYRot(Mth.rotLerp(1f/lerpSteps,getYRot(),lyaw));lerpSteps--;}
+   visualHeight=TerrainPose.smoothOffset(visualHeight,prevBase,getY(),entityData.get(HEIGHT),.11f);return;
+  }
+  for(int i=0;i<3;i++)opening[i]=Mth.approach(opening[i],open(1<<i)?1:0,.14f);
+  Player driver=driver();if(driver!=previousDriver){controls=0;lastInput=-100;previousDriver=driver;}
+  if(driver==null||tickCount-lastInput>12)controls=0;
+
+  boolean water=isInWater();if(water&&isUnderWater()&&driver!=null){ejectPassengers();driver=null;controls=0;}
+  boolean powered=engine()&&driver!=null&&!water;
+  boolean movingInput=powered&&(controls&3)!=0;
+  int closing=PickupRules.autoCloseMask(driver!=null,movingInput||Math.abs(speed())>.045f);for(int bit:new int[]{LEFT,RIGHT,GATE})if((closing&bit)!=0)setOpen(bit,false);
+  boolean on=supported(),near=!on&&!water&&!isNoGravity()&&TerrainPose.isStepDown(supportDrop());
+  if(on)setOnGround(true);
+  Block block=ground();boolean snow=block instanceof SnowLayerBlock||block==Blocks.SNOW_BLOCK||block==Blocks.POWDER_SNOW||block.defaultBlockState().is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,new net.minecraft.resources.ResourceLocation(Skiing.ID,"snowmobile_snow")));
+  boolean ice=block==Blocks.ICE||block==Blocks.PACKED_ICE||block==Blocks.BLUE_ICE||block==Blocks.FROSTED_ICE;
+  SnowmobilePhysics.Surface surface=ice?SnowmobilePhysics.ICE:snow?SnowmobilePhysics.SNOW:SnowmobilePhysics.LAND;
+  if(plowDown()){
+   surface=new SnowmobilePhysics.Surface(Math.min(.28f,surface.topSpeed()),surface.grip(),surface.rollingDrag());
+   physics.limitBoost();
+   if(powered&&driver instanceof ServerPlayer sp&&sp.mayBuild()&&(controls&1)!=0)clearSnow(sp);
+  }
+  var motion=physics.tick(surface,getYRot(),on||near,powered,water,plowDown()?controls&15:controls);
+  float oldYaw=getYRot(),oldAngle=tow(1);Vec3 previousTrailer=trailerCenter(position(),oldYaw,oldAngle);setYRot(Mth.wrapDegrees(getYRot()+motion.yawChange()*.72f));entityData.set(STEER,motion.steering());
+  if(driver!=null)driver.setYBodyRot(getYRot());
+  if(on||near)fallSpeed=-.10;else fallSpeed=Math.max(-1.18,fallSpeed-.08);
+  if(water)fallSpeed=Math.max(-.12,fallSpeed);if(isNoGravity())fallSpeed=0;
+  Vec3 before=position();
+  double dx=motion.x(),dz=motion.z();boolean crashed=wallAhead(dx,dz);
+  if(crashed||!loaded(getBoundingBox().move(dx,0,dz))||!trailerClear(position().add(dx,0,dz),getYRot(),oldAngle)){dx=0;dz=0;crashed=true;setYRot(oldYaw);}
+  int steps=Math.max(1,(int)Math.ceil(Math.hypot(dx,dz)/.21));boolean follow=on||near;
+  for(int i=0;i<steps;i++){
+   double dy=follow&&!water&&!isNoGravity()?-.10:fallSpeed/steps;
+   move(MoverType.SELF,new Vec3(dx/steps,dy,dz/steps));crashed|=horizontalCollision;
+   boolean support=supported();
+   if(follow&&!water&&!isNoGravity()&&!support){double drop=supportDrop();if(TerrainPose.isStepDown(drop)&&drop>.001){move(MoverType.SELF,new Vec3(0,-drop-.002,0));support=supported();}}
+   follow=support;if(horizontalCollision)break;
+  }
+  if(hasEquipment(VintageEquipment.TRAILER)){
+   Vec3 newHitch=hitch(position(),getYRot());Vec3 d=newHitch.subtract(previousTrailer);
+   float target=Mth.wrapDegrees((float)Math.toDegrees(Math.atan2(-d.x,d.z))-getYRot());
+   entityData.set(TOW,VintageRules.articulation(Mth.approach(oldAngle,target,4f),open(GATE)));
+  }else entityData.set(TOW,0f);
+  Vec3 travelled=position().subtract(before);physics.afterMove(travelled.x,travelled.z,crashed);if(follow)fallSpeed=0;
+  if(Math.abs(physics.actualSpeed())>.02||tickCount%3==0||!follow){
+   var target=VintageTerrain.pose(this);
+   posePitch=Mth.approach(posePitch,target.pitch(),1.35f);poseRoll=Mth.approach(poseRoll,target.roll(),1.15f);
+   poseHeight=TerrainPose.smoothOffset(poseHeight,before.y,getY(),target.height(),.12f);
+   entityData.set(PITCH,posePitch);entityData.set(ROLL,poseRoll);entityData.set(HEIGHT,poseHeight);
+  }
+  entityData.set(SPEED,physics.actualSpeed());entityData.set(BRAKE,powered&&(controls&2)!=0&&physics.actualSpeed()>=0);
+  if(anyLights())for(BlockPos p:lightPositions())if(level().getBlockState(p).isAir())level().setBlock(p,Skiing.SNOWMOBILE_LIGHT.get().defaultBlockState(),Block.UPDATE_ALL);
+  setDeltaMovement(travelled.x,fallSpeed,travelled.z);
+ }
+ private void clearSnow(ServerPlayer player){
+  Vec3 forward=Vec3.directionFromRotation(0,getYRot()),side=new Vec3(forward.z,0,-forward.x);
+  Set<BlockPos> cleared=new HashSet<>();
+  // The actual blade spans 60 model pixels, and clears only snow layers.
+  for(double x=-2.0;x<=2.001;x+=.5)for(double ahead:new double[]{2.1,2.52})for(int y=0;y<=1;y++){
+   BlockPos pos=BlockPos.containing(position().add(forward.scale(ahead)).add(side.scale(x)).add(0,y-.20,0));
+   if(!cleared.add(pos)||!level().hasChunkAt(pos)||!(level().getBlockState(pos).getBlock() instanceof SnowLayerBlock))continue;
+   if(net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(level(),player.gameMode.getGameModeForPlayer(),player,pos)!=-1)level().destroyBlock(pos,false,player);
+  }
+ }
+ public Set<BlockPos> lightPositions(){
+  Set<BlockPos> result=new HashSet<>();float yaw=(float)-Math.toRadians(getYRot());
+  if(lights())for(double z:new double[]{2.1,4,6.1,8.3,10.2})for(double x:new double[]{-.7,.7})lightAt(result,new Vec3(x,.85+height(1),z),yaw);
+  if(roofLights())for(double z:new double[]{2.5,5,7.5,10,12.5})for(double x:new double[]{-1.6,0,1.6})lightAt(result,new Vec3(x,1.85+height(1),z),yaw);
+  if(beacon())for(double z:new double[]{-2.6,-4.8,-7.0,-9.5,-11.5})for(double x:new double[]{-1.25,0,1.25})lightAt(result,new Vec3(x,1.7+height(1),z),yaw);
+  return result;
+ }
+ private void lightAt(Set<BlockPos> result,Vec3 local,float yaw){
+  BlockPos base=BlockPos.containing(position().add(local.yRot(yaw)));
+  for(int up=0;up<2;up++){BlockPos p=base.above(up);if(!level().hasChunkAt(p))break;var state=level().getBlockState(p);if(state.isAir()||state.is(Skiing.SNOWMOBILE_LIGHT.get())){result.add(p);break;}}
+ }
+ @Override public void lerpTo(double x,double y,double z,float yaw,float pitch,int steps,boolean teleport){lx=x;ly=y;lz=z;lyaw=yaw;lerpSteps=2;}
+ @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(hasEquipment(VintageEquipment.TRAILER)?6:3,2,hasEquipment(VintageEquipment.TRAILER)?6:3);}
+ @Override public boolean isPickable(){return !isRemoved();}
+ @Override public boolean canBeCollidedWith(){return !isRemoved();}
+ @Override public boolean isPushable(){return false;}
+ @Override protected boolean canAddPassenger(Entity e){return getPassengers().size()<4&&e instanceof Player;}
+ @Override public boolean shouldRiderSit(){return true;}
+ @Override protected void positionRider(Entity e,MoveFunction move){
+  if(!hasPassenger(e))return;
+  int i=getPassengers().indexOf(e);Vec3 v=new Vec3(VintageRules.seatX(i),SEAT_Y,VintageRules.seatZ(i));
+  v=v.zRot((float)Math.toRadians(roll(1))).xRot((float)Math.toRadians(pitch(1))).yRot((float)-Math.toRadians(getYRot()));
+  move.accept(e,getX()+v.x,getY()+v.y+height(1),getZ()+v.z);e.fallDistance=0;
+  if(e instanceof Mob mob){mob.setYRot(getYRot());mob.setYBodyRot(getYRot());mob.setYHeadRot(getYRot());}
+ }
+ @Override public Vec3 getDismountLocationForPassenger(LivingEntity e){
+  double side=e==driver()?1:-1;
+  for(double sign:new double[]{side,-side}){Vec3 q=position().add(new Vec3(sign*1.65,.35,0).yRot((float)-Math.toRadians(getYRot())));if(level().noCollision(e,e.getBoundingBox().move(q.subtract(e.position()))))return q;}
+  return position().add(0,2.4,0);
+ }
+ boolean cargoAccessible(Player p,int part){return !isRemoved()&&!p.isPassenger()&&Math.abs(speed())<.05&&p.distanceToSqr(this)<100&&(part==VintagePicking.BED?open(GATE):VintageEquipment.part(part)!=null&&hasEquipment(VintageEquipment.part(part)));}
+ ItemStack asItem(){return new ItemStack(Skiing.VINTAGE_ITEM.get());}
+ @Override public ItemStack getPickResult(){return asItem();}
+ public InteractionResult interactPart(Player p,int part){
+  if(p.isSpectator())return InteractionResult.PASS;
+  // Occupants may interact with either real hinged door, including the open panel, from inside.
+  if(p.getVehicle()==this&&VintagePicking.isInteriorDoor(part)){
+   if(level().isClientSide)return InteractionResult.SUCCESS;
+   if(tickCount-lastCockpitUse<4)return InteractionResult.CONSUME;
+   lastCockpitUse=tickCount;
+   if(Math.abs(speed())>.05f){p.displayClientMessage(Component.literal("Stop the pickup before opening a door."),true);return InteractionResult.CONSUME;}
+   toggle(part);return InteractionResult.CONSUME;
+  }
+  if(VintagePicking.isCockpit(part)){
+   if(driver()!=p)return InteractionResult.PASS;
+   if(level().isClientSide)return InteractionResult.SUCCESS;
+   if(tickCount-lastCockpitUse<4)return InteractionResult.CONSUME;
+   lastCockpitUse=tickCount;
+   if(part==VintagePicking.IGNITION){
+    boolean on=!engine();entityData.set(ENGINE,on);
+    level().playSound(null,blockPosition(),(on?Skiing.PICKUP_START:Skiing.PICKUP_STOP).get(),SoundSource.NEUTRAL,.8f,1f);
+    p.displayClientMessage(Component.literal(on?"Engine started":"Engine stopped"),true);
+   }else{
+    int bit=1<<(part-VintagePicking.SWITCH_1);
+    VintageEquipment required=switch(bit){case LIGHT_ROOF->VintageEquipment.ROOF_LIGHTS;case LIGHT_BEACON->VintageEquipment.BEACON;case PLOW_DOWN->VintageEquipment.PLOW;default->null;};
+    if(required!=null&&!hasEquipment(required)){p.displayClientMessage(Component.literal(required.label+" is not installed."),true);return InteractionResult.CONSUME;}
+    entityData.set(SWITCHES,entityData.get(SWITCHES)^bit);
+    level().playSound(null,blockPosition(),Skiing.PICKUP_SWITCH.get(),SoundSource.NEUTRAL,.7f,1f);
+    String label=switch(bit){case LIGHT_MAIN->"Headlights";case LIGHT_ROOF->"Front roof lights";case LIGHT_BEACON->"Rear floodlight";default->"Snow plow";};
+    p.displayClientMessage(Component.literal(label+(bit==PLOW_DOWN?(plowDown()?" lowered":" raised"):(switchOn(bit)?" on":" off"))),true);
+   }
+   return InteractionResult.CONSUME;
+  }
+  if(p.isPassenger())return InteractionResult.PASS;
+  if(level().isClientSide)return InteractionResult.SUCCESS;
+  if(Math.abs(speed())>.05)return InteractionResult.CONSUME;
+  VintageEquipment held=VintageEquipment.held(p.getMainHandItem());
+  if(held!=null){
+   if(!p.mayBuild())return InteractionResult.CONSUME;
+   if(hasEquipment(held)){p.displayClientMessage(Component.literal(held.label+" is already installed."),true);return InteractionResult.CONSUME;}
+   entityData.set(EQUIPMENT,entityData.get(EQUIPMENT)|held.bit);
+   if(!p.getAbilities().instabuild)p.getMainHandItem().shrink(1);
+   level().playSound(null,blockPosition(),Skiing.PICKUP_SWITCH.get(),SoundSource.NEUTRAL,.8f,.8f);
+   p.displayClientMessage(Component.literal(held.label+" installed"),true);return InteractionResult.CONSUME;
+  }
+  VintageEquipment gear=VintageEquipment.part(part);
+  if(gear!=null){
+   if(p.mayBuild()&&hasEquipment(gear)&&p.getMainHandItem().is(Skiing.ATTACHMENT_TOOL.get())){
+    if((gear==VintageEquipment.RACK&&!roof.isEmpty())||(gear==VintageEquipment.TRAILER&&!trailer.isEmpty())){p.displayClientMessage(Component.literal("Empty storage before removing equipment."),true);return InteractionResult.CONSUME;}
+    entityData.set(EQUIPMENT,entityData.get(EQUIPMENT)&~gear.bit);clearUnavailableSwitches();
+    ItemStack item=new ItemStack(gear.item());if(!p.addItem(item))p.drop(item,false);
+    p.displayClientMessage(Component.literal(gear.label+" removed"),true);
+   }else if((gear==VintageEquipment.RACK||gear==VintageEquipment.TRAILER)&&p instanceof ServerPlayer sp&&cargoAccessible(p,part))openCargo(sp,part);
+   return InteractionResult.CONSUME;
+  }
+  if(part==GATE&&hasEquipment(VintageEquipment.TRAILER)&&!open(GATE)&&Math.abs(tow(1))>4){p.displayClientMessage(Component.literal("Straighten the trailer first."),true);return InteractionResult.CONSUME;}
+  if(part==LEFT||part==RIGHT||part==GATE){if(p.mayBuild())toggle(part);return InteractionResult.CONSUME;}
+  if(part==VintagePicking.BED){
+   if(!open(GATE)){if(p.mayBuild()&&(!hasEquipment(VintageEquipment.TRAILER)||Math.abs(tow(1))<=4))setOpen(GATE,true);return InteractionResult.CONSUME;}
+   if(cargoAccessible(p,part)&&p instanceof ServerPlayer sp)openCargo(sp,part);
+   return InteractionResult.CONSUME;
+  }
+  if(part==VintagePicking.CABIN){
+   if(p.isShiftKeyDown()&&p.getMainHandItem().isEmpty()&&!isVehicle()&&empty()&&p.mayBuild()){
+    ItemStack s=asItem();if(!p.addItem(s))p.drop(s,false);for(VintageEquipment installed:VintageEquipment.values())if(installed.optional()&&hasEquipment(installed)){ItemStack item=new ItemStack(installed.item());if(!p.addItem(item))p.drop(item,false);}discard();return InteractionResult.CONSUME;
+   }
+   if(!open(LEFT)&&!open(RIGHT)){p.displayClientMessage(Component.literal("Open a door first, then click inside the cabin."),true);return InteractionResult.CONSUME;}
+   if(getPassengers().size()<4&&p.startRiding(this)){setOpen(GATE,false);p.displayClientMessage(Component.literal("Right-click ignition / door handles • W/S: drive/reverse • A/D: steer • Shift: exit"),true);}
+   return InteractionResult.CONSUME;
+  }
+  return InteractionResult.PASS;
+ }
+ @Override public InteractionResult interactAt(Player p,Vec3 hit,InteractionHand hand){
+  if(hand!=InteractionHand.MAIN_HAND)return InteractionResult.PASS;
+  var pick=VintagePicking.select(p);return pick!=null&&pick.entity()==this?interactPart(p,pick.part()):InteractionResult.PASS;
+ }
+ @Override public InteractionResult interact(Player p,InteractionHand hand){return InteractionResult.PASS;}
+ @Override public boolean hurt(DamageSource s,float amount){
+  if(isInvulnerableTo(s)||isRemoved())return false;if(level().isClientSide)return true;
+  if(s.getEntity() instanceof Player p&&!p.mayBuild())return false;
+  damage+=amount;if(damage>=30||s.getEntity() instanceof Player p&&p.getAbilities().instabuild){
+   ejectPassengers();Containers.dropContents(level(),this,cargo);Containers.dropContents(level(),this,roof);Containers.dropContents(level(),this,trailer);
+   if(level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)&&!(s.getEntity() instanceof Player p&&p.getAbilities().instabuild)){spawnAtLocation(asItem());for(VintageEquipment gear:VintageEquipment.values())if(gear.optional()&&hasEquipment(gear))spawnAtLocation(new ItemStack(gear.item()));}discard();
+  }return true;
+ }
+ private void openCargo(ServerPlayer p,int part){String title=part==VintagePicking.BED?"Boot storage":part==VintageEquipment.RACK.part?"Roof cargo":"Expedition trailer";NetworkHooks.openScreen(p,new SimpleMenuProvider((id,inv,user)->new VintageMenu(id,inv,this,part),Component.literal(title)),buf->buf.writeVarInt(part));}
+ private void clearUnavailableSwitches(){
+  int bits=LIGHT_MAIN;
+  if(hasEquipment(VintageEquipment.ROOF_LIGHTS))bits|=LIGHT_ROOF;
+  if(hasEquipment(VintageEquipment.BEACON))bits|=LIGHT_BEACON;
+  if(hasEquipment(VintageEquipment.PLOW))bits|=PLOW_DOWN;
+  entityData.set(SWITCHES,entityData.get(SWITCHES)&bits);
+ }
+ @Override protected void addAdditionalSaveData(CompoundTag t){
+  t.putInt("Equipment",entityData.get(EQUIPMENT));
+  t.putBoolean("Engine",engine());t.putInt("Switches",entityData.get(SWITCHES));
+  t.putInt("Color",color());t.putInt("Open",entityData.get(OPEN));t.putFloat("Damage",damage);
+  ListTag list=new ListTag();for(int i=0;i<CARGO_SIZE;i++)if(!cargo.getItem(i).isEmpty()){CompoundTag q=new CompoundTag();q.putInt("Slot",i);cargo.getItem(i).save(q);list.add(q);}t.put("Cargo",list);t.put("Roof",saveCargo(roof));t.put("Trailer",saveCargo(trailer));t.putFloat("Tow",tow(1));
+ }
+ @Override protected void readAdditionalSaveData(CompoundTag t){
+  // Previously placed 0.1.14 trucks already owned all of these visible parts.
+  entityData.set(EQUIPMENT,t.getInt("Equipment")&VintageEquipment.OPTIONAL);
+  entityData.set(ENGINE,t.getBoolean("Engine"));entityData.set(SWITCHES,t.getInt("Switches")&15);clearUnavailableSwitches();
+  setColor(t.contains("Color")?t.getInt("Color"):-1);entityData.set(OPEN,t.getInt("Open")&7);damage=t.getFloat("Damage");
+  ListTag items=t.getList("Cargo",10);for(int i=0;i<items.size();i++){CompoundTag q=items.getCompound(i);int slot=q.getInt("Slot");if(slot>=0&&slot<CARGO_SIZE)cargo.setItem(slot,ItemStack.of(q));}loadCargo(roof,t.getList("Roof",10));loadCargo(trailer,t.getList("Trailer",10));entityData.set(TOW,VintageRules.articulation(t.getFloat("Tow"),open(GATE)));updateLoad();
+ }
+ private ListTag saveCargo(Container c){ListTag list=new ListTag();for(int i=0;i<c.getContainerSize();i++)if(!c.getItem(i).isEmpty()){CompoundTag q=new CompoundTag();q.putInt("Slot",i);c.getItem(i).save(q);list.add(q);}return list;}
+ private void loadCargo(Container c,ListTag list){for(int i=0;i<list.size();i++){CompoundTag q=list.getCompound(i);int slot=q.getInt("Slot");if(slot>=0&&slot<c.getContainerSize())c.setItem(slot,ItemStack.of(q));}}
+ @Override public Packet<ClientGamePacketListener> getAddEntityPacket(){return NetworkHooks.getEntitySpawningPacket(this);}
+}

@@ -84,12 +84,11 @@ public final class CableCabinRenderer extends EntityRenderer<CableCabin> {
         }
         pose.popPose();
 
-        // Follow travel yaw, not the station door side. Only the original upper
-        // mechanical assembly is drawn in this frame, including the fixed axles.
-        pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw));p=pose.last();
-        float spin=CableWheelMotion.upperContactAngle(travel,.15);
-        for(Batch b:batches)if(b.rig!=0)drawBatch(b,p,buffers,light,door,hang,spin);
-        pose.popPose();
+        // A shared galvanized grip, with the original cable centre and yaw, independent of the cabin's doors.
+        Vec3 anchor=floor.add(0,CableRoute.HANG+hang,0);
+        float pitch=level!=null&&CableVisualData.snapshot.dimension().equals(level.dimension().location().toString())?CableWheelMotion.cablePitch(anchor,yaw):0;
+        pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+        ChairVisual.drawGrip(pose,buffers,light,travel,pitch,2.835,hang);pose.popPose();
     }
     private void drawBatch(Batch b,PoseStack.Pose p,MultiBufferSource buffers,int light,float door,float hang,float spin){
         VertexConsumer v=buffers.getBuffer(b.material==6?RenderType.entityTranslucent(texture(b.material)):RenderType.entityCutoutNoCull(texture(b.material)));

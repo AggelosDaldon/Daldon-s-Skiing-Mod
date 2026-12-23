@@ -109,5 +109,11 @@
   "item.daldonsskiing.pickup_roof_lights": "Pickup Roof Lights",
   "item.daldonsskiing.pickup_plow": "Pickup Snow Plow",
   "item.daldonsskiing.field_manual": "Daldon's Skiing Field Manual",
-  "subtitles.daldonsskiing.cable_motor": "Cable rollers humming"
+  "subtitles.daldonsskiing.cable_motor": "Cable rollers humming",
+  "item.daldonsskiing.nordic_vintage_4x4": "Nordic Vintage 4x4",
+  "item.daldonsskiing.vintage_roof_rack": "Vintage Roof Cargo Rack",
+  "item.daldonsskiing.vintage_roof_lights": "Vintage Front Roof Lights",
+  "item.daldonsskiing.vintage_floodlight": "Vintage Rear Floodlight",
+  "item.daldonsskiing.vintage_trailer": "Vintage Expedition Trailer",
+  "entity.daldonsskiing.nordic_vintage_4x4": "Nordic Vintage 4x4"
 }

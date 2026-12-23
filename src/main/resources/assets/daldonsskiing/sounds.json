@@ -122,7 +122,7 @@
       {
         "name": "daldonsskiing:cable/motor",
         "stream": false,
-        "attenuation_distance": 16
+        "attenuation_distance": 24
       }
     ]
   }

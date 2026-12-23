@@ -14,7 +14,7 @@ public final class WeatherShield {
  private static void refresh(){
   var mc=Minecraft.getInstance();var l=mc.level;if(l==null){world=null;vehicles=List.of();return;}
   if(l==world&&tick==l.getGameTime())return;if(l!=world)recentHits.clear();world=l;tick=l.getGameTime();recentHits.entrySet().removeIf(x->tick-x.getValue()>35);
-  var list=new ArrayList<Entity>();for(var e:l.entitiesForRendering())if(!e.isRemoved()&&(e instanceof PickupEntity||e instanceof CableCabin c&&!c.chair())&&mc.player!=null&&e.distanceToSqr(mc.player)<48*48)list.add(e);vehicles=list;
+  var list=new ArrayList<Entity>();for(var e:l.entitiesForRendering())if(!e.isRemoved()&&(e instanceof PickupEntity||e instanceof VintageEntity||e instanceof CableCabin c&&!c.chair())&&mc.player!=null&&e.distanceToSqr(mc.player)<48*48)list.add(e);vehicles=list;
  }
  private static Vec3 pickupLocal(PickupEntity e,Vec3 p){return p.subtract(e.position().add(0,e.height(1),0)).yRot((float)Math.toRadians(e.getYRot())).xRot((float)-Math.toRadians(e.pitch(1))).zRot((float)-Math.toRadians(e.roll(1)));}
  public static boolean weather(Particle p){
@@ -24,6 +24,10 @@ public final class WeatherShield {
  public static boolean sheltered(Vec3 p){
   refresh();for(var v:vehicles){
    if(v instanceof CableCabin c){if(c.inside(p))return true;}
+   else if(v instanceof VintageEntity e){
+    Vec3 q=p.subtract(e.position().add(0,e.height(1),0)).yRot((float)Math.toRadians(e.getYRot())).xRot((float)-Math.toRadians(e.pitch(1))).zRot((float)-Math.toRadians(e.roll(1)));
+    if(Math.abs(q.x)<.88&&q.y>.85&&q.y<2.64&&q.z>-1.55&&q.z<.70){if(e.open(VintageEntity.LEFT)&&q.x>.60||e.open(VintageEntity.RIGHT)&&q.x<-.60)continue;recentHits.put(e.getUUID(),tick);return true;}
+   }
    else if(v instanceof PickupEntity e){
     Vec3 q=pickupLocal(e,p);
     if(Math.abs(q.x)<.96&&q.y>.84&&q.y<2.32&&q.z>-.56&&q.z<.82){
@@ -63,6 +67,9 @@ public final class WeatherShield {
    if(v instanceof CableCabin c){
     Vec3 q=new Vec3(x+.5,c.getY(),z+.5).subtract(c.position()).yRot((float)Math.toRadians(c.getYRot()+c.doorSide()*90));
     if(Math.abs(q.x)<1.35&&Math.abs(q.z)<1.35)roof=Math.max(roof,(int)Math.ceil(c.getY()+2.835));
+   }else if(v instanceof VintageEntity e){
+    Vec3 q=new Vec3(x+.5,e.getY(),z+.5).subtract(e.position()).yRot((float)Math.toRadians(e.getYRot()));
+    if(Math.abs(q.x)<1.02&&q.z>-1.72&&q.z<.75)roof=Math.max(roof,(int)Math.ceil(e.getY()+e.height(1)+2.75));
    }else if(v instanceof PickupEntity e){
     Vec3 q=new Vec3(x+.5,e.getY(),z+.5).subtract(e.position()).yRot((float)Math.toRadians(e.getYRot()));
     if(Math.abs(q.x)<1.08&&q.z>-.65&&q.z<.95)roof=Math.max(roof,(int)Math.ceil(e.getY()+e.height(1)+2.5));

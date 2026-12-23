@@ -25,6 +25,12 @@ public final class SnowmobileRiderClient {
         if(p.getVehicle() instanceof com.daldon.skiing.CableCabin chair&&chair.chair()){
           SAVED.put(p,new float[]{p.yBodyRot,p.yBodyRotO,p.yHeadRot,p.yHeadRotO});p.yBodyRot=chair.getYRot();p.yBodyRotO=chair.yRotO;p.yHeadRot=p.yBodyRot+Mth.clamp(Mth.wrapDegrees(p.getYRot()-p.yBodyRot),-85,85);p.yHeadRotO=p.yHeadRot;event.getPoseStack().pushPose();return;
         }
+        if(p.getVehicle() instanceof com.daldon.skiing.VintageEntity truck){
+            SAVED.put(p,new float[]{p.yBodyRot,p.yBodyRotO,p.yHeadRot,p.yHeadRotO});p.yBodyRot=truck.getYRot();p.yBodyRotO=truck.yRotO;
+            p.yHeadRot=p.yBodyRot+Mth.clamp(Mth.wrapDegrees(p.getYRot()-p.yBodyRot),-100,100);p.yHeadRotO=p.yHeadRot;
+            float yaw=Mth.rotLerp(event.getPartialTick(),truck.yRotO,truck.getYRot());var pose=event.getPoseStack();
+            pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(180-yaw));pose.mulPose(Axis.XP.rotationDegrees(truck.pitch(event.getPartialTick())));pose.mulPose(Axis.ZP.rotationDegrees(truck.roll(event.getPartialTick())));pose.mulPose(Axis.YP.rotationDegrees(yaw-180));return;
+        }
         if(p.getVehicle() instanceof com.daldon.skiing.PickupEntity truck){
             SAVED.put(p,new float[]{p.yBodyRot,p.yBodyRotO,p.yHeadRot,p.yHeadRotO});p.yBodyRot=truck.getYRot();p.yBodyRotO=truck.yRotO;
             p.yHeadRot=p.yBodyRot+Mth.clamp(Mth.wrapDegrees(p.getYRot()-p.yBodyRot),-100,100);p.yHeadRotO=p.yHeadRot;

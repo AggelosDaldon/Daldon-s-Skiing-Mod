@@ -13,7 +13,7 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Transparent vehicle panes are drawn AFTER rider bodies. Drawing them in the
+/** Transparent vehicle panes are drawn AFTER rider bodies and translucent world blocks. Drawing them in the
  * individual truck renderer could write windshield depth before the player rendered. */
 @Mod.EventBusSubscriber(modid=Skiing.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.FORGE)
 public final class PickupGlassPass {
@@ -27,7 +27,7 @@ public final class PickupGlassPass {
  }
  @SubscribeEvent public static void render(RenderLevelStageEvent event){
   if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_SKY){pending.clear();return;}
-  if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES||pending.isEmpty())return;
+  if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS||pending.isEmpty())return;
   var buffers=Minecraft.getInstance().renderBuffers().bufferSource();
   // Finish all opaque player and vehicle buffers first, including skin layers.
   buffers.endBatch();

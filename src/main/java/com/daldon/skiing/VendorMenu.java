@@ -21,19 +21,19 @@ public final class VendorMenu extends AbstractContainerMenu {
   if(n.equals("pickup_bed_bar"))return false;
   return switch(kind){
    case SKI->n.endsWith("skis")||n.endsWith("snowboard")||Set.of("ski_pole","pole_rack","ski_rack","snowboard_rack").contains(n);
-   case VEHICLE->n.endsWith("expedition_pickup")||n.endsWith("snowmobile")||n.startsWith("pickup_")||Set.of("cargo_trailer","snow_plow","amber_beacon","attachment_tool").contains(n);
+   case VEHICLE->n.equals("nordic_vintage_4x4")||n.startsWith("vintage_")||n.endsWith("expedition_pickup")||n.endsWith("snowmobile")||n.startsWith("pickup_")||Set.of("cargo_trailer","snow_plow","amber_beacon","attachment_tool").contains(n);
    case CABLE->n.startsWith("cable_")&&!n.equals("cable_vendor");
   };
  }
  static int category(String n){
-  if(Set.of("expedition_pickup","snowboard","cable_station").contains(n))return 0;
+  if(Set.of("nordic_vintage_4x4","expedition_pickup","snowboard","cable_station").contains(n))return 0;
   if(Set.of("snowmobile","skis","cable_support").contains(n))return 1;
-  if(n.startsWith("pickup_")||Set.of("cargo_trailer","snow_plow","amber_beacon","attachment_tool","ski_pole","pole_rack","ski_rack","snowboard_rack","cable_controller","cable_display","cable_linker").contains(n))return 2;
+  if(n.startsWith("vintage_")||n.startsWith("pickup_")||Set.of("cargo_trailer","snow_plow","amber_beacon","attachment_tool","ski_pole","pole_rack","ski_rack","snowboard_rack","cable_controller","cable_display","cable_linker").contains(n))return 2;
   return 3;
  }
  static Offer offer(Item i,String n){
-  boolean diamond=n.endsWith("expedition_pickup")||n.startsWith("pickup_")||n.equals("amber_beacon")||n.endsWith("snowmobile")||n.equals("cargo_trailer")||n.equals("snow_plow")||n.equals("cable_controller")||n.endsWith("snowboard")||n.endsWith("skis");
-  int price=n.equals("field_manual")?0:n.endsWith("expedition_pickup")?25:n.equals("pickup_beacon")?4:n.equals("pickup_roof_lights")?5:n.equals("pickup_plow")?9:n.equals("amber_beacon")?3:n.equals("attachment_tool")?4:n.endsWith("snowmobile")?10:n.equals("cargo_trailer")?8:n.equals("snow_plow")?7:n.equals("cable_controller")?8:n.equals("cable_station")?10:n.equals("cable_support")?8:n.equals("cable_display")?9:n.equals("cable_linker")?6:5;
+  boolean diamond=n.equals("nordic_vintage_4x4")||n.startsWith("vintage_")||n.endsWith("expedition_pickup")||n.startsWith("pickup_")||n.equals("amber_beacon")||n.endsWith("snowmobile")||n.equals("cargo_trailer")||n.equals("snow_plow")||n.equals("cable_controller")||n.endsWith("snowboard")||n.endsWith("skis");
+  int price=n.equals("nordic_vintage_4x4")?25:n.equals("vintage_roof_rack")?4:n.equals("vintage_roof_lights")?5:n.equals("vintage_floodlight")?4:n.equals("vintage_trailer")?12:n.equals("field_manual")?0:n.endsWith("expedition_pickup")?25:n.equals("pickup_beacon")?4:n.equals("pickup_roof_lights")?5:n.equals("pickup_plow")?9:n.equals("amber_beacon")?3:n.equals("attachment_tool")?4:n.endsWith("snowmobile")?10:n.equals("cargo_trailer")?8:n.equals("snow_plow")?7:n.equals("cable_controller")?8:n.equals("cable_station")?10:n.equals("cable_support")?8:n.equals("cable_display")?9:n.equals("cable_linker")?6:5;
   return new Offer(i,diamond?Items.DIAMOND:Items.IRON_INGOT,price);
  }
  @Override public boolean stillValid(Player p){

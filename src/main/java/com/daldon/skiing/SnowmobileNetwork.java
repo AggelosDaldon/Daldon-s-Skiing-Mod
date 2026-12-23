@@ -4,12 +4,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.*;
 import net.minecraftforge.network.simple.SimpleChannel;
 public final class SnowmobileNetwork {
-    private static final String VERSION="12";
+    private static final String VERSION="13";
     public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(new ResourceLocation(Skiing.ID,"snowmobile"),()->VERSION,VERSION::equals,VERSION::equals);
     public record Input(int keys){}
     public record PickupAction(int entity,int part){}
     public record PartAction(int entity,int part){}
+    public record VintageAction(int entity,int part){}
     public static void init(){
+        CHANNEL.registerMessage(5,VintageAction.class,(p,b)->{b.writeVarInt(p.entity());b.writeByte(p.part());},b->new VintageAction(b.readVarInt(),b.readUnsignedByte()),(p,s)->{
+            var c=s.get();c.enqueueWork(()->{var player=c.getSender();if(player==null)return;var hit=VintagePicking.select(player);
+             if(hit!=null&&hit.entity().getId()==p.entity()&&hit.part()==p.part())hit.entity().interactPart(player,p.part());});c.setPacketHandled(true);
+        },Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(4,PickupAction.class,(p,b)->{b.writeVarInt(p.entity());b.writeByte(p.part());},b->new PickupAction(b.readVarInt(),b.readUnsignedByte()),(p,s)->{
             var c=s.get();c.enqueueWork(()->{var player=c.getSender();if(player==null)return;var hit=PickupPicking.select(player);
              if(hit!=null&&hit.entity().getId()==p.entity()&&hit.part()==p.part())hit.entity().interactPart(player,p.part());});c.setPacketHandled(true);
@@ -40,7 +45,7 @@ public final class SnowmobileNetwork {
         },(p,s)->{var c=s.get();c.enqueueWork(()->CableVisualData.snapshot=p);c.setPacketHandled(true);},Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(0,Input.class,(p,b)->b.writeByte(p.keys()),b->new Input(b.readUnsignedByte()),(p,s)->{
             NetworkEvent.Context c=s.get();
-            c.enqueueWork(()->{var sender=c.getSender();if(sender!=null){if(sender.getVehicle() instanceof SnowmobileEntity e)e.input(sender,p.keys());else if(sender.getVehicle() instanceof AlpineEntity e)e.input(sender,p.keys());else if(sender.getVehicle() instanceof PickupEntity e)e.input(sender,p.keys());}});
+            c.enqueueWork(()->{var sender=c.getSender();if(sender!=null){if(sender.getVehicle() instanceof SnowmobileEntity e)e.input(sender,p.keys());else if(sender.getVehicle() instanceof AlpineEntity e)e.input(sender,p.keys());else if(sender.getVehicle() instanceof PickupEntity e)e.input(sender,p.keys());else if(sender.getVehicle() instanceof VintageEntity e)e.input(sender,p.keys());}});
             c.setPacketHandled(true);
         },Optional.of(NetworkDirection.PLAY_TO_SERVER));
     }

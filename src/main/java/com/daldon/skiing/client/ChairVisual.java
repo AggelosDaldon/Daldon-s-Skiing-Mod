@@ -84,16 +84,18 @@ final class ChairVisual {
         box(v,p,-.155,2.88,-.125,.155,3.035,.125,DARK,light);
         cylinder(v,p,-.182,.182,2.961,0,.065,BOLT,light);
 
-        // A short clevis connects the upright hanger to a pitched grip head.
-        // Rotate the rig about the actual cable centre, not the passenger seat.
+        drawGrip(pose,buffers,light,travel,pitch,2.96,0);
+    }
+    static void drawGrip(PoseStack pose,MultiBufferSource buffers,int light,double travel,float pitch,double mountY,float hang){
+        VertexConsumer v=buffers.getBuffer(RenderType.entityCutoutNoCull(new net.minecraft.resources.ResourceLocation(com.daldon.skiing.Skiing.ID,"textures/entity/chair_metal.png")));
+        var p=pose.last();
         double radians=Math.toRadians(pitch);
         double jointY=3.375+(3.025-3.375)*Math.cos(radians);
         double jointZ=-(3.025-3.375)*Math.sin(radians);
-        beam(v,p,0,2.96,0,0,jointY,jointZ,.082,STEEL,light);
+        beam(v,p,0,mountY,0,0,jointY+hang,jointZ,.082,STEEL,light);
         pose.pushPose();
-        pose.translate(0,3.375,0);pose.mulPose(Axis.XP.rotationDegrees(-pitch));pose.translate(0,-3.375,0);
+        pose.translate(0,3.375+hang,0);pose.mulPose(Axis.XP.rotationDegrees(-pitch));pose.translate(0,-3.375,0);
         p=pose.last();
-
         // Two steel cheeks, tie rods, recessed spring pack and jaw guide.
         box(v,p,-.13,2.993,-.22,.13,3.065,.22,DARK,light);
         for(int side:new int[]{-1,1}){

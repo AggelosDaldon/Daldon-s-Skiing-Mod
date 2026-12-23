@@ -17,7 +17,8 @@ public final class PickupSounds {
   if(e.phase!=TickEvent.Phase.END)return;var mc=Minecraft.getInstance();
   if(mc.level!=world){for(var pair:sounds.values())for(var loop:pair)mc.getSoundManager().stop(loop);sounds.clear();world=mc.level;}
   if(world==null)return;
-  Set<Integer> seen=new HashSet<>();for(var entity:world.entitiesForRendering())if(entity instanceof PickupEntity truck&&truck.engine()){
+  Set<Integer> seen=new HashSet<>();for(var entity:world.entitiesForRendering())if((entity instanceof PickupEntity||entity instanceof VintageEntity)&&engineOn(entity)){
+   var truck=entity;
    seen.add(truck.getId());if(!sounds.containsKey(truck.getId())){var engine=automobilityEngine();
     Loop a=new Loop(truck,false,engine);
     Loop[] loops=engine==null?new Loop[]{a,new Loop(truck,true,null)}:new Loop[]{a};
@@ -32,12 +33,14 @@ public final class PickupSounds {
   var registry=net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS;
   return registry.containsKey(key)?registry.getValue(key):null;
  }
+ private static boolean engineOn(net.minecraft.world.entity.Entity e){return e instanceof PickupEntity p?p.engine():e instanceof VintageEntity v&&v.engine();}
+ private static float vehicleSpeed(net.minecraft.world.entity.Entity e){return e instanceof PickupEntity p?p.speed():((VintageEntity)e).speed();}
  private static final class Loop extends AbstractTickableSoundInstance{
-  final PickupEntity truck;final boolean rev,external;float rpm;
-  Loop(PickupEntity e,boolean rev,net.minecraft.sounds.SoundEvent imported){super(imported!=null?imported:(rev?Skiing.PICKUP_REV:Skiing.PICKUP_ENGINE).get(),SoundSource.NEUTRAL,RandomSource.create());truck=e;this.rev=rev;external=imported!=null;looping=true;delay=0;volume=rev?.015f:.42f;pitch=.92f;x=e.getX();y=e.getY();z=e.getZ();}
+  final net.minecraft.world.entity.Entity truck;final boolean rev,external;float rpm;
+  Loop(net.minecraft.world.entity.Entity e,boolean rev,net.minecraft.sounds.SoundEvent imported){super(imported!=null?imported:(rev?Skiing.PICKUP_REV:Skiing.PICKUP_ENGINE).get(),SoundSource.NEUTRAL,RandomSource.create());truck=e;this.rev=rev;external=imported!=null;looping=true;delay=0;volume=rev?.015f:.42f;pitch=.92f;x=e.getX();y=e.getY();z=e.getZ();}
   @Override public void tick(){
-   if(truck.isRemoved()||!truck.engine()){stop();return;}
-   x=truck.getX();y=truck.getY();z=truck.getZ();float target=Math.min(1,Math.abs(truck.speed())/.82f);
+   if(truck.isRemoved()||!engineOn(truck)){stop();return;}
+   x=truck.getX();y=truck.getY();z=truck.getZ();float target=Math.min(1,Math.abs(vehicleSpeed(truck))/.82f);
    rpm+=(target-rpm)*.15f;
    if(external){pitch=.72f+rpm*.43f;volume=.48f+rpm*.18f;}else{pitch=rev?.72f+rpm*.48f:.74f+rpm*.40f;volume=rev?.025f+rpm*.55f:.46f-rpm*.25f;}
   }

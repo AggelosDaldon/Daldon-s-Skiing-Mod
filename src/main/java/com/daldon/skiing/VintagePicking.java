@@ -1,0 +1,71 @@
+package com.daldon.skiing;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.*;
+public final class VintagePicking {
+ private VintagePicking(){}
+ public static final int CABIN=8,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36;
+ public static boolean isInteriorDoor(int part){return part==VintageEntity.LEFT||part==VintageEntity.RIGHT;}
+ public static boolean isCockpit(int part){return part>=IGNITION&&part<=SWITCH_4;}
+ public record Selection(VintageEntity entity,int part,double distance){}
+ /** Exact local four-times model grid, including the chassis inclination. */
+ private static Vec3 model(VintageEntity e,Vec3 p){
+  Vec3 v=p.subtract(e.position().add(0,e.height(1),0)).yRot((float)Math.toRadians(e.getYRot())).xRot((float)-Math.toRadians(e.pitch(1))).zRot((float)-Math.toRadians(e.roll(1)));
+  return new Vec3(-v.x*16,v.y*16,-v.z*16);
+ }
+ private static Selection volume(Selection old,VintageEntity e,int part,Vec3 a,Vec3 b,AABB box,double max){
+  double d=(box.contains(a)?0:box.clip(a,b).map(a::distanceTo).orElse(Double.POSITIVE_INFINITY))/16;
+  if(d>max||old!=null&&d>=old.distance)return old;return new Selection(e,part,d);
+ }
+ private static Selection door(Selection best,VintageEntity e,int side,Vec3 a,Vec3 b,double max){
+  int part=side<0?VintageEntity.LEFT:VintageEntity.RIGHT;
+  Vec3 pivot=new Vec3(side*15.25,15.5,-10.25);
+  float angle=(float)Math.toRadians(side*65*e.door(part,1));
+  Vec3 da=a.subtract(pivot).yRot(-angle),db=b.subtract(pivot).yRot(-angle);
+  // Cover frame, glass, inside handle and outside handle; no whole-vehicle hitbox.
+  return volume(best,e,part,da,db,new AABB(-4.5,0,-.7,4.5,26.5,18.5),max);
+ }
+ public static Selection select(Player p){
+  if(p.isSpectator())return null;
+  if(p.getVehicle() instanceof VintageEntity truck){
+   // Use the same animated hinge geometry for people inside and outside.
+   double reach=3.35;Vec3 eye=p.getEyePosition(),end=eye.add(p.getViewVector(1).scale(reach));
+   Vec3 a=model(truck,eye),b=model(truck,end);Selection best=null;
+   if(truck.driver()==p){
+    best=volume(best,truck,IGNITION,a,b,new AABB(-3.25,18.7,-8,-1,21,-4.8),reach);
+    for(int i=0;i<4;i++){double x=-4.5+i*3;
+     best=volume(best,truck,SWITCH_1+i,a,b,new AABB(x-1,38.0,-10,x+1,42,-7),reach);
+    }
+   }
+   for(int side:new int[]{-1,1})best=door(best,truck,side,a,b,reach);
+   return best;
+  }
+  if(p.isPassenger())return null;
+  double reach=p.isCreative()?5:4.5;Vec3 a=p.getEyePosition(),b=a.add(p.getViewVector(1).scale(reach));var level=p.level();
+  var hit=level.clip(new ClipContext(a,b,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
+  double max=hit.getType()==HitResult.Type.MISS?reach:a.distanceTo(hit.getLocation());AABB search=new AABB(a,b).inflate(7);
+  for(Entity e:level.getEntities(p,search,q->q.isPickable()&&!q.isSpectator()&&!(q instanceof VintageEntity))){
+   var x=e.getBoundingBox().clip(a,b);if(x.isPresent())max=Math.min(max,a.distanceTo(x.get()));
+  }
+  Selection best=null;
+  for(VintageEntity e:level.getEntitiesOfClass(VintageEntity.class,search,q->!q.isRemoved())){
+   Vec3 from=model(e,a),to=model(e,b);
+   // Mounts and accessory geometry use the supplied 4x model coordinates.
+   // The tool can target the actual fitted hardware rather than the chassis.
+   if(e.hasEquipment(VintageEquipment.RACK))best=volume(best,e,VintageEquipment.RACK.part,from,to,new AABB(-12.2,43.65,-8.7,12.2,51,22.7),max);
+   if(e.hasEquipment(VintageEquipment.ROOF_LIGHTS))best=volume(best,e,VintageEquipment.ROOF_LIGHTS.part,from,to,new AABB(-11.2,43.65,-12.4,11.2,48,-9),max);
+   if(e.hasEquipment(VintageEquipment.BEACON))best=volume(best,e,VintageEquipment.BEACON.part,from,to,new AABB(-3,43.65,23,3,49,26),max);
+   if(e.hasEquipment(VintageEquipment.PLOW))best=volume(best,e,VintageEquipment.PLOW.part,from,to,new AABB(-27.3,.15,-40.3,27.3,12,-31.2),max);
+   if(e.hasEquipment(VintageEquipment.TRAILER)){Vec3 h=new Vec3(0,9.5,31.625);float a=(float)Math.toRadians(e.tow(1));best=volume(best,e,VintageEquipment.TRAILER.part,from.subtract(h).yRot(a),to.subtract(h).yRot(a),new AABB(-16,-9,20,16,24,49),max);}
+   for(int side:new int[]{-1,1})best=door(best,e,side,from,to,max);
+   Vec3 hinge=new Vec3(13.25,16,27.25);
+   float angle=(float)Math.toRadians(95*e.door(VintageEntity.GATE,1));
+   best=volume(best,e,VintageEntity.GATE,from.subtract(hinge).yRot(angle),to.subtract(hinge).yRot(angle),new AABB(-28,-1,-1,1,25,7.5),max);
+   best=volume(best,e,BED,from,to,new AABB(-12,15,16,12,39,27.4),max);
+   best=volume(best,e,CABIN,from,to,new AABB(-12.5,13,-10,12.5,40,16),max);
+   best=volume(best,e,CABIN,from,to,new AABB(-14,7,-29,14,20,-11),max);
+  }
+  return best;
+ }
+}

@@ -13,7 +13,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import java.util.*;
 @Mod.EventBusSubscriber(modid=Skiing.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class WinterMenus {
- @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){e.enqueueWork(()->{net.minecraft.client.gui.screens.MenuScreens.register(Skiing.PICKUP_MENU.get(),PickupScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.CARGO_MENU.get(),Cargo::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.VENDOR_MENU.get(),Vendor::new);});}
+ @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){e.enqueueWork(()->{net.minecraft.client.gui.screens.MenuScreens.register(Skiing.VINTAGE_MENU.get(),VintageCargoScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.PICKUP_MENU.get(),PickupScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.CARGO_MENU.get(),Cargo::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.VENDOR_MENU.get(),Vendor::new);});}
  static final class Cargo extends AbstractContainerScreen<CargoMenu>{
   Cargo(CargoMenu m,Inventory i,Component c){super(m,i,c);imageWidth=176;imageHeight=234;inventoryLabelY=139;}
   @Override protected void init(){super.init();addRenderableWidget(Button.builder(Component.literal("<"),b->select(0)).bounds(leftPos+121,topPos+4,18,16).build());addRenderableWidget(Button.builder(Component.literal(">"),b->select(1)).bounds(leftPos+151,topPos+4,18,16).build());}

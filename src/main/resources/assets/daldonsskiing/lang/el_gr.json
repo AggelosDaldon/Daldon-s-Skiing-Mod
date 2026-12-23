@@ -70,5 +70,11 @@
   "block.daldonsskiing.ski_rack": "Ski Rack",
   "block.daldonsskiing.snowboard_rack": "Snowboard Wall Mount",
   "item.daldonsskiing.field_manual": "Εγχειρίδιο χειμερινών μεταφορών",
-  "subtitles.daldonsskiing.cable_motor": "Ήχος ράουλων τελεφερίκ"
+  "subtitles.daldonsskiing.cable_motor": "Ήχος ράουλων τελεφερίκ",
+  "item.daldonsskiing.nordic_vintage_4x4": "Nordic Vintage 4x4",
+  "item.daldonsskiing.vintage_roof_rack": "Vintage Roof Cargo Rack",
+  "item.daldonsskiing.vintage_roof_lights": "Vintage Front Roof Lights",
+  "item.daldonsskiing.vintage_floodlight": "Vintage Rear Floodlight",
+  "item.daldonsskiing.vintage_trailer": "Vintage Expedition Trailer",
+  "entity.daldonsskiing.nordic_vintage_4x4": "Nordic Vintage 4x4"
 }
