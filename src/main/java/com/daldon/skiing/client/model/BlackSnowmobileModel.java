@@ -23,6 +23,8 @@ public final class BlackSnowmobileModel<T extends Entity> extends EntityModel<T>
         new ResourceLocation("daldonsskiing", "textures/entity/black_snowmobile.png");
     private final ModelPart root, vehicle;
     private final ModelPart[] paintParts, headlights;
+    private final ModelPart[] upperTread=new ModelPart[9], lowerTread=new ModelPart[9];
+    private final float[] treadZ=new float[9];
     public final ModelPart body, track, leftSki, rightSki, steering;
     public BlackSnowmobileModel(ModelPart root) {
         this.root = root;
@@ -32,6 +34,12 @@ public final class BlackSnowmobileModel<T extends Entity> extends EntityModel<T>
         leftSki = vehicle.getChild("left_ski");
         rightSki = vehicle.getChild("right_ski");
         steering = vehicle.getChild("steering");
+        for(int i=0;i<9;i++){
+            int index=-4+3*i;
+            upperTread[i]=track.getChild("top_track_lug_"+index);
+            lowerTread[i]=track.getChild("bottom_track_lug_"+index);
+            treadZ[i]=lowerTread[i].z;
+        }
         paintParts = new ModelPart[]{body.getChild("hood_center_crown"), body.getChild("hood_tip_cap"),
             body.getChild("hood_primary"), body.getChild("left_hood_shoulder"), body.getChild("right_hood_shoulder"),
             body.getChild("left_side_lower_fairing"),body.getChild("right_side_lower_fairing")};
@@ -1165,6 +1173,21 @@ public final class BlackSnowmobileModel<T extends Entity> extends EntityModel<T>
     }
     public void renderHeadlights(PoseStack pose,VertexConsumer buffer,int light,int overlay){
         renderBodyParts(headlights,pose,buffer,light,overlay,1,1,1);
+    }
+    /** Both belt runs move at ground speed in opposite directions. The end
+     * portions disappear into the existing rounded belt instead of extending it. */
+    public void setTrackTravel(float blocks){
+        float phase=(blocks*64)%12f;
+        for(int i=0;i<9;i++){
+            moveTread(lowerTread[i],treadZ[i]+phase,14f,true);
+            moveTread(upperTread[i],treadZ[i]-phase,-9.2f,false);
+        }
+    }
+    private static void moveTread(ModelPart part,float z,float y,boolean bottom){
+        while(z<-50)z+=108;while(z>58)z-=108;
+        float bend=Math.max(0,Math.max(-44-z,z-52));
+        part.z=z;part.y=y+(bottom?-1:1)*bend*.65f;
+        part.xRot=(bottom?1:-1)*Math.signum(z-4)*bend*.10f;
     }
     public void setSteering(float yawRadians) {
         steering.yRot = yawRadians;

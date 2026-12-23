@@ -22,6 +22,7 @@ public final class DistantCabins {
  private static net.minecraft.client.multiplayer.ClientLevel world;
  @SubscribeEvent public static void render(RenderLevelStageEvent e){
   if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
+  var rendered=Set.copyOf(CableCabinRenderer.RENDERED);CableCabinRenderer.RENDERED.clear();
   var mc=Minecraft.getInstance();if(mc.level!=world){active.clear();previous=null;world=mc.level;}
   var snapshot=CableVisualData.carSnapshot;if(world==null||!snapshot.dimension().equals(world.dimension().location().toString()))return;
   double time=world.getGameTime()+e.getPartialTick();
@@ -30,8 +31,8 @@ public final class DistantCabins {
   }
   if(CableCabinRenderer.instance==null)return;var cam=e.getCamera().getPosition();var pose=e.getPoseStack();var buffers=mc.renderBuffers().bufferSource();boolean drawn=false;
   for(var state:active.values()){
-   var car=state.target();var entity=world.getEntity(car.entityId());if(entity instanceof CableCabin&&entity.getUUID().equals(car.uuid()))continue;
-   if(time-state.start()>30)continue;Vec3 p=state.pos(time);double d=p.distanceToSqr(cam);if(d>384*384)continue;
+   var car=state.target();if(rendered.contains(car.uuid()))continue;
+   if(time-state.start()>30)continue;Vec3 p=state.pos(time);double d=p.distanceToSqr(cam);if(d>1024*1024)continue;
    pose.pushPose();pose.translate(p.x-cam.x,p.y-cam.y,p.z-cam.z);CableCabinRenderer.instance.drawVisual(car.number(),car.side(),car.chair(),car.door(),state.hang(time),state.yaw(time),pose,buffers,LightTexture.pack(10,15));pose.popPose();drawn=true;
   }
   if(drawn)buffers.endBatch();

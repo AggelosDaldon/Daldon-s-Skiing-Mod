@@ -9,7 +9,7 @@ plugins {
 apply plugin: 'org.spongepowered.mixin'
 mixin { add sourceSets.main, 'daldonsskiing.refmap.json'; config 'daldonsskiing.mixins.json' }
 group = 'com.daldon.skiing'
-version = '0.1.11'
+version = '0.1.12'
 base { archivesName = 'Daldons-Skiing-1.20.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft {

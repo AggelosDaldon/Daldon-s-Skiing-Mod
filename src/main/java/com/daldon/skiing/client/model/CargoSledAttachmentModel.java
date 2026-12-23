@@ -27,6 +27,14 @@ public final class CargoSledAttachmentModel<T extends Entity> extends EntityMode
         hitch = vehicle.getChild("hitch");
         sled = vehicle.getChild("sled");
         cargo = vehicle.getChild("cargo");
+        // Preserve the supplied UVs: lengthen the metal members at their own pivots.
+        hitch.getChild("hitch_clevis").zScale=2.15f;
+        hitch.getChild("tow_pin").zScale=3.0f;
+        sled.getChild("drawbar_neck").zScale=1.48f;
+        sled.getChild("drawbar_neck").z=3.8f;
+        sled.getChild("left_a_frame").zScale=1.13f;
+        sled.getChild("right_a_frame").zScale=1.13f;
+        sled.getChild("drawbar_crossbrace").zScale=1.7f;
     }
     public static LayerDefinition createBodyLayer() {
         MeshDefinition mesh = new MeshDefinition();

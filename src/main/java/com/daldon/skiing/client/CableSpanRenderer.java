@@ -15,7 +15,7 @@ public final class CableSpanRenderer {
   var mc=Minecraft.getInstance();var data=CableVisualData.snapshot;if(mc.level==null||!data.dimension().equals(mc.level.dimension().location().toString()))return;
   var cam=e.getCamera().getPosition();var pose=e.getPoseStack();pose.pushPose();pose.translate(-cam.x,-cam.y,-cam.z);
   var buffers=mc.renderBuffers().bufferSource();var v=buffers.getBuffer(TYPE);
-  for(var span:data.spans())if(CableVisualData.distanceSquared(cam,span)<384*384)CableAnchorRenderer.beam(v,pose.last(),span.a(),span.b(),span.kind()==0?.085:span.kind()==1?.13:.10,span.kind()==0?91:157,span.kind()==0?97:165,span.kind()==0?102:169,LightTexture.pack(8,15));
+  for(var span:data.spans())if(CableVisualData.distanceSquared(cam,span)<1024*1024)CableAnchorRenderer.beam(v,pose.last(),span.a(),span.b(),span.kind()==0?.085:span.kind()==1?.13:.10,span.kind()==0?91:157,span.kind()==0?97:165,span.kind()==0?102:169,LightTexture.pack(8,15));
   buffers.endBatch(TYPE);pose.popPose();
  }
 }

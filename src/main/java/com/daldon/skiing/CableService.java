@@ -34,6 +34,7 @@ public final class CableService {
     ahead-=length;cursor=end;segment=(segment+1)%line.path.size();
    }
   }
+  if(active&&car.entityExpected&&car.entityLast!=null)desired.add(new ChunkPos(car.entityLast).toLong());
   boolean changed=false;
   for(long chunk:desired){
    ChunkPos c=new ChunkPos(chunk);ticket(l,c,car.id);
@@ -90,10 +91,76 @@ public final class CableService {
   // Allow the line to be built even before the corridor is cleared.
   CableCabin cabin=Skiing.CABLE_CABIN.get().create(l);if(cabin==null)return false;
   cabin.configure(line,point);if(!l.addFreshEntity(cabin))return false;
-  var car=new CableRoute.Car(cabin.getUUID(),cabin.blockPosition(),point);car.location=station;line.cars.add(car);CableRoute.get(l).setDirty();return true;
+  var car=new CableRoute.Car(cabin.getUUID(),cabin.blockPosition(),point);car.location=station;line.cars.add(car);prepare(line,car,cabin);CableRoute.get(l).setDirty();return true;
+ }
+ static void prepare(CableRoute.Line line,CableRoute.Car car,CableCabin cabin){
+  if(car.canonical)return;
+  var m=car.motion;
+  if(cabin!=null)cabin.adoptLegacy(line,car);
+  else {m.point=car.point;m.distance=line.length(m.point)*Math.max(0,Math.min(1,car.progress/1000d));
+   m.stopped=!car.inTransit;m.dwell=line.wait[line.path.get(m.point).node()]*20;m.door=m.stopped?20:0;
+   m.side=line.door[line.path.get(m.point).node()];m.yaw=line.yaw(m.point);}
+  car.canonical=true;
  }
  static void start(ServerLevel l,CableRoute.Line line){
- line.running=true;for(var car:line.cars){keepCabinChunks(l,line,car,true);if(l.getEntity(car.id) instanceof CableCabin c&&c.stopped)c.dwell=20;}
+  line.running=true;
+  for(var car:line.cars){prepare(line,car,l.getEntity(car.id) instanceof CableCabin c?c:null);if(car.motion.stopped)car.motion.dwell=20;keepCabinChunks(l,line,car,true);}
+ }
+ static double gap(CableRoute.Line line,CableRoute.Car car,CableRoute.Car other){
+  var a=car.motion;var b=other.motion;
+  double g=b.distance-a.distance;
+  if(a.point==b.point&&g>0)return g;
+  int i=a.point;do{g+=line.length(i);i=(i+1)%line.path.size();}while(i!=b.point);
+  return g;
+ }
+ // Terrain queries are independent of whether the car entity is loaded.
+ static void loadFootprint(ServerLevel l,Vec3 p){
+  int minX=net.minecraft.util.Mth.floor(p.x-1.1)>>4,maxX=net.minecraft.util.Mth.floor(p.x+1.1)>>4;
+  int minZ=net.minecraft.util.Mth.floor(p.z-1.1)>>4,maxZ=net.minecraft.util.Mth.floor(p.z+1.1)>>4;
+  for(int x=minX;x<=maxX;x++)for(int z=minZ;z<=maxZ;z++)if(!l.hasChunk(x,z))l.getChunk(x,z);
+ }
+ static boolean near(ServerLevel l,Vec3 p,double range){
+  for(ServerPlayer player:l.players())if(player.distanceToSqr(p.x,p.y,p.z)<range*range)return true;
+  return false;
+ }
+ static void advance(ServerLevel l,CableRoute.Line line,CableRoute.Car car){
+  var m=car.motion;int i=m.point,next=(i+1)%line.path.size();var a=line.path.get(i);var b=line.path.get(next);
+  boolean stop=line.stopAt(next)||!line.running&&b.stop()&&line.nodes.get(b.node()).station();
+  double len=line.length(i);
+  if(m.stopped)m.side=line.door[a.node()];
+  Vec3 old=line.position(car);
+  var step=CableMotion.advance(m,new CableMotion.Segment(len,a.node()==b.node(),stop,line.wait[b.node()]*20,line.door[b.node()],line.yaw(i),line.yaw(next)),line.path.size(),line.running,line.speed,line.blocked&&!car.error,np->{
+   for(var other:line.cars)if(other!=car&&gap(line,car,other)<3.05+Math.max(0,np-m.distance))return false;
+   Vec3 target=line.floorAt(i,np/Math.max(.000001,len));loadFootprint(l,target);
+   BlockPos hit=obstacle(l,old,target);
+   car.error=hit!=null;car.obstacle=hit;line.blocked=line.cars.stream().anyMatch(c->c.error);
+   return hit==null;
+  });
+  car.point=m.point;car.location=line.path.get(m.point).node();car.progress=(int)(1000*line.fraction(car));
+  Vec3 pos=line.position(car);car.last=BlockPos.containing(pos);car.inTransit=!m.stopped;car.moving=step.moved()&&!m.stopped&&!car.error;
+  CableCabin cabin=l.getEntity(car.id) instanceof CableCabin c?c:null;
+  // Recover a saved physical car before rematerializing it, to avoid duplicate UUIDs.
+  if(cabin==null&&car.entityExpected&&car.entityLast!=null&&(line.running||car.inTransit||near(l,pos,96))){
+   l.getChunkAt(car.entityLast);
+   if(l.areEntitiesLoaded(new ChunkPos(car.entityLast).toLong())){
+    cabin=l.getEntity(car.id) instanceof CableCabin c?c:null;
+    if(cabin==null){car.entityExpected=false;car.entityLast=null;}
+   }
+  }
+  if(cabin!=null){
+   if(!near(l,pos,96)&&!cabin.isVehicle()&&!cabin.hasWalkingOccupants()){
+    cabin.discard();car.entityExpected=false;car.entityLast=null;
+   }else{
+    cabin.applyRoutePose(line,car,false);car.entityExpected=true;car.entityLast=cabin.blockPosition();
+    if(step.departed()||step.arrived())l.playSound(null,car.last,net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(),net.minecraft.sounds.SoundSource.BLOCKS,.5f,step.arrived()?1.3f:1f);
+   }
+  }else if(!car.entityExpected&&near(l,pos,80)){
+   loadFootprint(l,pos);
+   var fresh=Skiing.CABLE_CABIN.get().create(l);
+   if(fresh!=null){fresh.setUUID(car.id);fresh.configure(line,m.point);fresh.applyRoutePose(line,car,true);
+    if(l.addFreshEntity(fresh)){car.entityExpected=true;car.entityLast=fresh.blockPosition();}
+   }
+  }
  }
  static void call(ServerLevel l,CableAnchorEntity a,Player p){
   var line=a.route==null?null:CableRoute.get(l).find(a.route);
@@ -115,6 +182,11 @@ public final class CableService {
    }
    return;
   }
+  for(var line:CableRoute.get(l).lines.values()){
+   for(var car:line.cars)prepare(line,car,l.getEntity(car.id) instanceof CableCabin c?c:null);
+   for(var car:line.cars)advance(l,line,car);
+   if(!line.cars.isEmpty())CableRoute.get(l).setDirty();
+  }
   if(l.getGameTime()%20==0){
    var all=new ArrayList<CableVisualData.Span>();
    for(var line:CableRoute.get(l).lines.values()){
@@ -129,18 +201,18 @@ public final class CableService {
     }
    }
    for(ServerPlayer player:l.players()){
-    var visible=all.stream().filter(s->CableVisualData.distanceSquared(player.position(),s)<384*384).limit(4096).toList();
+    var visible=all.stream().filter(s->CableVisualData.distanceSquared(player.position(),s)<1024*1024).limit(4096).toList();
     SnowmobileNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(()->player),new CableVisualData.Snapshot(l.dimension().location().toString(),visible));
    }
   }
   if(l.getGameTime()%4==0&&!l.players().isEmpty()){
    var cars=new ArrayList<CableVisualData.CarVisual>();
    for(var line:CableRoute.get(l).lines.values())for(var c:line.cars){
-    if(l.getEntity(c.id) instanceof CableCabin cabin)cars.add(new CableVisualData.CarVisual(cabin.getId(),c.id,cabin.position(),cabin.getYRot(),line.cars.indexOf(c)+1,cabin.doorSide(),cabin.serverDoor(),cabin.chair(),cabin.serverHang()));
-    else {int i=Math.max(0,Math.min(line.path.size()-1,c.point));Vec3 a=line.path.get(i).floor(),b=line.path.get((i+1)%line.path.size()).floor(),d=b.subtract(a);cars.add(new CableVisualData.CarVisual(-1,c.id,line.floorAt(i,c.progress/1000d),(float)Math.toDegrees(Math.atan2(-d.x,d.z)),line.cars.indexOf(c)+1,line.door[line.path.get(i).node()],line.running?0:1,line.chair,(float)line.extraHang(i,c.progress/1000d)));}
+    int id=l.getEntity(c.id) instanceof CableCabin cabin?cabin.getId():-1;
+    var m=c.motion;cars.add(new CableVisualData.CarVisual(id,c.id,line.position(c),m.yaw,line.cars.indexOf(c)+1,m.side,m.door/20f,line.chair,(float)line.extraHang(m.point,line.fraction(c))));
    }
    for(ServerPlayer player:l.players()){
-    var visible=cars.stream().filter(c->c.pos().distanceToSqr(player.position())<400*400).sorted(Comparator.comparingDouble(c->c.pos().distanceToSqr(player.position()))).limit(128).toList();
+    var visible=cars.stream().filter(c->c.pos().distanceToSqr(player.position())<1024*1024).sorted(Comparator.comparingDouble(c->c.pos().distanceToSqr(player.position()))).limit(128).toList();
     SnowmobileNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(()->player),new CableVisualData.CarSnapshot(l.dimension().location().toString(),visible));
    }
   }

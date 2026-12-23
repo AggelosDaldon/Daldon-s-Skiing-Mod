@@ -27,7 +27,7 @@ import net.minecraftforge.network.NetworkHooks;
 public final class SnowmobileEntity extends Entity {
     private static final TagKey<Block> SNOW_SURFACES = TagKey.create(Registries.BLOCK, new ResourceLocation(Skiing.ID,"snowmobile_snow"));
     public static final float MODEL_SCALE = 1.27F;
-    public static final double SEAT_Y = 0.20, SEAT_Z = 0.30;
+    public static final double SEAT_Y = 0.26, SEAT_Z = 0.30;
     private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(SnowmobileEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DRIFT_CHARGE = SynchedEntityData.defineId(SnowmobileEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> BOOSTING = SynchedEntityData.defineId(SnowmobileEntity.class, EntityDataSerializers.BOOLEAN);
@@ -37,6 +37,7 @@ public final class SnowmobileEntity extends Entity {
     private static final EntityDataAccessor<Boolean> ENGINE = SynchedEntityData.defineId(SnowmobileEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> TERRAIN_PITCH=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> TERRAIN_ROLL=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> SOFT_SNOW=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> TERRAIN_HEIGHT=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> HEADLIGHT=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> ATTACH=SynchedEntityData.defineId(SnowmobileEntity.class,EntityDataSerializers.INT);
@@ -87,7 +88,7 @@ public final class SnowmobileEntity extends Entity {
         entityData.define(TOW_ANGLE,0F);entityData.define(ATTACH,0);entityData.define(COLOR,-1);entityData.define(DRIFT_CHARGE,0);entityData.define(BOOSTING,false);
         entityData.define(SPEED,0F);
         entityData.define(STEER,0F); entityData.define(ENGINE,false); entityData.define(DRIFT,false);
-        entityData.define(TERRAIN_PITCH,0F);entityData.define(TERRAIN_ROLL,0F);entityData.define(TERRAIN_HEIGHT,0F);entityData.define(HEADLIGHT,false);
+        entityData.define(SOFT_SNOW,false);entityData.define(TERRAIN_PITCH,0F);entityData.define(TERRAIN_ROLL,0F);entityData.define(TERRAIN_HEIGHT,0F);entityData.define(HEADLIGHT,false);
     }
     public int color(){return entityData.get(COLOR);}
     public void setColor(int color){entityData.set(COLOR,color>=0&&color<16?color:-1);}
@@ -179,8 +180,8 @@ public final class SnowmobileEntity extends Entity {
             previousTowVisual=towVisual;towVisual=Mth.approach(towVisual,entityData.get(TOW_ANGLE),18F);
             previousTrackDistance=trackDistance;trackDistance+=speed();
             prevPitchVisual=pitchVisual;prevRollVisual=rollVisual;prevHeightVisual=heightVisual;
-            pitchVisual=TerrainPose.approach(pitchVisual,entityData.get(TERRAIN_PITCH),9F);
-            rollVisual=TerrainPose.approach(rollVisual,entityData.get(TERRAIN_ROLL),9F);
+            pitchVisual=TerrainPose.approach(pitchVisual,entityData.get(TERRAIN_PITCH),entityData.get(SOFT_SNOW)?2.0F:6F);
+            rollVisual=TerrainPose.approach(rollVisual,entityData.get(TERRAIN_ROLL),entityData.get(SOFT_SNOW)?1.8F:6F);
             double priorBaseY=getY();
             if(lerpSteps>0){
                 setPos(Mth.lerp(1.0/lerpSteps,getX(),lx),Mth.lerp(1.0/lerpSteps,getY(),ly),Mth.lerp(1.0/lerpSteps,getZ(),lz));
@@ -189,7 +190,7 @@ public final class SnowmobileEntity extends Entity {
                 setXRot(Mth.lerp(1F/lerpSteps,getXRot(),lpitch)); lerpSteps--;
             }
             // Smooth the actual world-space chassis height, not just its offset.
-            heightVisual=TerrainPose.smoothOffset(heightVisual,priorBaseY,getY(),entityData.get(TERRAIN_HEIGHT),0.40F);
+            heightVisual=entityData.get(SOFT_SNOW)?TerrainPose.snowOffset(heightVisual,priorBaseY,getY(),entityData.get(TERRAIN_HEIGHT)):TerrainPose.smoothOffset(heightVisual,priorBaseY,getY(),entityData.get(TERRAIN_HEIGHT),0.28F);
             return;
         }
         Player driver=driver();
@@ -258,13 +259,14 @@ public final class SnowmobileEntity extends Entity {
         else if(verticalCollision)verticalSpeed=Math.min(0,verticalSpeed);
         if(Math.abs(physics.actualSpeed())>0.02F||!groundAfter||tickCount%4==0){
             SnowmobileDisplacement.Sample contact=SnowmobileDisplacement.scan(level(),this);
-            TerrainPose.Pose target=contact.pose();
+            TerrainPose.Pose target=contact.pose();entityData.set(SOFT_SNOW,contact.softSnow());
             if(contact.anyGround()){
-                displacementPitch=TerrainPose.approach(displacementPitch,target.pitch(),9F);
-                displacementRoll=TerrainPose.approach(displacementRoll,target.roll(),9F);
+                displacementPitch=TerrainPose.approach(displacementPitch,target.pitch(),contact.softSnow()?2F:6F);
+                displacementRoll=TerrainPose.approach(displacementRoll,target.roll(),contact.softSnow()?1.8F:6F);
                 // Do not keep a stale negative contact offset after the
                 // chassis itself has descended onto the lower block.
-                if(travelled.y < -0.15 && groundAfter)displacementHeight=target.height();
+                if(contact.softSnow())displacementHeight=TerrainPose.snowOffset(displacementHeight,before.y,getY(),target.height());
+                else if(travelled.y < -0.15 && groundAfter)displacementHeight=target.height();
                 else displacementHeight=TerrainPose.approach(displacementHeight,target.height(),0.24F);
             }else{
                 displacementPitch=TerrainPose.approach(displacementPitch,0,3F);

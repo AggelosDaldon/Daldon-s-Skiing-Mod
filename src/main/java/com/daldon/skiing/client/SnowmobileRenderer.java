@@ -44,6 +44,7 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
         modelSpace(pose);
         int overlay=OverlayTexture.NO_OVERLAY;
         vehicle.setupAnim(e,0,0,e.tickCount+partial,0,0);
+        vehicle.setTrackTravel(e.trackDistance(partial));
         vehicle.setSteering(e.steer()*(float)Math.toRadians(18));
         boolean dyed=e.color()>=0&&DyeColor.byId(e.color())!=DyeColor.BLACK;
         vehicle.renderBase(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(BlackSnowmobileModel.TEXTURE)),light,overlay,dyed,e.headlightActive());
@@ -61,7 +62,13 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
             boolean on=e.attachment(8);beacon.setBeaconTime(e.tickCount+partial,on);
             beacon.renderMast(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(WarningBeaconAttachmentModel.TEXTURE)),light,overlay);
             beacon.renderRotor(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(WarningBeaconAttachmentModel.TEXTURE)),on?LightTexture.FULL_BRIGHT:light,overlay);
-            beacon.renderLens(pose,buffers.getBuffer(RenderType.entityTranslucent(WarningBeaconAttachmentModel.TEXTURE)),on?LightTexture.FULL_BRIGHT:light,overlay);
+            var lens=buffers.getBuffer(RenderType.entityTranslucent(WarningBeaconAttachmentModel.TEXTURE));
+            if(on){
+                var camera=net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(e.position());
+                float view=(float)(Math.atan2(-camera.x,camera.z)+Math.toRadians(yaw));
+                float pulse=beacon.beamPulse(view);
+                beacon.renderActiveLens(pose,lens,LightTexture.pack(Math.max(LightTexture.block(light),7+(int)(8*pulse)),LightTexture.sky(light)),overlay,pulse);
+            }else beacon.renderLens(pose,lens,light,overlay);
         }
         if(e.attachment(16)){
             cargo.hitch.visible=true;cargo.setCargoVisible(true);

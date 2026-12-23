@@ -30,9 +30,17 @@ public final class CableRoute extends SavedData {
   return p;
  }
  public static final class Car {
-  public UUID id;public BlockPos last;public final Set<Long> forced=new HashSet<>();public int point;public int location;public int progress;public boolean moving,error,inTransit;public BlockPos obstacle;
-  Car(UUID id,BlockPos last,int point){this.id=id;this.last=last;this.point=point;}
-  CompoundTag save(){CompoundTag t=new CompoundTag();t.putUUID("Id",id);t.putLong("Last",last.asLong());t.putInt("Point",point);t.putInt("Location",location);t.putInt("Progress",progress);t.putBoolean("InTransit",inTransit);t.putLongArray("Forced",forced.stream().mapToLong(Long::longValue).toArray());return t;}
+  public UUID id;public BlockPos last,entityLast;public final Set<Long> forced=new HashSet<>();
+  public int point,location,progress;public boolean moving,error,inTransit;public BlockPos obstacle;
+  public final CableMotion.State motion=new CableMotion.State();
+  public boolean canonical,entityExpected=true;
+  Car(UUID id,BlockPos last,int point){this.id=id;this.last=last;this.entityLast=last;this.point=point;}
+  CompoundTag save(){
+   CompoundTag t=new CompoundTag();t.putUUID("Id",id);t.putLong("Last",last.asLong());t.putInt("Point",point);t.putInt("Location",location);t.putInt("Progress",progress);t.putBoolean("InTransit",inTransit);t.putLongArray("Forced",forced.stream().mapToLong(Long::longValue).toArray());
+   t.putBoolean("Canonical",canonical);t.putBoolean("EntityExpected",entityExpected);if(entityLast!=null)t.putLong("EntityLast",entityLast.asLong());
+   if(canonical){t.putDouble("Distance",motion.distance);t.putDouble("MotionSpeed",motion.speed);t.putBoolean("MotionStopped",motion.stopped);t.putInt("MotionDwell",motion.dwell);t.putInt("MotionDoor",motion.door);t.putInt("MotionSide",motion.side);t.putFloat("MotionYaw",motion.yaw);}
+   return t;
+  }
  }
  public static final class Line {
   public final UUID id;public final List<Node> nodes;public final List<Point> path;public final List<Car> cars=new ArrayList<>();
@@ -50,6 +58,10 @@ public final class CableRoute extends SavedData {
    return CabinClearance.extraHang(center.y,lowest,HANG);
   }
   public Vec3 floorAt(int point,double fraction){return anchorAt(point,fraction).add(0,-HANG-extraHang(point,fraction),0);}
+  public double length(int i){return path.get(i).floor().distanceTo(path.get((i+1)%path.size()).floor());}
+  public float yaw(int i){Vec3 d=path.get((i+1)%path.size()).anchor().subtract(path.get(i).anchor());return (float)Math.toDegrees(Math.atan2(-d.x,d.z));}
+  public double fraction(Car c){return c.canonical?Math.max(0,Math.min(1,c.motion.distance/Math.max(.000001,length(c.motion.point)))):Math.max(0,Math.min(1,c.progress/1000d));}
+  public Vec3 position(Car c){return floorAt(c.canonical?c.motion.point:c.point,fraction(c));}
   public Car car(UUID id){for(Car c:cars)if(c.id.equals(id))return c;return null;}
   public boolean stopAt(int p){Point point=path.get(p);return point.stop&&stops[point.node];}
   CompoundTag save(){CompoundTag t=new CompoundTag();t.putUUID("Id",id);t.put("Nodes",encode(nodes));t.putBoolean("Running",running);t.putBoolean("Chair",chair);t.putInt("Speed",speed);int[] s=new int[stops.length];for(int i=0;i<s.length;i++)s[i]=stops[i]?1:0;t.putIntArray("Stops",s);t.putIntArray("Wait",wait);t.putIntArray("Door",door);ListTag cs=new ListTag();for(Car c:cars)cs.add(c.save());t.put("Cars",cs);return t;}
@@ -62,7 +74,10 @@ public final class CableRoute extends SavedData {
   CompoundTag q=ls.getCompound(i);List<Node> n=decode(q.getList("Nodes",10));if(n.size()<2||!q.hasUUID("Id"))continue;
   Line l=new Line(q.getUUID("Id"),n);l.running=q.getBoolean("Running");l.speed=Math.max(5,Math.min(60,q.getInt("Speed")));
   int[] s=q.getIntArray("Stops"),w=q.getIntArray("Wait"),ds=q.getIntArray("Door");for(int j=0;j<n.size();j++){if(j<s.length)l.stops[j]=s[j]!=0;if(j<w.length)l.wait[j]=Math.max(3,Math.min(120,w[j]));if(j<ds.length)l.door[j]=Math.floorMod(ds[j],4);}l.chair=q.getBoolean("Chair");l.stops[0]=l.stops[n.size()-1]=true;
-  ListTag cs=q.getList("Cars",10);for(int j=0;j<Math.min(MAX_CABINS,cs.size());j++){CompoundTag x=cs.getCompound(j);if(!x.hasUUID("Id"))continue;Car car=new Car(x.getUUID("Id"),BlockPos.of(x.getLong("Last")),Math.max(0,Math.min(l.path.size()-1,x.getInt("Point"))));car.location=x.getInt("Location");car.progress=x.getInt("Progress");car.inTransit=x.contains("InTransit")?x.getBoolean("InTransit"):car.progress>0;for(long chunk:x.getLongArray("Forced"))car.forced.add(chunk);l.cars.add(car);}d.lines.put(l.id,l);
+  ListTag cs=q.getList("Cars",10);for(int j=0;j<Math.min(MAX_CABINS,cs.size());j++){CompoundTag x=cs.getCompound(j);if(!x.hasUUID("Id"))continue;Car car=new Car(x.getUUID("Id"),BlockPos.of(x.getLong("Last")),Math.max(0,Math.min(l.path.size()-1,x.getInt("Point"))));car.location=x.getInt("Location");car.progress=x.getInt("Progress");car.inTransit=x.contains("InTransit")?x.getBoolean("InTransit"):car.progress>0;
+  car.entityExpected=!x.contains("EntityExpected")||x.getBoolean("EntityExpected");car.entityLast=x.contains("EntityLast")?BlockPos.of(x.getLong("EntityLast")):car.last;
+  car.canonical=x.getBoolean("Canonical");if(car.canonical){car.motion.point=car.point;car.motion.distance=Math.max(0,Math.min(l.length(car.point),x.getDouble("Distance")));car.motion.speed=Math.max(0,x.getDouble("MotionSpeed"));car.motion.stopped=x.getBoolean("MotionStopped");car.motion.dwell=Math.max(0,x.getInt("MotionDwell"));car.motion.door=Math.max(0,Math.min(20,x.getInt("MotionDoor")));car.motion.side=Math.floorMod(x.getInt("MotionSide"),4);car.motion.yaw=x.getFloat("MotionYaw");}
+  for(long chunk:x.getLongArray("Forced"))car.forced.add(chunk);l.cars.add(car);}d.lines.put(l.id,l);
  }return d;}
  @Override public CompoundTag save(CompoundTag t){ListTag list=new ListTag();for(Line l:lines.values())list.add(l.save());t.put("Lines",list);return t;}
  public Line find(UUID id){return lines.get(id);}

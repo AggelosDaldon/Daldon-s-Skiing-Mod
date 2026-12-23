@@ -12,6 +12,23 @@ public final class TerrainPose {
         double hi=Math.max(Math.max(fl,fr),Math.max(rl,rr));
         return new Pose(pitch,roll,clamp((float)((lo+hi)*0.5),-.40F,.42F));
     }
+    /** Reduce sensitivity to small, irregular snow layers but retain actual hills. */
+    public static Pose snowSupport(double fl,double fr,double rl,double rr,double frontRear,double frontWidth,double rearWidth){
+        Pose raw=solve(fl,fr,rl,rr,frontRear,frontWidth,rearWidth);
+        double lo=Math.min(Math.min(fl,fr),Math.min(rl,rr)),hi=Math.max(Math.max(fl,fr),Math.max(rl,rr));
+        if(hi-lo>.72)return raw;
+        float pitch=raw.pitch*.28f,roll=raw.roll*.24f;
+        double slope=Math.tan(Math.toRadians(pitch)),cross=Math.tan(Math.toRadians(roll));
+        double f=frontRear/2,r=-f;
+        // Chassis clearance must cover every visible snow surface, not their mean.
+        double required=Math.max(Math.max(fl-f*slope+frontWidth/2*cross,fr-f*slope-frontWidth/2*cross),
+            Math.max(rl-r*slope+rearWidth/2*cross,rr-r*slope-rearWidth/2*cross));
+        return new Pose(pitch,roll,clamp((float)required+.025f,-.40f,.85f));
+    }
+    public static float snowOffset(float previous,double previousBase,double newBase,float target){
+        float relative=(float)(previousBase+previous-newBase);
+        return clamp(Math.max(target-.025f,approach(relative,target,relative>target?.065f:.15f)),-.65f,.85f);
+    }
     public static final double MAX_STEP_DOWN=1.02;
     public static boolean isStepDown(double distance){
         return Double.isFinite(distance)&&distance>=0&&distance<=MAX_STEP_DOWN;

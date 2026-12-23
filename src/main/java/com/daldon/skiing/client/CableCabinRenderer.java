@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public final class CableCabinRenderer extends EntityRenderer<CableCabin> {
     record Batch(int material,int door,float[] vertices){}
-    final List<Batch> batches=new ArrayList<>();static CableCabinRenderer instance;
+    final List<Batch> batches=new ArrayList<>();static CableCabinRenderer instance; static final Set<UUID> RENDERED=new HashSet<>();
     static ResourceLocation texture(int i){return new ResourceLocation(Skiing.ID,"textures/entity/cable/m"+i+".png");}
     public CableCabinRenderer(EntityRendererProvider.Context c){
         super(c);shadowRadius=0;instance=this;
@@ -33,6 +33,7 @@ public final class CableCabinRenderer extends EntityRenderer<CableCabin> {
     @Override public boolean shouldRender(CableCabin e,net.minecraft.client.renderer.culling.Frustum f,double x,double y,double z){return e.shouldRenderAtSqrDistance(e.distanceToSqr(x,y,z));}
     @Override public ResourceLocation getTextureLocation(CableCabin e){return texture(0);}
     @Override public void render(CableCabin e,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light){
+        RENDERED.add(e.getUUID());
         drawVisual(e.number(),e.doorSide(),e.chair(),e.door(partial),e.hanger(partial),yaw,pose,buffers,light);
         super.render(e,yaw,partial,pose,buffers,light);
     }

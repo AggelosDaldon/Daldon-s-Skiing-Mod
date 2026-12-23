@@ -16,20 +16,22 @@ public abstract class CabinCollisionMixin {
  @Inject(method="canCollideWith",at=@At("HEAD"),cancellable=true)
  private void skiing$ascendingDeck(Entity other,CallbackInfoReturnable<Boolean> ci){
   Entity e=(Entity)(Object)this;
-  if(e instanceof Player p && other instanceof CableCabin cabin && cabin.ascendingOccupant(p))ci.setReturnValue(false);
+  if(e instanceof Player p && other instanceof CableCabin cabin && cabin.movingOccupant(p))ci.setReturnValue(false);
  }
  @ModifyVariable(method="collide",at=@At("HEAD"),argsOnly=true)
  private Vec3 skiing$walls(Vec3 motion){
  Entity e=(Entity)(Object)this;
  if(!(e instanceof LivingEntity)||e.isPassenger()||motion.lengthSqr()<1e-10)return motion;
  for(CableCabin c:e.level().getEntitiesOfClass(CableCabin.class,e.getBoundingBox().expandTowards(motion).inflate(3.5),x->!x.chair())){
+ // Only the local player's interpolated collision frame owns cabin walls in transit.
+ if(!e.level().isClientSide&&e instanceof Player p&&c.movingOccupant(p))continue;
  float angle=(c.getYRot()+c.doorSide()*90f)*(float)Math.PI/180;
  Vec3 q=e.position().subtract(c.position()).yRot(angle),d=motion.yRot(angle);
  double r=e.getBbWidth()/2,h=e.getBbHeight();
  AABB a=new AABB(q.x-r,q.y,q.z-r,q.x+r,q.y+h,q.z+r);
  List<VoxelShape> walls=new ArrayList<>();
  // A virtual deck supports downward walking while the rising real deck is ignored.
- if(e instanceof Player p && c.ascendingOccupant(p) && q.y>=.269)
+ if(e instanceof Player p && c.movingOccupant(p) && q.y>=.269)
   walls.add(Shapes.box(-1.25,0,-1.25,1.25,.27,1.25));
  walls.add(Shapes.box(-1.25,2.409,-1.25,1.25,2.62,1.25));
  walls.add(Shapes.box(-1.25,.25,-1.25,-1.10,2.409,1.25));
