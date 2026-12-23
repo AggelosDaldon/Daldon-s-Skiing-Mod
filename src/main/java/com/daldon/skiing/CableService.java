@@ -13,20 +13,40 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid=Skiing.ID)
 public final class CableService {
  static final TicketType<UUID> TICKET=TicketType.create("daldon_skiing_cable",Comparator.<UUID>naturalOrder(),40);
- static void ticket(ServerLevel l,BlockPos p,UUID id){l.getChunkSource().addRegionTicket(TICKET,new ChunkPos(p),3,id);}
- // Forge ticking tickets specifically keep entity simulation active outside player simulation distance.
+ static void ticket(ServerLevel l,ChunkPos p,UUID id){l.getChunkSource().addRegionTicket(TICKET,p,2,id);}
+ // Renew entity-ticking region tickets even if the car entity is temporarily unloaded.
+ // Forge tickets keep the dimension active; short-lived region tickets also recover
+ // older saves with a stale list of forced chunks. Neither depends on a control block ticking.
  static void keepCabinChunks(ServerLevel l,CableRoute.Line line,CableRoute.Car car,boolean active){
   Set<Long> desired=new HashSet<>();
   if(active){
-   int i=Math.max(0,Math.min(line.path.size()-1,car.point));Vec3 a=line.path.get(i).floor(),b=line.path.get((i+1)%line.path.size()).floor();
-   Vec3 position=a.lerp(b,Math.max(0,Math.min(1,car.progress/1000d)));
-   Vec3 forward=b.subtract(a).normalize();
-   for(double ahead:new double[]{-3,0,4,9,16}){Vec3 q=position.add(forward.scale(ahead));ChunkPos c=new ChunkPos(BlockPos.containing(q));desired.add(c.toLong());}
-   desired.add(new ChunkPos(car.last).toLong());
+   int i=Math.max(0,Math.min(line.path.size()-1,car.point));
+   Vec3 a=line.path.get(i).floor(),b=line.path.get((i+1)%line.path.size()).floor();
+   Vec3 pos=a.lerp(b,Math.max(0,Math.min(1,car.progress/1000d)));
+   desired.add(new ChunkPos(car.last).toLong()); // exact persisted entity location
+   // Walk ahead along the actual cable, including corners/terminals.
+   double ahead=16;int segment=i;Vec3 cursor=pos;
+   for(int step=0;step<line.path.size() && ahead>0;step++){
+    Vec3 end=line.path.get((segment+1)%line.path.size()).floor();
+    double length=cursor.distanceTo(end);
+    Vec3 sample=length>ahead?cursor.lerp(end,ahead/length):end;
+    desired.add(new ChunkPos(BlockPos.containing(sample)).toLong());
+    ahead-=length;cursor=end;segment=(segment+1)%line.path.size();
+   }
   }
   boolean changed=false;
-  for(long chunk:desired)if(!car.forced.contains(chunk)){ChunkPos c=new ChunkPos(chunk);net.minecraftforge.common.world.ForgeChunkManager.forceChunk(l,Skiing.ID,car.id,c.x,c.z,true,true);car.forced.add(chunk);changed=true;}
-  for(long chunk:new HashSet<>(car.forced))if(!desired.contains(chunk)){ChunkPos c=new ChunkPos(chunk);net.minecraftforge.common.world.ForgeChunkManager.forceChunk(l,Skiing.ID,car.id,c.x,c.z,false,true);car.forced.remove(chunk);changed=true;}
+  for(long chunk:desired){
+   ChunkPos c=new ChunkPos(chunk);ticket(l,c,car.id);
+   if(!car.forced.contains(chunk)||l.getGameTime()%20==0){
+    net.minecraftforge.common.world.ForgeChunkManager.forceChunk(l,Skiing.ID,car.id,c.x,c.z,true,true);
+    if(car.forced.add(chunk))changed=true;
+   }
+  }
+  for(long chunk:new HashSet<>(car.forced))if(!desired.contains(chunk)){
+   ChunkPos c=new ChunkPos(chunk);l.getChunkSource().removeRegionTicket(TICKET,c,2,car.id);
+   net.minecraftforge.common.world.ForgeChunkManager.forceChunk(l,Skiing.ID,car.id,c.x,c.z,false,true);
+   car.forced.remove(chunk);changed=true;
+  }
   if(changed)CableRoute.get(l).setDirty();
  }
  public static AABB box(Vec3 p){return new AABB(p.x-1.28,p.y+.24,p.z-1.28,p.x+1.28,p.y+2.45,p.z+1.28);}
@@ -65,7 +85,7 @@ public final class CableService {
  }
  static boolean spawn(ServerLevel l,CableRoute.Line line,int station){
   if(line.cars.size()>=CableRoute.MAX_CABINS||station<0||station>=line.nodes.size()||!line.stops[station])return false;
-  int point=station==line.nodes.size()-1?line.nodes.size()+11:station;Vec3 p=line.path.get(point).floor();
+  int point=station==line.nodes.size()-1?line.nodes.size()+11:station;Vec3 p=line.floorAt(point,0);
   for(var c:line.cars)if(Vec3.atCenterOf(c.last).distanceTo(p)<2.8)return false;
   // Allow the line to be built even before the corridor is cleared.
   CableCabin cabin=Skiing.CABLE_CABIN.get().create(l);if(cabin==null)return false;
@@ -73,7 +93,7 @@ public final class CableService {
   var car=new CableRoute.Car(cabin.getUUID(),cabin.blockPosition(),point);car.location=station;line.cars.add(car);CableRoute.get(l).setDirty();return true;
  }
  static void start(ServerLevel l,CableRoute.Line line){
- line.running=true;for(var car:line.cars){keepCabinChunks(l,line,car,true);ticket(l,car.last,car.id);if(l.getEntity(car.id) instanceof CableCabin c&&c.stopped)c.dwell=20;}
+ line.running=true;for(var car:line.cars){keepCabinChunks(l,line,car,true);if(l.getEntity(car.id) instanceof CableCabin c&&c.stopped)c.dwell=20;}
  }
  static void call(ServerLevel l,CableAnchorEntity a,Player p){
   var line=a.route==null?null:CableRoute.get(l).find(a.route);
@@ -87,7 +107,14 @@ public final class CableService {
   for(var n:line.nodes)if(l.getBlockEntity(n.pos()) instanceof CableAnchorEntity a&&id.equals(a.route))a.link(null,-1,null,null,null);d.remove(id);
  }
  @SubscribeEvent public static void tick(TickEvent.LevelTickEvent e){
-  if(e.phase!=TickEvent.Phase.END||!(e.level instanceof ServerLevel l))return;
+  if(!(e.level instanceof ServerLevel l))return;
+  if(e.phase==TickEvent.Phase.START){
+   for(var line:CableRoute.get(l).lines.values())for(var car:line.cars){
+    boolean active=line.running||car.inTransit||(l.getEntity(car.id) instanceof CableCabin cabin&&(!cabin.stopped||cabin.isVehicle()));
+    keepCabinChunks(l,line,car,active);
+   }
+   return;
+  }
   if(l.getGameTime()%20==0){
    var all=new ArrayList<CableVisualData.Span>();
    for(var line:CableRoute.get(l).lines.values()){
@@ -109,19 +136,13 @@ public final class CableService {
   if(l.getGameTime()%4==0&&!l.players().isEmpty()){
    var cars=new ArrayList<CableVisualData.CarVisual>();
    for(var line:CableRoute.get(l).lines.values())for(var c:line.cars){
-    if(l.getEntity(c.id) instanceof CableCabin cabin)cars.add(new CableVisualData.CarVisual(cabin.getId(),c.id,cabin.position(),cabin.getYRot(),line.cars.indexOf(c)+1,cabin.doorSide(),cabin.serverDoor(),cabin.chair()));
-    else {int i=Math.max(0,Math.min(line.path.size()-1,c.point));Vec3 a=line.path.get(i).floor(),b=line.path.get((i+1)%line.path.size()).floor(),d=b.subtract(a);cars.add(new CableVisualData.CarVisual(-1,c.id,a.lerp(b,Math.max(0,Math.min(1,c.progress/1000d))),(float)Math.toDegrees(Math.atan2(-d.x,d.z)),line.cars.indexOf(c)+1,line.door[line.path.get(i).node()],line.running?0:1,line.chair));}
+    if(l.getEntity(c.id) instanceof CableCabin cabin)cars.add(new CableVisualData.CarVisual(cabin.getId(),c.id,cabin.position(),cabin.getYRot(),line.cars.indexOf(c)+1,cabin.doorSide(),cabin.serverDoor(),cabin.chair(),cabin.serverHang()));
+    else {int i=Math.max(0,Math.min(line.path.size()-1,c.point));Vec3 a=line.path.get(i).floor(),b=line.path.get((i+1)%line.path.size()).floor(),d=b.subtract(a);cars.add(new CableVisualData.CarVisual(-1,c.id,line.floorAt(i,c.progress/1000d),(float)Math.toDegrees(Math.atan2(-d.x,d.z)),line.cars.indexOf(c)+1,line.door[line.path.get(i).node()],line.running?0:1,line.chair,(float)line.extraHang(i,c.progress/1000d)));}
    }
    for(ServerPlayer player:l.players()){
     var visible=cars.stream().filter(c->c.pos().distanceToSqr(player.position())<400*400).sorted(Comparator.comparingDouble(c->c.pos().distanceToSqr(player.position()))).limit(128).toList();
     SnowmobileNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(()->player),new CableVisualData.CarSnapshot(l.dimension().location().toString(),visible));
    }
-  }
-  if(l.getGameTime()%5!=0)return;
-  for(var line:CableRoute.get(l).lines.values())for(var car:line.cars){
-   boolean active=line.running || car.moving || (l.getEntity(car.id) instanceof CableCabin c && (!c.stopped||c.isVehicle()));
-   keepCabinChunks(l,line,car,active);
-   
   }
  }
 }

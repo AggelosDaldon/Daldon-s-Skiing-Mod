@@ -33,10 +33,10 @@ public final class CableCabinRenderer extends EntityRenderer<CableCabin> {
     @Override public boolean shouldRender(CableCabin e,net.minecraft.client.renderer.culling.Frustum f,double x,double y,double z){return e.shouldRenderAtSqrDistance(e.distanceToSqr(x,y,z));}
     @Override public ResourceLocation getTextureLocation(CableCabin e){return texture(0);}
     @Override public void render(CableCabin e,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light){
-        drawVisual(e.number(),e.doorSide(),e.chair(),e.door(partial),yaw,pose,buffers,light);
+        drawVisual(e.number(),e.doorSide(),e.chair(),e.door(partial),e.hanger(partial),yaw,pose,buffers,light);
         super.render(e,yaw,partial,pose,buffers,light);
     }
-    void drawVisual(int number,int sideSetting,boolean chair,float door,float yaw,PoseStack pose,MultiBufferSource buffers,int light){
+    void drawVisual(int number,int sideSetting,boolean chair,float door,float hang,float yaw,PoseStack pose,MultiBufferSource buffers,int light){
         pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw-(chair?0:sideSetting*90f)));var p=pose.last();
         if(chair){ChairVisual.draw(pose,buffers,light);pose.popPose();return;}
         for(Batch b:batches){
@@ -44,7 +44,7 @@ public final class CableCabinRenderer extends EntityRenderer<CableCabin> {
             int brightness=b.material==12?LightTexture.FULL_BRIGHT:LightTexture.pack(Math.max(10,LightTexture.block(light)),LightTexture.sky(light));
             float o=door;float offset=b.door*.76f*Math.max(0,(o-.22f)/.78f);float slide=b.door==0?0:-.24f*Math.min(1,o/.22f);
             float[] vs=b.vertices;for(int i=0;i<vs.length;i+=8)
-                v.vertex(p.pose(),vs[i]+offset,vs[i+1],vs[i+2]+slide).color(255,255,255,255).uv(vs[i+6],vs[i+7]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(brightness).normal(p.normal(),vs[i+3],vs[i+4],vs[i+5]).endVertex();
+                v.vertex(p.pose(),vs[i]+offset,vs[i+1]+hang*Math.max(0,Math.min(1,(vs[i+1]-2.915f)/.218f)),vs[i+2]+slide).color(255,255,255,255).uv(vs[i+6],vs[i+7]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(brightness).normal(p.normal(),vs[i+3],vs[i+4],vs[i+5]).endVertex();
         }
         // Painted fleet number on the two side panels, not floating above the cabin.
         for(int side:new int[]{-1,1}){

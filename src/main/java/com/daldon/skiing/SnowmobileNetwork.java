@@ -4,14 +4,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.*;
 import net.minecraftforge.network.simple.SimpleChannel;
 public final class SnowmobileNetwork {
-    private static final String VERSION="6";
+    private static final String VERSION="7";
     public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(new ResourceLocation(Skiing.ID,"snowmobile"),()->VERSION,VERSION::equals,VERSION::equals);
     public record Input(int keys){}
     public static void init(){
         CHANNEL.registerMessage(2,CableVisualData.CarSnapshot.class,(p,b)->{
           b.writeUtf(p.dimension());b.writeVarInt(p.cars().size());
-          for(var car:p.cars()){b.writeVarInt(car.entityId());b.writeUUID(car.uuid());b.writeDouble(car.pos().x);b.writeDouble(car.pos().y);b.writeDouble(car.pos().z);b.writeFloat(car.yaw());b.writeVarInt(car.number());b.writeByte(car.side());b.writeFloat(car.door());b.writeBoolean(car.chair());}
-        },b->{String dim=b.readUtf(256);int count=b.readVarInt();if(count<0||count>128)throw new IllegalArgumentException("Invalid car snapshot");var list=new java.util.ArrayList<CableVisualData.CarVisual>();for(int i=0;i<count;i++)list.add(new CableVisualData.CarVisual(b.readVarInt(),b.readUUID(),new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble()),b.readFloat(),b.readVarInt(),b.readUnsignedByte(),b.readFloat(),b.readBoolean()));return new CableVisualData.CarSnapshot(dim,list);
+          for(var car:p.cars()){b.writeVarInt(car.entityId());b.writeUUID(car.uuid());b.writeDouble(car.pos().x);b.writeDouble(car.pos().y);b.writeDouble(car.pos().z);b.writeFloat(car.yaw());b.writeVarInt(car.number());b.writeByte(car.side());b.writeFloat(car.door());b.writeBoolean(car.chair());b.writeFloat(car.hang());}
+        },b->{String dim=b.readUtf(256);int count=b.readVarInt();if(count<0||count>128)throw new IllegalArgumentException("Invalid car snapshot");var list=new java.util.ArrayList<CableVisualData.CarVisual>();for(int i=0;i<count;i++)list.add(new CableVisualData.CarVisual(b.readVarInt(),b.readUUID(),new net.minecraft.world.phys.Vec3(b.readDouble(),b.readDouble(),b.readDouble()),b.readFloat(),b.readVarInt(),b.readUnsignedByte(),b.readFloat(),b.readBoolean(),b.readFloat()));return new CableVisualData.CarSnapshot(dim,list);
         },(p,s)->{var c=s.get();c.enqueueWork(()->CableVisualData.carSnapshot=p);c.setPacketHandled(true);},Optional.of(NetworkDirection.PLAY_TO_CLIENT));
 
         CHANNEL.registerMessage(1,CableVisualData.Snapshot.class,(p,b)->{

@@ -30,14 +30,26 @@ public final class CableRoute extends SavedData {
   return p;
  }
  public static final class Car {
-  public UUID id;public BlockPos last;public final Set<Long> forced=new HashSet<>();public int point;public int location;public int progress;public boolean moving,error;public BlockPos obstacle;
+  public UUID id;public BlockPos last;public final Set<Long> forced=new HashSet<>();public int point;public int location;public int progress;public boolean moving,error,inTransit;public BlockPos obstacle;
   Car(UUID id,BlockPos last,int point){this.id=id;this.last=last;this.point=point;}
-  CompoundTag save(){CompoundTag t=new CompoundTag();t.putUUID("Id",id);t.putLong("Last",last.asLong());t.putInt("Point",point);t.putInt("Location",location);t.putInt("Progress",progress);t.putLongArray("Forced",forced.stream().mapToLong(Long::longValue).toArray());return t;}
+  CompoundTag save(){CompoundTag t=new CompoundTag();t.putUUID("Id",id);t.putLong("Last",last.asLong());t.putInt("Point",point);t.putInt("Location",location);t.putInt("Progress",progress);t.putBoolean("InTransit",inTransit);t.putLongArray("Forced",forced.stream().mapToLong(Long::longValue).toArray());return t;}
  }
  public static final class Line {
   public final UUID id;public final List<Node> nodes;public final List<Point> path;public final List<Car> cars=new ArrayList<>();
   public final boolean[] stops;public final int[] wait,door;public boolean running=false,blocked=false,chair=false;public int speed=28;
   public Line(UUID id,List<Node> n){this.id=id;nodes=List.copyOf(n);path=CableRoute.path(nodes);stops=new boolean[n.size()];wait=new int[n.size()];door=new int[n.size()];for(int i=0;i<n.size();i++){stops[i]=n.get(i).station;wait[i]=8;}}
+  // Progress stays in cable-space, so existing saved routes keep their node indices and distances.
+  public Vec3 anchorAt(int point,double fraction){return path.get(point).anchor().lerp(path.get((point+1)%path.size()).anchor(),Math.max(0,Math.min(1,fraction)));}
+  public double extraHang(int point,double fraction){
+   if(chair)return 0;
+   Vec3 center=anchorAt(point,fraction);double lowest=center.y;
+   for(int i=0;i<path.size();i++){
+    Vec3 a=path.get(i).anchor(),b=path.get((i+1)%path.size()).anchor();
+    lowest=Math.min(lowest,CabinClearance.lowestHeight(center.x,center.z,a.x,a.y,a.z,b.x,b.y,b.z));
+   }
+   return CabinClearance.extraHang(center.y,lowest,HANG);
+  }
+  public Vec3 floorAt(int point,double fraction){return anchorAt(point,fraction).add(0,-HANG-extraHang(point,fraction),0);}
   public Car car(UUID id){for(Car c:cars)if(c.id.equals(id))return c;return null;}
   public boolean stopAt(int p){Point point=path.get(p);return point.stop&&stops[point.node];}
   CompoundTag save(){CompoundTag t=new CompoundTag();t.putUUID("Id",id);t.put("Nodes",encode(nodes));t.putBoolean("Running",running);t.putBoolean("Chair",chair);t.putInt("Speed",speed);int[] s=new int[stops.length];for(int i=0;i<s.length;i++)s[i]=stops[i]?1:0;t.putIntArray("Stops",s);t.putIntArray("Wait",wait);t.putIntArray("Door",door);ListTag cs=new ListTag();for(Car c:cars)cs.add(c.save());t.put("Cars",cs);return t;}
@@ -50,7 +62,7 @@ public final class CableRoute extends SavedData {
   CompoundTag q=ls.getCompound(i);List<Node> n=decode(q.getList("Nodes",10));if(n.size()<2||!q.hasUUID("Id"))continue;
   Line l=new Line(q.getUUID("Id"),n);l.running=q.getBoolean("Running");l.speed=Math.max(5,Math.min(60,q.getInt("Speed")));
   int[] s=q.getIntArray("Stops"),w=q.getIntArray("Wait"),ds=q.getIntArray("Door");for(int j=0;j<n.size();j++){if(j<s.length)l.stops[j]=s[j]!=0;if(j<w.length)l.wait[j]=Math.max(3,Math.min(120,w[j]));if(j<ds.length)l.door[j]=Math.floorMod(ds[j],4);}l.chair=q.getBoolean("Chair");l.stops[0]=l.stops[n.size()-1]=true;
-  ListTag cs=q.getList("Cars",10);for(int j=0;j<Math.min(MAX_CABINS,cs.size());j++){CompoundTag x=cs.getCompound(j);if(!x.hasUUID("Id"))continue;Car car=new Car(x.getUUID("Id"),BlockPos.of(x.getLong("Last")),Math.max(0,Math.min(l.path.size()-1,x.getInt("Point"))));car.location=x.getInt("Location");car.progress=x.getInt("Progress");for(long chunk:x.getLongArray("Forced"))car.forced.add(chunk);l.cars.add(car);}d.lines.put(l.id,l);
+  ListTag cs=q.getList("Cars",10);for(int j=0;j<Math.min(MAX_CABINS,cs.size());j++){CompoundTag x=cs.getCompound(j);if(!x.hasUUID("Id"))continue;Car car=new Car(x.getUUID("Id"),BlockPos.of(x.getLong("Last")),Math.max(0,Math.min(l.path.size()-1,x.getInt("Point"))));car.location=x.getInt("Location");car.progress=x.getInt("Progress");car.inTransit=x.contains("InTransit")?x.getBoolean("InTransit"):car.progress>0;for(long chunk:x.getLongArray("Forced"))car.forced.add(chunk);l.cars.add(car);}d.lines.put(l.id,l);
  }return d;}
  @Override public CompoundTag save(CompoundTag t){ListTag list=new ListTag();for(Line l:lines.values())list.add(l.save());t.put("Lines",list);return t;}
  public Line find(UUID id){return lines.get(id);}
