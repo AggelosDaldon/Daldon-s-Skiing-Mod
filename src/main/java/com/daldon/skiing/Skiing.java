@@ -64,27 +64,18 @@ public final class Skiing {
  public static final RegistryObject<Item> BOARD_RACK_ITEM=ITEMS.register("snowboard_rack",()->new BlockItem(BOARD_RACK.get(),new Item.Properties()));
  public static final RegistryObject<BlockEntityType<GearRackEntity>> RACK_ENTITY=ENTITIES.register("gear_rack",()->BlockEntityType.Builder.of(GearRackEntity::new,POLE_RACK.get(),SKI_RACK.get(),BOARD_RACK.get()).build(null));
  public static final RegistryObject<MenuType<GearRackMenu>> RACK_MENU=MENUS.register("gear_rack",()->IForgeMenuType.create(GearRackMenu::new));
- public static final Map<DyeColor,RegistryObject<Item>> CLOTH=new EnumMap<>(DyeColor.class);
- public static final List<RegistryObject<Item>> CLOTHING=new ArrayList<>();
  public static final RegistryObject<Item> SNOWBALL_LAUNCHER=ITEMS.register("snowball_launcher",SnowballLauncher::new);
  public static final RegistryObject<Item> TRAILER_ITEM=ITEMS.register("cargo_trailer",()->new Item(new Item.Properties().stacksTo(1)));
  public static final RegistryObject<Item> PLOW_ITEM=ITEMS.register("snow_plow",()->new Item(new Item.Properties().stacksTo(1)));
  public static final RegistryObject<Item> BEACON_ITEM=ITEMS.register("amber_beacon",()->new Item(new Item.Properties().stacksTo(1)));
  public static final RegistryObject<Item> ATTACHMENT_TOOL=ITEMS.register("attachment_tool",()->new Item(new Item.Properties().stacksTo(1)));
- static {for(DyeColor c:DyeColor.values()){
- CLOTH.put(c,ITEMS.register(c.getName()+"_cloth",()->new Item(new Item.Properties())));
- for(String k:new String[]{"ski_jacket","ski_pants","ski_boots","ski_hat","goggle_hat"}){
- ArmorItem.Type t=switch(k){case "ski_jacket"->ArmorItem.Type.CHESTPLATE;case "ski_pants"->ArmorItem.Type.LEGGINGS;case "ski_boots"->ArmorItem.Type.BOOTS;default->ArmorItem.Type.HELMET;};
- CLOTHING.add(ITEMS.register(c.getName()+"_"+k,()->new SkiClothing(c,k,t)));
- }
- }}
  public static final RegistryObject<EntityType<SnowTrailer>> TRAILER=VEHICLES.register("cargo_trailer",()->EntityType.Builder.<SnowTrailer>of(SnowTrailer::new,MobCategory.MISC).sized(1.6f,.95f).clientTrackingRange(12).updateInterval(1).build(ID+":cargo_trailer"));
  public static final RegistryObject<VendorBlock> VENDOR=BLOCKS.register("ski_vendor",()->new VendorBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(3F)));
  public static final RegistryObject<Item> VENDOR_ITEM=ITEMS.register("ski_vendor",()->new BlockItem(VENDOR.get(),new Item.Properties()));
  public static final RegistryObject<MenuType<CargoMenu>> CARGO_MENU=MENUS.register("cargo_trailer",()->IForgeMenuType.create(CargoMenu::new));
  public static final RegistryObject<MenuType<VendorMenu>> VENDOR_MENU=MENUS.register("ski_vendor",()->IForgeMenuType.create(VendorMenu::new));
  public static final RegistryObject<CreativeModeTab> TAB=TABS.register("skiing",()->CreativeModeTab.builder().title(Component.translatable("itemGroup.daldonsskiing")).icon(()->new ItemStack(SNOWBOARD.get())).displayItems((p,o)->{
-  o.accept(SNOWBALL_LAUNCHER.get());o.accept(TRAILER_ITEM.get());o.accept(PLOW_ITEM.get());o.accept(BEACON_ITEM.get());o.accept(ATTACHMENT_TOOL.get());for(var x:CLOTHING)o.accept(x.get());o.accept(VENDOR_ITEM.get());o.accept(CABLE_STATION_ITEM.get());o.accept(CABLE_SUPPORT_ITEM.get());o.accept(CABLE_LINKER.get());o.accept(CONTROLLER_ITEM.get());o.accept(DISPLAY_ITEM.get());o.accept(SNOWMOBILE.get());o.accept(SNOWBOARD.get());o.accept(SKIS.get());o.accept(SKI_POLE.get());o.accept(POLE_RACK_ITEM.get());o.accept(SKI_RACK_ITEM.get());o.accept(BOARD_RACK_ITEM.get());for(var c:DyeColor.values()){o.accept(SNOWMOBILE_COLORS.get(c).get());o.accept(BOARD_COLORS.get(c).get());o.accept(SKI_COLORS.get(c).get());}
+  o.accept(SNOWBALL_LAUNCHER.get());o.accept(TRAILER_ITEM.get());o.accept(PLOW_ITEM.get());o.accept(BEACON_ITEM.get());o.accept(ATTACHMENT_TOOL.get());o.accept(VENDOR_ITEM.get());o.accept(CABLE_STATION_ITEM.get());o.accept(CABLE_SUPPORT_ITEM.get());o.accept(CABLE_LINKER.get());o.accept(CONTROLLER_ITEM.get());o.accept(DISPLAY_ITEM.get());o.accept(SNOWMOBILE.get());o.accept(SNOWBOARD.get());o.accept(SKIS.get());o.accept(SKI_POLE.get());o.accept(POLE_RACK_ITEM.get());o.accept(SKI_RACK_ITEM.get());o.accept(BOARD_RACK_ITEM.get());for(var c:DyeColor.values()){o.accept(SNOWMOBILE_COLORS.get(c).get());o.accept(BOARD_COLORS.get(c).get());o.accept(SKI_COLORS.get(c).get());}
  }).build());
  public Skiing(){net.minecraftforge.fml.ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT,ClientOptions.SPEC,"daldonsskiing-client.toml");var b=FMLJavaModLoadingContext.get().getModEventBus();BLOCKS.register(b);ITEMS.register(b);VEHICLES.register(b);ENTITIES.register(b);MENUS.register(b);SOUNDS.register(b);TABS.register(b);SnowmobileNetwork.init();}
 }

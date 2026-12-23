@@ -12,10 +12,10 @@ public final class VendorMenu extends AbstractContainerMenu {
  public final List<Offer> offers;
  public VendorMenu(int id,Inventory inv,FriendlyByteBuf b){this(id,inv,b.readBlockPos());}
  public VendorMenu(int id,Inventory inv,BlockPos pos){super(Skiing.VENDOR_MENU.get(),id);this.pos=pos;
-  offers=Skiing.ITEMS.getEntries().stream().filter(r->!r.getId().getPath().endsWith("_cloth")).sorted(Comparator.comparing(r->r.getId().getPath())).map(r->offer(r.get(),r.getId().getPath())).toList();}
+  offers=Skiing.ITEMS.getEntries().stream().sorted(Comparator.comparing(r->r.getId().getPath())).map(r->offer(r.get(),r.getId().getPath())).toList();}
  static Offer offer(Item i,String n){
   boolean diamond=n.endsWith("snowmobile")||n.equals("cargo_trailer")||n.equals("snow_plow")||n.equals("cable_controller")||n.equals("snowball_launcher")||n.endsWith("snowboard")||n.endsWith("skis");
-  int price=n.endsWith("snowmobile")?10:n.equals("cargo_trailer")?8:n.equals("snow_plow")?7:n.equals("cable_controller")?8:n.equals("snowball_launcher")?7:n.endsWith("ski_jacket")?10:n.endsWith("ski_pants")?8:n.endsWith("ski_boots")?6:n.endsWith("goggle_hat")?8:n.equals("cable_station")?10:n.equals("cable_support")?8:n.equals("cable_display")?9:n.equals("cable_linker")?6:5;
+  int price=n.endsWith("snowmobile")?10:n.equals("cargo_trailer")?8:n.equals("snow_plow")?7:n.equals("cable_controller")?8:n.equals("snowball_launcher")?7:n.equals("cable_station")?10:n.equals("cable_support")?8:n.equals("cable_display")?9:n.equals("cable_linker")?6:5;
   return new Offer(i,diamond?Items.DIAMOND:Items.IRON_INGOT,price);
  }
  @Override public boolean stillValid(Player p){return p.level().getBlockState(pos).is(Skiing.VENDOR.get())&&p.distanceToSqr(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)<64;}

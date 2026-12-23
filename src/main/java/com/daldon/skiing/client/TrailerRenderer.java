@@ -15,32 +15,30 @@ public final class TrailerRenderer extends EntityRenderer<SnowTrailer>{
  }
  public TrailerRenderer(EntityRendererProvider.Context c){super(c);shadowRadius=.7f;}
  @Override public ResourceLocation getTextureLocation(SnowTrailer t){return TEX;}
- @Override public Vec3 getRenderOffset(SnowTrailer e,float partial){
-   var parent=e.level().getEntity(e.parentId());
-   if(parent instanceof SnowmobileEntity sled){
-    float sy=net.minecraft.util.Mth.rotLerp(partial,sled.yRotO,sled.getYRot()),ty=net.minecraft.util.Mth.rotLerp(partial,e.yRotO,e.getYRot());
-    Vec3 hitch=sled.getPosition(partial).subtract(Vec3.directionFromRotation(0,sy).scale(SnowTrailer.HITCH));
-    Vec3 target=hitch.subtract(Vec3.directionFromRotation(0,ty).scale(SnowTrailer.DRAWBAR)).add(0,sled.terrainHeight(partial),0);
-    return target.subtract(e.getPosition(partial));
-   }return Vec3.ZERO;
- }
  @Override public void render(SnowTrailer e,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light){
- pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw));java.util.function.Supplier<com.mojang.blaze3d.vertex.VertexConsumer> v=()->buffers.getBuffer(RenderType.entityCutoutNoCull(TEX));var p=pose.last();
- box(v.get(),p,-.68,.16,-.87,.68,.30,.87,85,93,98,light);
- java.util.function.Supplier<com.mojang.blaze3d.vertex.VertexConsumer> paint=()->buffers.getBuffer(RenderType.entityCutoutNoCull(SnowmobileRenderer.PAINT));
- box(paint.get(),p,-.65,.30,-.83,.65,.75,.83,151,160,163,light);
- box(v.get(),p,-.68,.75,-.86,.68,.84,.86,127,137,142,light);
- for(int side:new int[]{-1,1}){
-   double x=side*.66;
-   box(v.get(),p,x-.025,.32,-.80,x+.025,.42,.80,104,115,119,light);
-   box(v.get(),p,x-.025,.66,-.80,x+.025,.72,.80,124,134,137,light);
-   java.util.function.Supplier<com.mojang.blaze3d.vertex.VertexConsumer> rubber=()->buffers.getBuffer(RenderType.entityCutoutNoCull(SnowmobileRenderer.RUBBER));
-   box(rubber.get(),p,side*.56-.12,.015,-.97,side*.56+.12,.10,.95,68,72,76,light);
-   box(v.get(),p,side*.56-.09,.10,-.62,side*.56+.09,.16,.62,162,171,174,light);
-   CableAnchorRenderer.beam(v.get(),p,new Vec3(side*.46,.22,.85),new Vec3(0,.31,SnowTrailer.DRAWBAR),.055,150,159,164,light);
+ if(e.level().getEntity(e.parentId()) instanceof SnowmobileEntity sled&&sled.attachment(16))return;
+ pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw));draw(pose,buffers,light);pose.popPose();super.render(e,yaw,partial,pose,buffers,light);
  }
- box(v.get(),p,-.09,.60,-.852,.09,.69,-.83,75,84,89,light);
- box(v.get(),p,-.065,.26,SnowTrailer.DRAWBAR-.08,.065,.38,SnowTrailer.DRAWBAR+.03,115,124,128,light);
- pose.popPose();super.render(e,yaw,partial,pose,buffers,light);
+ // Render from the towing vehicle's interpolated hitch, never from an independently
+ // tracked entity when attached. The entity still owns the cargo and interaction box.
+ static void draw(PoseStack pose,MultiBufferSource buffers,int light){
+ var steel=buffers.getBuffer(RenderType.entityCutoutNoCull(TEX));var p=pose.last();
+ box(steel,p,-.68,.16,-.87,.68,.30,.87,75,82,87,light);
+ box(steel,p,-.68,.30,-.85,.68,.34,.85,123,131,135,light);
+ var panel=buffers.getBuffer(RenderType.entityCutoutNoCull(SnowmobileRenderer.PANEL));
+ box(panel,p,-.65,.34,-.81,.65,.73,.81,161,53,43,light);
+ steel=buffers.getBuffer(RenderType.entityCutoutNoCull(TEX));
+ box(steel,p,-.68,.73,-.84,.68,.80,.84,114,124,128,light);
+ box(steel,p,-.63,.80,-.79,.63,.835,.79,159,165,166,light);
+ for(int side:new int[]{-1,1}){
+   var rubber=buffers.getBuffer(RenderType.entityCutoutNoCull(SnowmobileRenderer.RUBBER));
+   box(rubber,p,side*.56-.12,.015,-.98,side*.56+.12,.10,.95,68,72,76,light);
+   steel=buffers.getBuffer(RenderType.entityCutoutNoCull(TEX));
+   box(steel,p,side*.56-.09,.10,-.62,side*.56+.09,.16,.62,162,171,174,light);
+   CableAnchorRenderer.beam(steel,p,new Vec3(side*.46,.24,.85),new Vec3(0,.31,SnowTrailer.DRAWBAR),.045,150,159,164,light);
+   box(steel,p,side*.49-.10,.37,-.835,side*.49+.10,.44,-.81,91,36,30,light);
+ }
+ box(steel,p,-.10,.59,-.84,.10,.67,-.81,73,81,85,light);
+ box(steel,p,-.07,.26,SnowTrailer.DRAWBAR-.08,.07,.38,SnowTrailer.DRAWBAR+.03,115,124,128,light);
  }
 }

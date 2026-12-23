@@ -12,6 +12,8 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
  static final ResourceLocation STEEL=new ResourceLocation(Skiing.ID,"textures/entity/utility_steel.png");
  static final ResourceLocation RUBBER=new ResourceLocation(Skiing.ID,"textures/entity/utility_rubber.png");
  static final ResourceLocation PAINT=new ResourceLocation(Skiing.ID,"textures/entity/utility_paint.png");
+ static final ResourceLocation PANEL=new ResourceLocation(Skiing.ID,"textures/entity/utility_panel.png");
+ static final ResourceLocation BEACON_CORE=new ResourceLocation(Skiing.ID,"textures/entity/utility_beacon_core.png");
  static final ResourceLocation GLASS=new ResourceLocation(Skiing.ID,"textures/entity/utility_glass.png");
  static final ResourceLocation LAMP=new ResourceLocation(Skiing.ID,"textures/entity/utility_lamp.png");
  static final ResourceLocation AMBER=new ResourceLocation(Skiing.ID,"textures/entity/utility_amber.png");
@@ -21,17 +23,18 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
   TrailerRenderer.box(v.get(),p,x,y,z,X,Y,Z,(c>>16)&255,(c>>8)&255,c&255,light);
  }
  private static void beam(java.util.function.Supplier<VertexConsumer> v,PoseStack.Pose p,Vec3 a,Vec3 b,double radius,int c,int light){CableAnchorRenderer.beam(v.get(),p,a,b,radius,(c>>16)&255,(c>>8)&255,c&255,light);}
- private static int paint(SnowmobileEntity e){if(e.color()<0)return 0xb54b3c;int c=DyeColor.byId(e.color()).getFireworkColor();return ((int)(((c>>16)&255)*.78+35)<<16)|((int)(((c>>8)&255)*.78+35)<<8)|(int)((c&255)*.78+35);}
+ private static int paint(SnowmobileEntity e){if(e.color()<0)return 0xb33330;int c=DyeColor.byId(e.color()).getFireworkColor();return ((int)(((c>>16)&255)*.78+35)<<16)|((int)(((c>>8)&255)*.78+35)<<8)|(int)((c&255)*.78+35);}
  @Override public void render(SnowmobileEntity e,float yaw,float partial,PoseStack stack,MultiBufferSource buffers,int light){
   stack.pushPose();stack.translate(0,e.terrainHeight(partial),0);stack.mulPose(Axis.YP.rotationDegrees(-yaw));stack.mulPose(Axis.XP.rotationDegrees(-e.terrainPitch(partial)));stack.mulPose(Axis.ZP.rotationDegrees(-e.terrainRoll(partial)));
   var p=stack.last();java.util.function.Supplier<VertexConsumer> steel=()->buffers.getBuffer(RenderType.entityCutoutNoCull(STEEL));java.util.function.Supplier<VertexConsumer> paint=()->buffers.getBuffer(RenderType.entityCutoutNoCull(PAINT));java.util.function.Supplier<VertexConsumer> rubber=()->buffers.getBuffer(RenderType.entityCutoutNoCull(RUBBER));
-  int shell=paint(e),dark=0x5c6367,metal=0xa7afb1,black=0x424649;
+  java.util.function.Supplier<VertexConsumer> panel=()->buffers.getBuffer(RenderType.entityCutoutNoCull(PANEL));
+  int shell=paint(e),dark=0x555d62,metal=0xaeb5b7,black=0x424649;
   // Continuous lower chassis; separated from the body by an intentional trim seam.
   box(steel,p,-.54,.25,-1.40,.54,.42,1.30,dark,light);
-  box(paint,p,-.50,.42,-1.36,.50,.66,.45,shell,light);
-  box(paint,p,-.51,.42,.45,.51,.76,1.30,shell,light);
-  box(paint,p,-.46,.76,.45,.46,.91,1.06,shell,light);
-  box(paint,p,-.39,.91,.45,.39,1.03,.82,shell,light);
+  box(panel,p,-.50,.42,-1.36,.50,.66,.45,shell,light);
+  box(panel,p,-.51,.42,.45,.51,.76,1.30,shell,light);
+  box(panel,p,-.46,.76,.45,.46,.91,1.06,shell,light);
+  box(panel,p,-.39,.91,.45,.39,1.03,.82,shell,light);
   box(steel,p,-.42,.51,1.30,.42,.76,1.36,dark,light);
   // One connected two-person saddle, with raised rear passenger section.
   box(rubber,p,-.29,.66,-1.18,.29,.80,.12,black,light);
@@ -80,10 +83,20 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
    stack.popPose();
   }
   if(e.attachment(4)){
-   box(steel,p,.32,.66,-1.20,.43,1.18,-1.09,metal,light);
-   box(steel,p,.258,1.18,-1.26,.492,1.23,-1.03,dark,light);
-   stack.pushPose();stack.translate(.375,1.23,-1.145);if(e.attachment(8))stack.mulPose(Axis.YP.rotationDegrees((e.tickCount+partial)*24));
-   java.util.function.Supplier<VertexConsumer> beacon=()->buffers.getBuffer(RenderType.entityCutoutNoCull(AMBER));box(beacon,stack.last(),-.09,0,-.09,.09,.17,.09,0xffffff,e.attachment(8)?LightTexture.FULL_BRIGHT:light);stack.popPose();
+   box(steel,p,.30,.61,-1.25,.44,1.14,-1.11,metal,light);
+   box(steel,p,.24,1.14,-1.31,.50,1.20,-1.05,dark,light);
+   box(steel,p,.26,1.20,-1.29,.48,1.24,-1.07,metal,light);
+   stack.pushPose();stack.translate(.37,1.24,-1.18);
+   var beaconPose=stack.last();
+   box(steel,beaconPose,-.042,0,-.042,.042,.125,.042,metal,light);
+   stack.pushPose();if(e.attachment(8))stack.mulPose(Axis.YP.rotationDegrees((e.tickCount+partial)*24));
+   java.util.function.Supplier<VertexConsumer> core=()->buffers.getBuffer(RenderType.entityCutoutNoCull(BEACON_CORE));
+   box(core,stack.last(),-.073,.025,-.027,.073,.12,.027,0xffffff,e.attachment(8)?LightTexture.FULL_BRIGHT:light);
+   stack.popPose();
+   java.util.function.Supplier<VertexConsumer> amber=()->buffers.getBuffer(RenderType.entityTranslucent(AMBER));
+   box(amber,beaconPose,-.105,0,-.105,.105,.14,.105,0xffffff,e.attachment(8)?LightTexture.FULL_BRIGHT:light);
+   box(amber,beaconPose,-.085,.14,-.085,.085,.17,.085,0xffffff,e.attachment(8)?LightTexture.FULL_BRIGHT:light);
+   stack.popPose();
   }
   // Glass drawn last, same subtle clear-glass style as the gondola.
   stack.pushPose();stack.translate(0,.99,.77);stack.mulPose(Axis.XP.rotationDegrees(-23));
@@ -91,6 +104,14 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
   box(steel,win,-.39,0,-.035,-.34,.35,.035,metal,light);box(steel,win,.34,0,-.035,.39,.35,.035,metal,light);
   box(steel,win,-.34,.31,-.035,.34,.35,.035,metal,light);
   java.util.function.Supplier<VertexConsumer> glass=()->buffers.getBuffer(RenderType.entityTranslucent(GLASS));box(glass,win,-.34,0,-.012,.34,.31,.012,0xffffff,light);
-  stack.popPose();stack.popPose();super.render(e,yaw,partial,stack,buffers,light);
+  stack.popPose();stack.popPose();
+  if(e.attachment(16)){
+   float trailerYaw=yaw+e.trailerAngle(partial);
+   Vec3 hitch=Vec3.directionFromRotation(0,yaw).scale(-SnowTrailer.HITCH);
+   Vec3 offset=hitch.subtract(Vec3.directionFromRotation(0,trailerYaw).scale(SnowTrailer.DRAWBAR));
+   stack.pushPose();stack.translate(offset.x,e.terrainHeight(partial),offset.z);stack.mulPose(Axis.YP.rotationDegrees(-trailerYaw));
+   TrailerRenderer.draw(stack,buffers,light);stack.popPose();
+  }
+  super.render(e,yaw,partial,stack,buffers,light);
  }
 }

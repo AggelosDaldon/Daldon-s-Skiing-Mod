@@ -34,6 +34,7 @@ public final class SnowTrailer extends Entity {
  @Override public void tick(){super.tick();
   if(level().isClientSide){if(lerp>0){setPos(getX()+(x-getX())/lerp,getY()+(y-getY())/lerp,getZ()+(z-getZ())/lerp);setYRot(net.minecraft.util.Mth.rotLerp(1f/lerp,getYRot(),yaw));lerp--;}return;}
   if(parent==null)entityData.set(PARENT_ID,-1);
+  else if(((ServerLevel)level()).getEntity(parent) instanceof SnowmobileEntity sled){if(sled.ownsTrailer(this))entityData.set(PARENT_ID,sled.getId());else{parent=null;entityData.set(PARENT_ID,-1);}}
  }
  @Override public void lerpTo(double a,double b,double c,float d,float p,int n,boolean tele){x=a;y=b;z=c;yaw=d;lerp=2;}
  @Override public boolean isPickable(){return true;}
@@ -42,7 +43,7 @@ public final class SnowTrailer extends Entity {
  if(!level().isClientSide&&p instanceof ServerPlayer sp){
  if(p.getItemInHand(hand).is(Skiing.ATTACHMENT_TOOL.get())){
  if(!cargo[0].isEmpty()||!cargo[1].isEmpty()){p.displayClientMessage(Component.literal("Empty both cargo compartments first."),true);return InteractionResult.CONSUME;}
- if(parent!=null&&((ServerLevel)level()).getEntity(parent) instanceof SnowmobileEntity sled)sled.detachTrailer();
+ if(parent!=null){if(((ServerLevel)level()).getEntity(parent) instanceof SnowmobileEntity sled)sled.detachTrailer();else {p.displayClientMessage(Component.literal("Move closer to the attached snowmobile first."),true);return InteractionResult.CONSUME;}}
  ItemStack item=new ItemStack(Skiing.TRAILER_ITEM.get());if(!p.addItem(item))p.drop(item,false);discard();
  }else {NetworkHooks.openScreen(sp,new SimpleMenuProvider((id,inv,user)->new CargoMenu(id,inv,this),Component.literal("Cargo trailer")),buf->{});}
  }return InteractionResult.sidedSuccess(level().isClientSide);}
