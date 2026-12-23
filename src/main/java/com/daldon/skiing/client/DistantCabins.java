@@ -33,7 +33,7 @@ public final class DistantCabins {
   for(var state:active.values()){
    var car=state.target();if(rendered.contains(car.uuid()))continue;
    if(time-state.start()>30)continue;Vec3 p=state.pos(time);double d=p.distanceToSqr(cam);if(d>1024*1024)continue;
-   pose.pushPose();pose.translate(p.x-cam.x,p.y-cam.y,p.z-cam.z);CableCabinRenderer.instance.drawVisual(car.number(),car.side(),car.chair(),car.door(),state.hang(time),state.yaw(time),pose,buffers,LightTexture.pack(10,15));pose.popPose();drawn=true;
+   pose.pushPose();pose.translate(p.x-cam.x,p.y-cam.y,p.z-cam.z);CableCabinRenderer.instance.drawVisual(car.uuid(),p,car.number(),car.side(),car.chair(),car.door(),state.hang(time),state.yaw(time),pose,buffers,LightTexture.pack(10,15));pose.popPose();drawn=true;
   }
   if(drawn)buffers.endBatch();
  }
