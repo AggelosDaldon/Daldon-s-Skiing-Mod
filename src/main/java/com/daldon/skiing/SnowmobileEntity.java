@@ -333,7 +333,7 @@ public final class SnowmobileEntity extends Entity {
     }
     @Override public InteractionResult interact(Player player,InteractionHand hand){
         ItemStack held=player.getItemInHand(hand);
-        int bit=held.is(Skiing.PLOW_ITEM.get())?1:held.is(Skiing.BEACON_ITEM.get())?4:held.is(Skiing.TRAILER_ITEM.get())?16:0;
+        int bit=(held.is(Skiing.PLOW_ITEM.get())||held.is(Skiing.PICKUP_PLOW.get()))?1:(held.is(Skiing.BEACON_ITEM.get())||held.is(Skiing.PICKUP_BEACON.get()))?4:TrailerItem.matches(held)?16:0;
         if(bit!=0&&!attachment(bit)){if(!level().isClientSide&&player.mayBuild()){
          if(bit==16&&!towing.install(false))return InteractionResult.FAIL;
          flag(bit,true);if(!player.getAbilities().instabuild)held.shrink(1);

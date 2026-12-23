@@ -54,6 +54,7 @@ public final class SnowmobileRenderer extends EntityRenderer<SnowmobileEntity> {
                 ((c>>16)&255)/255f,((c>>8)&255)/255f,(c&255)/255f);
         }
         if(e.headlightActive())vehicle.renderHeadlights(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(BlackSnowmobileModel.TEXTURE)),LightTexture.FULL_BRIGHT,overlay);
+        cargo.renderHitch(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(CargoSledAttachmentModel.TEXTURE)),light,overlay);
         if(e.attachment(1)){
             plow.setLiftProgress(e.plowLift(partial));
             plow.renderToBuffer(pose,buffers.getBuffer(RenderType.entityCutoutNoCull(WideSnowplowAttachmentModel.TEXTURE)),light,overlay,1,1,1,1);

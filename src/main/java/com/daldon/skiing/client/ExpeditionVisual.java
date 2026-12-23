@@ -8,6 +8,12 @@ import net.minecraft.world.entity.Entity;
 public final class ExpeditionVisual {
  private ExpeditionVisual(){}
  public static void render(Entity entity,float yaw,float part,PoseStack pose,MultiBufferSource buffers,int light){
+  render(entity,yaw,part,pose,buffers,light,-1,-1,-2,false);
+ }
+ public static void preview(Entity entity,float yaw,PoseStack pose,MultiBufferSource buffers,int pattern,int tint,int seat){
+  render(entity,yaw,1,pose,buffers,LightTexture.FULL_BRIGHT,pattern,tint,seat,true);
+ }
+ private static void render(Entity entity,float yaw,float part,PoseStack pose,MultiBufferSource buffers,int light,int choice,int decalTint,int seatChoice,boolean preview){
   boolean jeep=entity instanceof VintageEntity;PickupEntity p=jeep?null:(PickupEntity)entity;VintageEntity j=jeep?(VintageEntity)entity:null;
   String type=jeep?"jeep":"pickup";float height=jeep?j.height(part):p.height(part),pitch=jeep?j.pitch(part):p.pitch(part),roll=jeep?j.roll(part):p.roll(part);
   float left=jeep?j.door(1,part):p.door(1,part),right=jeep?j.door(2,part):p.door(2,part),gate=jeep?j.door(4,part):p.door(4,part);
@@ -21,12 +27,14 @@ public final class ExpeditionVisual {
   boolean lights=jeep?j.lights():p.lights(),roofOn=jeep?j.roofLights():p.roofLights(),cabin=jeep?j.cabinLight():p.cabinLight();
   int roofStage=jeep?j.roofStage():p.roofStage(),cargoStage=jeep?j.cargoStage():p.cargoStage(),color=jeep?j.color():p.color(),livery=jeep?j.livery():p.livery(),tint=jeep?j.liveryTint():p.liveryTint();
   int dirt=jeep?j.grime():p.grime(),seat=jeep?j.seatTint():p.seatTint();
-  var base=ExpeditionMesh.texture(type+"_atlas");var dye=color>=0?ExpeditionMesh.texture(type+"_dye_"+DyeColor.byId(color).getName()):base;
-  var decal=livery>0?ExpeditionMesh.texture(type+"_"+LiveryTool.PATTERNS[livery]):null;
+  if(preview){height=0;pitch=roll=0;left=right=gate=0;steer=wheel=0;livery=choice;tint=decalTint;seat=seatChoice;}
+  var base=ExpeditionMesh.texture(type+"_atlas");var body=LiveryTextures.body(type,color,livery,tint);
+  java.util.List<Runnable> previewGlass=new java.util.ArrayList<>();
   pose.pushPose();pose.translate(0,height,0);pose.mulPose(Axis.YP.rotationDegrees(-yaw));pose.mulPose(Axis.XP.rotationDegrees(-pitch));pose.mulPose(Axis.ZP.rotationDegrees(-roll));
-  WeatherShield.drawWindshield(entity,pose,buffers,light,part);
+  if(!preview)WeatherShield.drawWindshield(entity,pose,buffers,light,part);
   for(var group:ExpeditionMesh.groups(type)){
    String n=group.name();int mat=group.material();
+   if(n.startsWith("beacon_"))continue;
    if(n.startsWith("roof_cargo_")&&(!rack||stage(n)>roofStage)||n.equals("roof_rack")&&!rack)continue;
    if((n.startsWith("cargo_")||n.startsWith("boot_cargo_"))&&stage(n)>cargoStage)continue;
    if((n.startsWith("roof_spot")||n.startsWith("roof_lamp"))&&!roof||n.startsWith("beacon_")&&!beacon||n.startsWith("flood_")&&!rear||n.startsWith("plow_")&&!plow)continue;
@@ -50,33 +58,52 @@ public final class ExpeditionVisual {
    if(n.equals("interior_light_lens"))luminosity=cabin?13:4;
    if(cabin&&(n.equals("interior")||n.endsWith("_seat")||n.equals("ignition_key")||n.startsWith("roof_switch")))luminosity=Math.max(luminosity,7);
    int lit=LightTexture.pack(Math.max(LightTexture.block(light),luminosity),LightTexture.sky(light));
-   if(mat==2)ExpeditionMesh.glass(group,pose,base,light);
+   if(mat==2){
+    if(preview){
+     var copy=new PoseStack();copy.last().pose().set(pose.last().pose());copy.last().normal().set(pose.last().normal());
+     previewGlass.add(()->ExpeditionMesh.draw(group,copy,buffers.getBuffer(RenderType.entityTranslucent(base)),light,0xffffff));
+    }else ExpeditionMesh.glass(group,pose,base,light);
+   }
    else if(mat==7||mat==8){
     int snow=(dirt&255),mud=(dirt>>8)&255,hood=(dirt>>16)&255,amount=mat==7?hood:Math.max(snow,mud);
     if(amount>0){int shade=mat==7||snow>=mud?0xe7edf1:0x725441;int quads=group.vertices().length/32;ExpeditionMesh.draw(group,pose,buffers.getBuffer(RenderType.entityCutoutNoCull(ExpeditionMesh.texture("white"))),light,shade,0,quads*amount/100);}
    }else{
-    boolean painted=mat==1&&color>=0,seated=mat==3&&seat>=0;int c=seated?DyeColor.byId(seat).getFireworkColor():0xffffff;
-    ExpeditionMesh.draw(group,pose,buffers.getBuffer(RenderType.entityCutoutNoCull(painted?dye:seated?ExpeditionMesh.texture(type+"_seats"):base)),lit,c);
+    boolean painted=mat==1,seated=mat==3&&seat>=0;int c=seated?DyeColor.byId(seat).getFireworkColor():0xffffff;
+    ExpeditionMesh.draw(group,pose,buffers.getBuffer(RenderType.entityCutoutNoCull(painted?body:seated?ExpeditionMesh.texture(type+"_seats"):base)),lit,c);
     if(n.equals("interior_light_lens"))ExpeditionMesh.draw(group,pose,buffers.getBuffer(RenderType.entityTranslucent(ExpeditionMesh.texture(type+"_interior_lights_emissive"))),LightTexture.FULL_BRIGHT,cabin?0xdccdb0:0x493c27,.001f,group.vertices().length/32);
     if((n.equals("beacon_lens")||n.equals("beacon_rotor"))&&beaconOn){
      int glow=85+(int)(65*(.5+.5*Math.sin((entity.tickCount+part)*.76)));
      ExpeditionMesh.draw(group,pose,buffers.getBuffer(RenderType.entityTranslucent(ExpeditionMesh.texture(type+"_beacon_emissive"))),LightTexture.FULL_BRIGHT,(glow<<16)|(glow<<8)|glow,.001f,group.vertices().length/32);
     }
-    if(mat==1&&decal!=null)ExpeditionMesh.draw(group,pose,buffers.getBuffer(RenderType.entityCutoutNoCull(decal)),lit,DyeColor.byId(tint).getTextColor(),.0012f,group.vertices().length/32);
    }
    pose.popPose();
+  }
+  if(beacon)legacyBeacon(pose,buffers,light,entity,jeep,beaconOn,part);
+  if(preview){if(buffers instanceof MultiBufferSource.BufferSource source)source.endBatch();for(var draw:previewGlass)draw.run();}
+  pose.popPose();
+ }
+ private static void legacyBeacon(PoseStack pose,MultiBufferSource buffers,int light,Entity entity,boolean jeep,boolean on,float part){
+  pose.pushPose();pose.translate(jeep?-.725:0,jeep?44.45/16:40.5/16,jeep?-23.8/16:-7.75/16);
+  var tex=ExpeditionMesh.texture("beacon_legacy_atlas");
+  for(var group:ExpeditionMesh.groups("beacon_legacy")){
+   String n=group.name();pose.pushPose();pose.translate(group.x(),group.y(),group.z());
+   if(n.equals("beacon_rotor")&&on)pose.mulPose(Axis.YP.rotation(jeep?((VintageEntity)entity).beaconAngle(part):((PickupEntity)entity).beaconAngle(part)));
+   boolean lens=n.equals("beacon_lens");int glow=lens||n.equals("beacon_rotor")?(on?5+(int)(2*(.5+.5*Math.sin((entity.tickCount+part)*.76))):2):0;
+   int lit=LightTexture.pack(Math.max(LightTexture.block(light),glow),LightTexture.sky(light));
+   ExpeditionMesh.draw(group,pose,buffers.getBuffer(lens?RenderType.entityTranslucent(tex):RenderType.entityCutoutNoCull(tex)),lit,0xffffff);pose.popPose();
   }
   pose.popPose();
  }
  static int stage(String n){char c=n.charAt(n.length()-1);return c>='0'&&c<='9'?c-'0':0;}
  public static void trailer(SnowTrailer t,float yaw,float part,PoseStack pose,MultiBufferSource buffers,int light){
   pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw));pose.translate(0,.359375,0);pose.mulPose(Axis.XP.rotationDegrees(-t.pitch(part)));pose.translate(0,-.359375,0);
+  var hitch=t.localHitch(yaw,part);
   var texture=ExpeditionMesh.texture("trailer_atlas");var v=buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
   for(var g:ExpeditionMesh.groups("trailer")){
    String n=g.name();if(n.startsWith("trailer_cargo_")&&stage(n)>t.cargoStage())continue;
    if(n.startsWith("trailer_support_shaft")||n.startsWith("trailer_support_foot")){if(n.endsWith("_parked")==t.attached())continue;}
    pose.pushPose();pose.translate(g.x(),g.y(),g.z());if(n.endsWith("_wheel"))pose.mulPose(Axis.XP.rotation(t.wheel(part)));
-   ExpeditionMesh.draw(g,pose,v,light,0xffffff);pose.popPose();
+   if(hitch!=null&&n.equals("trailer_drawbar"))ExpeditionMesh.drawDrawbar(g,pose,v,light,hitch);else ExpeditionMesh.draw(g,pose,v,light,0xffffff);pose.popPose();
   }pose.popPose();
  }
 }

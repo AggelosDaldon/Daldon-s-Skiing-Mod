@@ -106,6 +106,13 @@ public final class CargoSledAttachmentModel<T extends Entity> extends EntityMode
         sled.yRot = cargo_1.yRot = cargo_2.yRot = cargo_3.yRot = y;
         sled.xRot = cargo_1.xRot = cargo_2.xRot = cargo_3.xRot = p;
     }
+    public void showDrawbar(boolean show){
+        for(String name:new String[]{"tow_swivel_eye","drawbar_yoke","drawbar_neck","left_a_frame","right_a_frame"})sled.getChild(name).visible=show;
+    }
+    public void renderHitch(PoseStack pose,VertexConsumer v,int light,int overlay){
+        pose.pushPose();pose.scale(.25f,.25f,.25f);vehicle.translateAndRotate(pose);
+        hitch.visible=true;hitch.render(pose,v,light,overlay);pose.popPose();
+    }
     public void setCargoVisible(boolean visible) { setCargoStage(visible ? 3 : 0); }
     /** 0 = empty, 1..3 = cumulative supply cases. */
     public void setCargoStage(int stage) {

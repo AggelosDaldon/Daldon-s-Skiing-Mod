@@ -15,9 +15,9 @@ public final class LiveryTool extends Item {
  public static int seat(ItemStack s){return s.getOrCreateTag().contains("Seat")?Math.max(-1,Math.min(15,s.getOrCreateTag().getInt("Seat"))):-1;}
  public static void configure(ItemStack s,int p,int c,int seat){s.getOrCreateTag().putInt("Pattern",Math.max(0,Math.min(PATTERNS.length-1,p)));s.getOrCreateTag().putInt("Tint",c&15);s.getOrCreateTag().putInt("Seat",Math.max(-1,Math.min(15,seat)));}
  @Override public InteractionResultHolder<ItemStack> use(Level level,Player player,InteractionHand hand){
-  if(level.isClientSide&&hand==InteractionHand.MAIN_HAND)DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->com.daldon.skiing.client.LiveryScreen.open(player.getItemInHand(hand)));
+  if(level.isClientSide&&hand==InteractionHand.MAIN_HAND)player.displayClientMessage(Component.literal("Right-click a parked expedition vehicle to preview liveries."),true);
   return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand),level.isClientSide);
  }
- @Override public void appendHoverText(ItemStack s,Level level,java.util.List<Component> list,TooltipFlag f){list.add(Component.literal("Right-click air: select decal and seat color. Right-click a parked vehicle to apply. Body color is unchanged."));}
+ @Override public void appendHoverText(ItemStack s,Level level,java.util.List<Component> list,TooltipFlag f){list.add(Component.literal("Right-click a parked expedition vehicle. Preview designs and colors, then press Apply. Body color is unchanged."));}
  public static void applied(Player p){p.displayClientMessage(Component.literal("Livery applied. Original body color retained."),true);}
 }

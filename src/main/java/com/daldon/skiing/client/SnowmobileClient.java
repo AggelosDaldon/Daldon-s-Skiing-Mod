@@ -50,6 +50,13 @@ public final class SnowmobileClient {
         if(!event.isUseItem()||event.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND)return;
         var mc=Minecraft.getInstance();if(mc.player==null||mc.screen!=null)return;
         var hit=SnowmobilePicking.select(mc.player);var pickup=PickupPicking.select(mc.player);var vintage=VintagePicking.select(mc.player);
+        if(mc.player.getMainHandItem().is(Skiing.LIVERY_TOOL.get())&&!mc.player.isPassenger()){
+         Entity target=null;
+         if(vintage!=null&&(pickup==null||vintage.distance()<pickup.distance()))target=vintage.entity();
+         else if(pickup!=null)target=pickup.entity();
+         else if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult result&&(result.getEntity() instanceof PickupEntity||result.getEntity() instanceof VintageEntity))target=result.getEntity();
+         if(target!=null){event.setCanceled(true);event.setSwingHand(false);if(!cockpitHeld){cockpitHeld=true;LiveryScreen.open(target);}return;}
+        }
         if(vintage!=null&&(mc.player.getVehicle()==vintage.entity()||(hit==null||vintage.distance()<hit.distance())&&(pickup==null||vintage.distance()<pickup.distance()))){
          event.setCanceled(true);event.setSwingHand(true);if(cockpitHeld)return;cockpitHeld=true;
          SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.VintageAction(vintage.entity().getId(),vintage.part()));return;

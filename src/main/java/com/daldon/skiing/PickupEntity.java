@@ -43,6 +43,10 @@ public final class PickupEntity extends Entity {
  private float wheel,previousWheel,visualPitch,visualRoll,visualHeight,prevPitch,prevRoll,prevHeight,visualSteer,prevSteer;
  public PickupEntity(EntityType<? extends PickupEntity> t,Level l){super(t,l);setMaxUpStep(PickupRules.MAX_STEP_UP);blocksBuilding=true;cargo.addListener(c->updateLoad());roof.addListener(c->updateLoad());}
  @Override protected void defineSynchedData(){entityData.define(COLOR,-1);entityData.define(OPEN,0);entityData.define(LOAD,0);entityData.define(SPEED,0f);entityData.define(STEER,0f);entityData.define(PITCH,0f);entityData.define(ROLL,0f);entityData.define(HEIGHT,0f);entityData.define(ENGINE,false);entityData.define(SWITCHES,0);entityData.define(EQUIPMENT,0);entityData.define(BRAKE,false);entityData.define(LIVERY,0);entityData.define(LIVERY_TINT,0);entityData.define(SEAT_TINT,-1);entityData.define(GRIME,0);entityData.define(ROOF_LOAD,0);}
+ public boolean applyLivery(Player p,int pattern,int tint,int seat){
+  if(level().isClientSide||isRemoved()||Math.abs(speed())>.05||p.isPassenger()||!p.mayBuild()||p.distanceToSqr(this)>64||!p.getMainHandItem().is(Skiing.LIVERY_TOOL.get()))return false;
+  entityData.set(LIVERY,Mth.clamp(pattern,0,LiveryTool.PATTERNS.length-1));entityData.set(LIVERY_TINT,tint&15);entityData.set(SEAT_TINT,Mth.clamp(seat,-1,15));return true;
+ }
  public int livery(){return entityData.get(LIVERY);}
  public int liveryTint(){return entityData.get(LIVERY_TINT);}
  public int seatTint(){return entityData.get(SEAT_TINT);}
@@ -271,12 +275,12 @@ public final class PickupEntity extends Entity {
   if(p.isPassenger())return InteractionResult.PASS;
   if(level().isClientSide)return InteractionResult.SUCCESS;
   if(Math.abs(speed())>.05)return InteractionResult.CONSUME;
-  if(p.getMainHandItem().is(Skiing.VINTAGE_TRAILER.get())){
+  if(TrailerItem.matches(p.getMainHandItem())){
    if(p.mayBuild()&&towing.install(true)&&!p.getAbilities().instabuild)p.getMainHandItem().shrink(1);
    return InteractionResult.CONSUME;
   }
   if(p.getMainHandItem().is(Skiing.LIVERY_TOOL.get())){
-   if(p.mayBuild()){ItemStack tool=p.getMainHandItem();entityData.set(LIVERY,LiveryTool.pattern(tool));entityData.set(LIVERY_TINT,LiveryTool.tint(tool));entityData.set(SEAT_TINT,LiveryTool.seat(tool));LiveryTool.applied(p);}return InteractionResult.CONSUME;
+   return InteractionResult.CONSUME;
   }
   PickupEquipment held=PickupEquipment.held(p.getMainHandItem());
   if(held!=null){

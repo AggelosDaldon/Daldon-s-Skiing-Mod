@@ -36,21 +36,46 @@ public final class SnowTrailer extends Entity {
  public boolean attached(){return parentId()>=0;}
  public static final double HITCH=113.0/64.0,DRAWBAR=105.0/64.0;
  public double drawbar(){return car()?35.75/16:DRAWBAR;}
- public Vec3 hitchPoint(){return position().add(Vec3.directionFromRotation(0,getYRot()).scale(drawbar()));}
+ public double hitchHeight(){return car()?.59375:.4375;}
+ public double axleHeight(){return car()?.359375:0;}
+ public Vec3 hitchPoint(){
+  var q=new org.joml.Quaternionf().rotationY((float)Math.toRadians(-getYRot())).rotateX((float)Math.toRadians(-pitch(1)));
+  var a=q.transform(new org.joml.Vector3f(0,(float)(hitchHeight()-axleHeight()),(float)drawbar()));
+  return position().add(a.x,a.y+axleHeight(),a.z);
+ }
+ public Vec3 localHitch(float yaw,float partial){
+  Entity v=level().getEntity(parentId());if(v==null)return null;
+  Vec3 gap=TowLink.hitchPosition(v,partial).subtract(getPosition(partial)).subtract(0,axleHeight(),0);
+  var q=new org.joml.Quaternionf().rotationY((float)Math.toRadians(-yaw)).rotateX((float)Math.toRadians(-pitch(partial))).invert();
+  var a=q.transform(new org.joml.Vector3f((float)gap.x,(float)gap.y,(float)gap.z));
+  return new Vec3(a.x,a.y+axleHeight(),a.z);
+ }
  private void updateLoad(){if(level().isClientSide)return;int n=0;for(int i=0;i<cargo.getContainerSize();i++)if(!cargo.getItem(i).isEmpty())n++;entityData.set(LOAD,VintageRules.stage(n,capacity()));}
  void attach(Entity v){parent=v.getUUID();entityData.set(PARENT_ID,v.getId());}
  void detach(){parent=null;entityData.set(PARENT_ID,-1);entityData.set(PITCH,0f);}
  public void follow(Entity v){
   Vec3 h=TowLink.hitchPosition(v),d=h.subtract(position());
   float target=d.horizontalDistance()<.05?v.getYRot():(float)Math.toDegrees(Math.atan2(-d.x,d.z));
-  float articulation=Mth.clamp(Mth.wrapDegrees(target-v.getYRot()),-52,52);
-  setYRot(Mth.approachDegrees(getYRot(),v.getYRot()+articulation,8));
-  Vec3 q=h.subtract(Vec3.directionFromRotation(0,getYRot()).scale(drawbar()));
+  float articulation=Mth.clamp(Mth.wrapDegrees(target-v.getYRot()),-72,72);
+  setYRot(Mth.approachDegrees(getYRot(),v.getYRot()+articulation,17));
+  // Keep the axle grounded and shorten only the horizontal projection on grades.
+  double dy=h.y-getY()-hitchHeight(),length=drawbar();
+  double radius=Math.sqrt(Math.max(length*length*.36,length*length-dy*dy));
+  Vec3 q=h.subtract(Vec3.directionFromRotation(0,getYRot()).scale(radius));
   Vec3 delta=new Vec3(q.x-getX(),0,q.z-getZ());double len=delta.horizontalDistance();
   if(len>1.75)delta=delta.scale(1.75/len);
   drive(delta);
-  float grade=(float)Math.toDegrees(Math.atan2(h.y-getY(),drawbar()));
-  entityData.set(PITCH,Mth.approach(entityData.get(PITCH),Mth.clamp(grade,-12,12),2.2f));
+  // Local support under the trailer determines chassis pitch, never the tow vehicle.
+  Vec3 dir=Vec3.directionFromRotation(0,getYRot()).scale(car()?.62:.70);
+  double front=support(position().add(dir)),back=support(position().subtract(dir));
+  float grade=Double.isFinite(front)&&Double.isFinite(back)?(float)Math.toDegrees(Math.atan2(front-back,dir.horizontalDistance()*2)):0;
+  entityData.set(PITCH,Mth.approach(entityData.get(PITCH),Mth.clamp(grade,car()?-4:-9,car()?4:9),3f));
+ }
+ private double support(Vec3 p){
+  double top=Double.NEGATIVE_INFINITY;
+  for(var shape:level().getBlockCollisions(this,new AABB(p.x-.15,p.y-1.6,p.z-.15,p.x+.15,p.y+.51,p.z+.15)))
+   for(AABB a:shape.toAabbs())if(a.maxY<=p.y+.51)top=Math.max(top,a.maxY);
+  return top;
  }
  private void drive(Vec3 delta){
   boolean supported=level().getBlockCollisions(this,getBoundingBox().move(0,-.045,0)).iterator().hasNext();
@@ -64,7 +89,7 @@ public final class SnowTrailer extends Entity {
   if(supported&&!level().getBlockCollisions(this,getBoundingBox().move(0,-.045,0)).iterator().hasNext()){
    AABB b=getBoundingBox();double top=Double.NEGATIVE_INFINITY;
    for(var shape:level().getBlockCollisions(this,new AABB(b.minX,b.minY-1.51,b.minZ,b.maxX,b.minY+.01,b.maxZ)))for(AABB a:shape.toAabbs())if(a.maxY<=b.minY+.01)top=Math.max(top,a.maxY);
-   if(Double.isFinite(top))move(MoverType.SELF,new Vec3(0,-Math.min(.24,Math.max(0,b.minY-top)),0));
+   if(Double.isFinite(top))move(MoverType.SELF,new Vec3(0,-Math.min(.68,Math.max(0,b.minY-top)),0));
   }
   if(onGround())fall=0;
   setDeltaMovement(position().subtract(before));
@@ -85,7 +110,7 @@ public final class SnowTrailer extends Entity {
    if(p.getItemInHand(hand).is(Skiing.ATTACHMENT_TOOL.get())){
     if(!cargo.isEmpty()){p.displayClientMessage(Component.literal("Empty cargo before packing the trailer."),true);return InteractionResult.CONSUME;}
     if(parent!=null){p.displayClientMessage(Component.literal("Detach the trailer first."),true);return InteractionResult.CONSUME;}
-    if(p.mayBuild()){ItemStack item=new ItemStack(car()?Skiing.VINTAGE_TRAILER.get():Skiing.TRAILER_ITEM.get());if(!p.addItem(item))p.drop(item,false);discard();}
+    if(p.mayBuild()){ItemStack item=new ItemStack(Skiing.TRAILER_ITEM.get());if(!p.addItem(item))p.drop(item,false);discard();}
    }else CargoMenu.open(sp,cargo,capacity(),()->!isRemoved()&&sp.distanceToSqr(this)<64,car()?"Expedition trailer":"Cargo sled");
   }return InteractionResult.sidedSuccess(level().isClientSide);
  }
