@@ -114,7 +114,10 @@ public final class AlpineEntity extends Entity {
    else if(!isVehicle())p.startRiding(this);
   }return InteractionResult.sidedSuccess(level().isClientSide);
  }
- @Override public boolean hurt(DamageSource s,float a){if(!level().isClientSide&&!isVehicle()){spawnAtLocation(item());discard();}return true;}
+ @Override public boolean causeFallDamage(float distance,float multiplier,DamageSource source){
+  fallDistance=0;for(Entity rider:getPassengers())rider.fallDistance=0;return false;
+ }
+ @Override public boolean hurt(DamageSource s,float a){if(WinterSafety.isFall(s))return false;if(!level().isClientSide&&!isVehicle()){spawnAtLocation(item());discard();}return true;}
  @Override protected void readAdditionalSaveData(CompoundTag t){setup(t.getBoolean("Board"),t.contains("Color")?t.getInt("Color"):-1);}
  @Override protected void addAdditionalSaveData(CompoundTag t){t.putBoolean("Board",board());t.putInt("Color",color());}
  @Override public Packet<ClientGamePacketListener> getAddEntityPacket(){return NetworkHooks.getEntitySpawningPacket(this);}

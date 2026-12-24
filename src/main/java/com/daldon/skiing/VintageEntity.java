@@ -65,7 +65,7 @@ public final class VintageEntity extends Entity {
  public boolean lights(){return switchOn(LIGHT_MAIN);}
  public boolean hasEquipment(VintageEquipment gear){return !gear.optional()||(entityData.get(EQUIPMENT)&gear.bit)!=0;}
  public boolean roofLights(){return hasEquipment(VintageEquipment.ROOF_LIGHTS)&&switchOn(LIGHT_ROOF);}
- public boolean beacon(){return hasEquipment(VintageEquipment.BEACON)&&switchOn(LIGHT_BEACON);}
+ public boolean beacon(){return hasEquipment(VintageEquipment.REAR_FLOODLIGHT)&&switchOn(LIGHT_BEACON);}
  public boolean roofBeacon(){return hasEquipment(VintageEquipment.ROOF_BEACON)&&switchOn(16);}
  public boolean plowDown(){return hasEquipment(VintageEquipment.PLOW)&&switchOn(PLOW_DOWN);}
  public boolean anyLights(){return lights()||roofLights()||beacon()||cabinLight()||roofBeacon();}
@@ -269,7 +269,7 @@ public final class VintageEntity extends Entity {
     p.displayClientMessage(Component.literal(on?"Engine started":"Engine stopped"),true);
    }else{
     int bit=1<<(part-VintagePicking.SWITCH_1);
-    VintageEquipment required=switch(bit){case LIGHT_ROOF->VintageEquipment.ROOF_LIGHTS;case LIGHT_BEACON->VintageEquipment.BEACON;case PLOW_DOWN->VintageEquipment.PLOW;case 16->VintageEquipment.ROOF_BEACON;default->null;};
+    VintageEquipment required=switch(bit){case LIGHT_ROOF->VintageEquipment.ROOF_LIGHTS;case LIGHT_BEACON->VintageEquipment.REAR_FLOODLIGHT;case PLOW_DOWN->VintageEquipment.PLOW;case 16->VintageEquipment.ROOF_BEACON;default->null;};
     if(required!=null&&!hasEquipment(required)){p.displayClientMessage(Component.literal(required.label+" is not installed."),true);return InteractionResult.CONSUME;}
     entityData.set(SWITCHES,entityData.get(SWITCHES)^bit);
     level().playSound(null,blockPosition(),Skiing.PICKUP_SWITCH.get(),SoundSource.NEUTRAL,.7f,1f);
@@ -288,6 +288,9 @@ public final class VintageEntity extends Entity {
   if(TrailerItem.matches(p.getMainHandItem(),false)){p.displayClientMessage(Component.literal("This sled is for a snowmobile."),true);return InteractionResult.CONSUME;}
   if(p.getMainHandItem().is(Skiing.LIVERY_TOOL.get())){
    return InteractionResult.CONSUME;
+  }
+  if(VehicleAttachmentItem.wrongVehicle(p.getMainHandItem(),this)){
+   p.displayClientMessage(Component.translatable("attachment.daldonsskiing.incompatible"),true);return InteractionResult.CONSUME;
   }
   VintageEquipment held=VintageEquipment.held(p.getMainHandItem());
   if(held!=null){
@@ -320,7 +323,7 @@ public final class VintageEntity extends Entity {
     if(open(LEFT)||open(RIGHT)){if(PickupPetSeat.tryLoad(sp,this,4))return InteractionResult.CONSUME;}
    }
    if(p.isShiftKeyDown()&&p.getMainHandItem().isEmpty()&&!isVehicle()&&!towing.linked()&&empty()&&p.mayBuild()){
-    ItemStack s=asItem();if(!p.addItem(s))p.drop(s,false);for(VintageEquipment installed:VintageEquipment.values())if(installed.optional()&&hasEquipment(installed)&&(installed!=VintageEquipment.BEACON||!hasEquipment(VintageEquipment.ROOF_LIGHTS))){ItemStack item=new ItemStack(installed.item());if(!p.addItem(item))p.drop(item,false);}discard();return InteractionResult.CONSUME;
+    ItemStack s=asItem();if(!p.addItem(s))p.drop(s,false);for(VintageEquipment installed:VintageEquipment.values())if(installed.optional()&&hasEquipment(installed)){ItemStack item=new ItemStack(installed.item());if(!p.addItem(item))p.drop(item,false);}discard();return InteractionResult.CONSUME;
    }
    if(!open(LEFT)&&!open(RIGHT)){p.displayClientMessage(Component.literal("Open a door first, then click inside the cabin."),true);return InteractionResult.CONSUME;}
    if(getPassengers().size()<4&&p.startRiding(this)){setOpen(GATE,false);p.displayClientMessage(Component.literal("Right-click ignition / door handles • W/S: drive/reverse • A/D: steer • Shift: exit"),true);}
@@ -333,19 +336,22 @@ public final class VintageEntity extends Entity {
   var pick=VintagePicking.select(p);return pick!=null&&pick.entity()==this?interactPart(p,pick.part()):InteractionResult.PASS;
  }
  @Override public InteractionResult interact(Player p,InteractionHand hand){return InteractionResult.PASS;}
+ @Override public boolean causeFallDamage(float distance,float multiplier,DamageSource source){
+  fallDistance=0;for(Entity rider:getPassengers())rider.fallDistance=0;return false;
+ }
  @Override public boolean hurt(DamageSource s,float amount){
-  if(isInvulnerableTo(s)||isRemoved())return false;if(level().isClientSide)return true;
+  if(WinterSafety.isFall(s)||isInvulnerableTo(s)||isRemoved())return false;if(level().isClientSide)return true;
   if(s.getEntity() instanceof Player p&&!p.mayBuild())return false;
   damage+=amount;if(damage>=30||s.getEntity() instanceof Player p&&p.getAbilities().instabuild){
    ejectPassengers();towing.detach();Containers.dropContents(level(),this,cargo);Containers.dropContents(level(),this,roof);Containers.dropContents(level(),this,trailer);
-   if(level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)&&!(s.getEntity() instanceof Player p&&p.getAbilities().instabuild)){spawnAtLocation(asItem());for(VintageEquipment gear:VintageEquipment.values())if(gear.optional()&&hasEquipment(gear)&&(gear!=VintageEquipment.BEACON||!hasEquipment(VintageEquipment.ROOF_LIGHTS)))spawnAtLocation(new ItemStack(gear.item()));}discard();
+   if(level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)&&!(s.getEntity() instanceof Player p&&p.getAbilities().instabuild)){spawnAtLocation(asItem());for(VintageEquipment gear:VintageEquipment.values())if(gear.optional()&&hasEquipment(gear))spawnAtLocation(new ItemStack(gear.item()));}discard();
   }return true;
  }
  private void openCargo(ServerPlayer p,int part){Container c=cargo(part);CargoMenu.open(p,c,part==VintageEquipment.RACK.part?27:part==VintageEquipment.TRAILER.part?216:81,()->cargoAccessible(p,part),part==VintagePicking.BED?"Boot storage":"Roof cargo");}
  private void clearUnavailableSwitches(){
   int bits=LIGHT_MAIN;
   if(hasEquipment(VintageEquipment.ROOF_LIGHTS))bits|=LIGHT_ROOF;
-  if(hasEquipment(VintageEquipment.BEACON))bits|=LIGHT_BEACON;
+  if(hasEquipment(VintageEquipment.REAR_FLOODLIGHT))bits|=LIGHT_BEACON;
   if(hasEquipment(VintageEquipment.PLOW))bits|=PLOW_DOWN;if(hasEquipment(VintageEquipment.ROOF_BEACON))bits|=16;
   entityData.set(SWITCHES,entityData.get(SWITCHES)&(bits|32));
  }

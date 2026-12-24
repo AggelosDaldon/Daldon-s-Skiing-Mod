@@ -313,7 +313,7 @@ public final class SnowmobileEntity extends Entity {
     }
     @Override public ItemStack getPickResult(){return asItem();}
     public InteractionResult interactPart(Player p,int part,InteractionHand hand){
-        if(part==SnowmobilePicking.BODY)return interact(p,hand);
+        if(part==SnowmobilePicking.BODY||p.getItemInHand(hand).getItem() instanceof VehicleAttachmentItem||p.getItemInHand(hand).getItem() instanceof TrailerItem)return interact(p,hand);
         if((part!=SnowmobilePicking.PLOW&&part!=SnowmobilePicking.BEACON)||!attachment(part)||!p.mayBuild())return InteractionResult.PASS;
         ItemStack held=p.getItemInHand(hand);
         if(held.isEmpty()){
@@ -333,9 +333,14 @@ public final class SnowmobileEntity extends Entity {
     }
     @Override public InteractionResult interact(Player player,InteractionHand hand){
         ItemStack held=player.getItemInHand(hand);
-        int bit=(held.is(Skiing.PLOW_ITEM.get())||held.is(Skiing.PICKUP_PLOW.get()))?1:(held.is(Skiing.BEACON_ITEM.get())||held.is(Skiing.PICKUP_BEACON.get()))?4:TrailerItem.matches(held,false)?16:0;
+        if(VehicleAttachmentItem.wrongVehicle(held,this)){
+            if(!level().isClientSide)player.displayClientMessage(Component.translatable("attachment.daldonsskiing.incompatible"),true);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        int bit=held.is(Skiing.PLOW_ITEM.get())?1:held.is(Skiing.BEACON_ITEM.get())?4:TrailerItem.matches(held,false)?16:0;
         if(TrailerItem.matches(held,true)){if(!level().isClientSide)player.displayClientMessage(Component.literal("This trailer is for cars."),true);return InteractionResult.sidedSuccess(level().isClientSide);}
-        if(bit!=0&&!attachment(bit)){if(!level().isClientSide&&player.mayBuild()){
+        if(bit!=0&&attachment(bit)){if(!level().isClientSide)player.displayClientMessage(Component.literal("Already installed."),true);return InteractionResult.sidedSuccess(level().isClientSide);}
+        if(bit!=0){if(!level().isClientSide&&player.mayBuild()){
          if(bit==16&&!towing.install(false))return InteractionResult.FAIL;
          flag(bit,true);if(!player.getAbilities().instabuild)held.shrink(1);
         }return InteractionResult.sidedSuccess(level().isClientSide);}
@@ -348,7 +353,9 @@ public final class SnowmobileEntity extends Entity {
         }
         if(player.isShiftKeyDown()&&held.isEmpty()&&!isVehicle()&&!attachment(16)&&Math.abs(speed())<0.03F){
             if(!level().isClientSide && player.mayBuild()){
-                ItemStack stack=asItem(); if(!player.addItem(stack))player.drop(stack,false);discard();
+                ItemStack stack=asItem(); if(!player.addItem(stack))player.drop(stack,false);
+                for(int part:new int[]{1,4})if(attachment(part)){ItemStack gear=new ItemStack(part==1?Skiing.PLOW_ITEM.get():Skiing.BEACON_ITEM.get());if(!player.addItem(gear))player.drop(gear,false);}
+                discard();
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
@@ -358,8 +365,11 @@ public final class SnowmobileEntity extends Entity {
         }
         return InteractionResult.PASS;
     }
-    @Override public boolean hurt(DamageSource source,float amount){
-        if(isInvulnerableTo(source))return false;
+    @Override public boolean causeFallDamage(float distance,float multiplier,DamageSource source){
+  fallDistance=0;for(Entity rider:getPassengers())rider.fallDistance=0;return false;
+ }
+ @Override public boolean hurt(DamageSource source,float amount){
+        if(WinterSafety.isFall(source)||isInvulnerableTo(source))return false;
         if(level().isClientSide)return true;
         if(isRemoved())return true;
         if(source.getEntity() instanceof Player p && !p.mayBuild())return false;

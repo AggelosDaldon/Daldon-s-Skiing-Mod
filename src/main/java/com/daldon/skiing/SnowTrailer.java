@@ -1,5 +1,6 @@
 package com.daldon.skiing;
 import java.util.*;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -103,6 +104,9 @@ public final class SnowTrailer extends Entity {
  }
  @Override public void lerpTo(double a,double b,double c,float d,float p,int n,boolean tele){x=a;y=b;z=c;yaw=d;lerp=2;}
  @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(car()?2.9:1.9,1.5,car()?2.9:1.9);}
+ @Override public boolean causeFallDamage(float distance,float multiplier,DamageSource source){
+  fallDistance=0;for(Entity rider:getPassengers())rider.fallDistance=0;return false;
+ }
  @Override public boolean isPickable(){return !isRemoved();}
  @Override public boolean isPushable(){return false;}
  @Override public InteractionResult interact(Player p,InteractionHand hand){

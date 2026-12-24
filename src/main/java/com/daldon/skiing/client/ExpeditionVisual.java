@@ -23,7 +23,7 @@ public final class ExpeditionVisual {
   boolean beacon=jeep?j.hasEquipment(VintageEquipment.ROOF_BEACON):p.hasEquipment(PickupEquipment.BEACON);
   boolean beaconOn=jeep?j.roofBeacon():p.beacon();
   boolean plow=jeep?j.hasEquipment(VintageEquipment.PLOW):p.hasEquipment(PickupEquipment.PLOW);
-  boolean rear=jeep&&j.hasEquipment(VintageEquipment.BEACON);
+  boolean rear=jeep&&j.hasEquipment(VintageEquipment.REAR_FLOODLIGHT);
   boolean lights=jeep?j.lights():p.lights(),roofOn=jeep?j.roofLights():p.roofLights(),cabin=jeep?j.cabinLight():p.cabinLight();
   int roofStage=jeep?j.roofStage():p.roofStage(),cargoStage=jeep?j.cargoStage():p.cargoStage(),color=jeep?j.color():p.color();
   String design=jeep?j.decals():p.decals();

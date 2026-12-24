@@ -288,6 +288,9 @@ public final class PickupEntity extends Entity {
   if(p.getMainHandItem().is(Skiing.LIVERY_TOOL.get())){
    return InteractionResult.CONSUME;
   }
+  if(VehicleAttachmentItem.wrongVehicle(p.getMainHandItem(),this)){
+   p.displayClientMessage(Component.translatable("attachment.daldonsskiing.incompatible"),true);return InteractionResult.CONSUME;
+  }
   PickupEquipment held=PickupEquipment.held(p.getMainHandItem());
   if(held!=null){
    if(!p.mayBuild())return InteractionResult.CONSUME;
@@ -341,8 +344,11 @@ public final class PickupEntity extends Entity {
   var pick=PickupPicking.select(p);return pick!=null&&pick.entity()==this?interactPart(p,pick.part()):InteractionResult.PASS;
  }
  @Override public InteractionResult interact(Player p,InteractionHand hand){return InteractionResult.PASS;}
+ @Override public boolean causeFallDamage(float distance,float multiplier,DamageSource source){
+  fallDistance=0;for(Entity rider:getPassengers())rider.fallDistance=0;return false;
+ }
  @Override public boolean hurt(DamageSource s,float amount){
-  if(isInvulnerableTo(s)||isRemoved())return false;if(level().isClientSide)return true;
+  if(WinterSafety.isFall(s)||isInvulnerableTo(s)||isRemoved())return false;if(level().isClientSide)return true;
   if(s.getEntity() instanceof Player p&&!p.mayBuild())return false;
   damage+=amount;if(damage>=30||s.getEntity() instanceof Player p&&p.getAbilities().instabuild){
    ejectPassengers();towing.detach();Containers.dropContents(level(),this,cargo);Containers.dropContents(level(),this,roof);

@@ -74,7 +74,7 @@
   "item.daldonsskiing.nordic_vintage_4x4": "Nordic Rover",
   "item.daldonsskiing.vintage_roof_rack": "Vintage Roof Cargo Rack",
   "item.daldonsskiing.vintage_roof_lights": "Vintage Front Roof Lights",
-  "item.daldonsskiing.vintage_floodlight": "Vintage Rear Floodlight",
+  "item.daldonsskiing.vintage_floodlight": "Πίσω προβολέας Nordic Rover",
   "item.daldonsskiing.vintage_trailer": "Expedition Trailer",
   "entity.daldonsskiing.nordic_vintage_4x4": "Nordic Rover",
   "key.daldonsskiing.tow": "Σύνδεση / αποσύνδεση έλκηθρου",
@@ -95,5 +95,14 @@
   "item.daldonsskiing.brown_nordic_vintage_4x4": "Brown Nordic Rover",
   "item.daldonsskiing.green_nordic_vintage_4x4": "Green Nordic Rover",
   "item.daldonsskiing.red_nordic_vintage_4x4": "Red Nordic Rover",
-  "item.daldonsskiing.black_nordic_vintage_4x4": "Black Nordic Rover"
+  "item.daldonsskiing.black_nordic_vintage_4x4": "Black Nordic Rover",
+  "item.daldonsskiing.snow_plow": "Εκχιονιστικό snowmobile",
+  "item.daldonsskiing.amber_beacon": "Πορτοκαλί φάρος snowmobile",
+  "item.daldonsskiing.pickup_beacon": "Πορτοκαλί φάρος αυτοκινήτου",
+  "item.daldonsskiing.pickup_plow": "Εκχιονιστικό αυτοκινήτου",
+  "item.daldonsskiing.pickup_roof_lights": "Μπροστινοί προβολείς οροφής",
+  "attachment.daldonsskiing.snowmobile": "Μόνο για snowmobile",
+  "attachment.daldonsskiing.cars": "Για Expedition Pickup και Nordic Rover",
+  "attachment.daldonsskiing.rover": "Μόνο για Nordic Rover",
+  "attachment.daldonsskiing.incompatible": "Το εξάρτημα δεν είναι συμβατό με αυτό το όχημα."
 }

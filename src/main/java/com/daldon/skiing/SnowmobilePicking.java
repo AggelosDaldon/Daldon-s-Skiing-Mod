@@ -12,7 +12,7 @@ public final class SnowmobilePicking {
     public record Selection(Entity entity,int part,double distance){}
     public static boolean supportedHand(Player p){
         var held=p.getMainHandItem();
-        return held.isEmpty()||held.is(net.minecraft.world.item.Items.LEAD)||held.is(Skiing.ATTACHMENT_TOOL.get())||held.is(Skiing.PLOW_ITEM.get())||held.is(Skiing.BEACON_ITEM.get())||held.is(Skiing.TRAILER_ITEM.get());
+        return held.isEmpty()||held.is(net.minecraft.world.item.Items.LEAD)||held.is(Skiing.ATTACHMENT_TOOL.get())||held.getItem() instanceof VehicleAttachmentItem||held.getItem() instanceof TrailerItem;
     }
     private static Vec3 local(SnowmobileEntity e,Vec3 p){
         return p.subtract(e.position().add(0,e.terrainHeight(1),0))

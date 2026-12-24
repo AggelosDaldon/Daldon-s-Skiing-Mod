@@ -141,6 +141,9 @@ public final class CableCabin extends Entity {
  @Override public InteractionResult interactAt(Player p,Vec3 hit,InteractionHand hand){return chair()?interact(p,hand):super.interactAt(p,hit,hand);}
  @Override public Vec3 getDismountLocationForPassenger(LivingEntity p){return position().add(0,.28,0);}
  @Override public boolean shouldRenderAtSqrDistance(double distance){return distance<1024d*1024d;}
+ @Override public boolean causeFallDamage(float distance,float multiplier,DamageSource source){
+  fallDistance=0;for(Entity rider:getPassengers())rider.fallDistance=0;return false;
+ }
  @Override public boolean hurt(DamageSource s,float a){return false;}
  @Override protected void readAdditionalSaveData(CompoundTag t){if(t.hasUUID("Route"))route=t.getUUID("Route");point=t.getInt("Point");progress=Math.max(0,t.getDouble("Progress"));stopped=t.getBoolean("Stopped");dwell=Math.max(20,t.getInt("Dwell"));entityData.set(CHAIR,t.getBoolean("Chair"));entityData.set(HANGER,Math.max(0,t.getFloat("Hanger")));entityData.set(STOPPED,stopped);entityData.set(DOOR,stopped?20:0);entityData.set(SIDE,Math.floorMod(t.getInt("DoorSide"),4));}
  @Override protected void addAdditionalSaveData(CompoundTag t){if(route!=null)t.putUUID("Route",route);t.putBoolean("Chair",chair());t.putFloat("Hanger",serverHang());t.putInt("Point",point);t.putDouble("Progress",progress);t.putBoolean("Stopped",stopped);t.putInt("Dwell",dwell);t.putInt("DoorSide",doorSide());}
