@@ -10,10 +10,10 @@ import java.util.*;
 
 /** Original light rig at the actual pickup/rover lens positions.
  * Server-side vanilla light nodes are limited, occlusion-aware, and never replace terrain.
- * The same emitter description feeds the independent visual beams and optional shader bridge. */
+ * The same emitter description feeds independent client surface lighting. */
 public final class VehicleLightRig {
  private VehicleLightRig(){}
- public record Emitter(String key,Vec3 origin,Vec3 direction,float angle,float range,float strength,int rgb,int light,boolean shader){}
+ public record Emitter(String key,Vec3 origin,Vec3 direction,float angle,float range,float strength,int rgb,int light){}
  public static boolean upgraded(Entity e){return e instanceof PickupEntity p?p.advancedBulbs():e instanceof VintageEntity v&&v.advancedBulbs();}
  public static boolean active(Entity e){
   return e instanceof PickupEntity p?p.lights()||p.roofLights()||p.beacon()||p.cabinLight()||p.brake()||p.speed()<-.035f:
@@ -21,8 +21,8 @@ public final class VehicleLightRig {
  }
  private record Basis(Vec3 pos,float yaw,float pitch,float roll){
   Vec3 rotate(Vec3 v){return v.zRot((float)Math.toRadians(roll)).xRot((float)Math.toRadians(pitch)).yRot((float)-Math.toRadians(yaw));}
-  Emitter put(String key,Vec3 local,Vec3 dir,float angle,float range,float strength,int rgb,int light,boolean shader){
-   Vec3 worldDir=rotate(dir).normalize();return new Emitter(key,pos.add(rotate(local)),worldDir,angle,range,strength,rgb,light,shader);
+  Emitter put(String key,Vec3 local,Vec3 dir,float angle,float range,float strength,int rgb,int light){
+   Vec3 worldDir=rotate(dir).normalize();return new Emitter(key,pos.add(rotate(local)),worldDir,angle,range,strength,rgb,light);
   }
  }
  public static List<Emitter> emitters(Entity e,float part){
@@ -33,16 +33,16 @@ public final class VehicleLightRig {
   List<Emitter> lights=new ArrayList<>(13);
   boolean main=jeep?j.lights():p.lights(),roof=jeep?j.roofLights():p.roofLights(),reverse=(jeep?j.speed():p.speed())<-.035f,brake=jeep?j.brake():p.brake(),cabin=jeep?j.cabinLight():p.cabinLight();
   int white=0xffecd0;
-  if(main)for(int side:new int[]{-1,1})lights.add(b.put("head"+side,new Vec3(side*(jeep?.72:.85),jeep?.99:1.10,jeep?1.925:2.13),new Vec3(side*.035,-.075,1),20,22,1f,white,15,true));
-  if(roof)for(int side:new int[]{-1,1})lights.add(b.put("roof"+side,new Vec3(side*.43,jeep?2.91:2.62,.78),new Vec3(side*.10,-.12,1),26,25,1.05f,0xfff4df,15,true));
-  if(jeep&&j.beacon())lights.add(b.put("rear_flood",new Vec3(0,2.95,-1.62),new Vec3(0,-.20,-1),35,18,.9f,white,15,true));
-  if(reverse)for(int side:new int[]{-1,1})lights.add(b.put("reverse"+side,new Vec3(side*(jeep?.79:.87),1.13,jeep?-1.755:-2.145),new Vec3(side*.14,-.16,-1),32,9,.65f,0xf6f5eb,12,true));
-  if(main||brake)for(int side:new int[]{-1,1})lights.add(b.put("tail"+side,new Vec3(side*(jeep?.79:.87),1.27,jeep?-1.755:-2.145),new Vec3(side*.1,-.20,-1),48,brake?5:3,brake?.75f:.41f,0xf94e40,brake?10:7,false));
-  if(cabin)lights.add(b.put("cabin",new Vec3(0,jeep?2.58:2.30,-.188),new Vec3(0,-1,0),62,3.8f,.55f,0xffdcb3,9,true));
+  if(main)for(int side:new int[]{-1,1})lights.add(b.put("head"+side,new Vec3(side*(jeep?.72:.85),jeep?.99:1.10,jeep?1.925:2.13),new Vec3(side*.055,-.035,1),20,22,1f,white,15));
+  if(roof)for(int side:new int[]{-1,1})lights.add(b.put("roof"+side,new Vec3(side*.43,jeep?2.91:2.62,.78),new Vec3(side*.10,-.065,1),26,25,1.05f,0xfff4df,15));
+  if(jeep&&j.beacon())lights.add(b.put("rear_flood",new Vec3(0,2.95,-1.62),new Vec3(0,-.085,-1),35,18,.9f,white,15));
+  if(reverse)for(int side:new int[]{-1,1})lights.add(b.put("reverse"+side,new Vec3(side*(jeep?.79:.87),1.13,jeep?-1.755:-2.145),new Vec3(side*.12,-.07,-1),32,9,.65f,0xf6f5eb,12));
+  if(main||brake)for(int side:new int[]{-1,1})lights.add(b.put("tail"+side,new Vec3(side*(jeep?.79:.87),1.27,jeep?-1.755:-2.145),new Vec3(side*.1,-.20,-1),48,brake?5:3,brake?.75f:.41f,0xf94e40,brake?9:5));
+  if(cabin)lights.add(b.put("cabin",new Vec3(0,jeep?2.58:2.30,-.188),new Vec3(0,-1,0),62,3.8f,.55f,0xffdcb3,9));
   if(jeep?j.roofBeacon():p.beacon()){
    float a=e.level().isClientSide?(jeep?j.beaconAngle(part):p.beaconAngle(part)):e.tickCount*.38f;
    double x=jeep?-.725:0,y=jeep?2.89:2.68,z=jeep?-1.487:-.484;
-   for(int side:new int[]{-1,1})lights.add(b.put("beacon"+side,new Vec3(x,y,z),new Vec3(side*Math.sin(a),-.13,side*Math.cos(a)),26,8,.70f,0xffae38,10,false));
+   for(int side:new int[]{-1,1})lights.add(b.put("beacon"+side,new Vec3(x,y,z),new Vec3(side*Math.sin(a),-.13,side*Math.cos(a)),26,8,.70f,0xffae38,10));
   }
   return lights;
  }
@@ -72,26 +72,31 @@ public final class VehicleLightRig {
  }
  private static Map<BlockPos,Integer> sample(Entity e){
   List<Emitter> lights=emitters(e,1);Map<BlockPos,Integer> positions=new LinkedHashMap<>();
-  // Every active lamp gets a near-lens lighting sample before far beams use the budget.
-  for(Emitter lamp:lights)node(e,positions,lamp.origin.add(lamp.direction.scale(.33)),lamp.light);
+  // Place light in open air immediately in front of every lens, then prioritize
+  // the headlight/roof/flood pools. No translucent meshes or world depth writes.
+  for(Emitter lamp:lights)node(e,positions,lamp.origin.add(lamp.direction.scale(.55)),lamp.light);
   for(Emitter lamp:lights){
-   Vec3 start=lamp.origin,dir=lamp.direction;double r=reach(e,start,dir,lamp.range);
    if(lamp.range<5)continue;
-   for(double d=2;d<r&&positions.size()<36;d+=4.5){
-    int level=Math.max(4,lamp.light-(int)(d/lamp.range*6));node(e,positions,start.add(dir.scale(d)),level);
+   Vec3 start=lamp.origin,dir=lamp.direction;
+   Vec3 side=dir.cross(new Vec3(0,1,0)).normalize();
+   double range=reach(e,start,dir,lamp.range);
+   for(double d=2;d<range&&positions.size()<40;d+=3.5){
+    int intensity=Math.max(7,lamp.light-(int)(d/lamp.range*5));
+    node(e,positions,start.add(dir.scale(d)),intensity);
    }
-   if(lamp.range>12&&positions.size()<36){
-    Vec3 side=dir.cross(new Vec3(0,1,0)).normalize();
+   if(lamp.range>12&&positions.size()<40){
     for(int sign:new int[]{-1,1}){
-     Vec3 ray=dir.add(side.scale(sign*Math.tan(Math.toRadians(lamp.angle*.62)))).normalize();
-     double limit=reach(e,start,ray,lamp.range*.7);for(double d:new double[]{4.5,10,16})if(d<limit&&positions.size()<36)node(e,positions,start.add(ray.scale(d)),Math.max(6,lamp.light-(int)(d/lamp.range*7)));
+     Vec3 ray=dir.add(side.scale(sign*Math.tan(Math.toRadians(lamp.angle*.50)))).normalize();
+     double limit=reach(e,start,ray,lamp.range*.85);
+     for(double d:new double[]{5,10,16})if(d<limit&&positions.size()<40)
+      node(e,positions,start.add(ray.scale(d)),Math.max(7,lamp.light-(int)(d/lamp.range*6)));
     }
    }
   }
   return Map.copyOf(positions);
  }
  private static void node(Entity e,Map<BlockPos,Integer> out,Vec3 pos,int light){
-  if(out.size()>=36)return;
+  if(out.size()>=40)return;
   BlockPos block=BlockPos.containing(pos);var level=e.level();
   if(!level.hasChunkAt(block))return;var state=level.getBlockState(block);
   if(state.isAir()||state.is(Skiing.SNOWMOBILE_LIGHT.get()))out.merge(block,light,Math::max);
