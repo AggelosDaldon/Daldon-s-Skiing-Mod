@@ -26,8 +26,8 @@ public final class Skiing {
  public static final DeferredRegister<SoundEvent> SOUNDS=DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,ID);
  public static final DeferredRegister<CreativeModeTab> TABS=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,ID);
  public static final RegistryObject<EntityType<SnowmobileEntity>> SNOWMOBILE_ENTITY=VEHICLES.register("snowmobile",()->EntityType.Builder.<SnowmobileEntity>of(SnowmobileEntity::new,MobCategory.MISC).sized(1.75F,1.65F).clientTrackingRange(10).updateInterval(1).build(ID+":snowmobile"));
- public static final RegistryObject<EntityType<PickupEntity>> PICKUP_ENTITY=VEHICLES.register("expedition_pickup",()->EntityType.Builder.<PickupEntity>of(PickupEntity::new,MobCategory.MISC).sized(2.40F,2.18F).clientTrackingRange(12).updateInterval(1).build(ID+":expedition_pickup"));
- public static final RegistryObject<EntityType<VintageEntity>> VINTAGE_ENTITY=VEHICLES.register("nordic_vintage_4x4",()->EntityType.Builder.<VintageEntity>of(VintageEntity::new,MobCategory.MISC).sized(2.30F,2.73F).clientTrackingRange(12).updateInterval(1).build(ID+":nordic_vintage_4x4"));
+ public static final RegistryObject<EntityType<PickupEntity>> PICKUP_ENTITY=VEHICLES.register("expedition_pickup",()->EntityType.Builder.<PickupEntity>of(PickupEntity::new,MobCategory.MISC).sized(2.40F,2.18F).clientTrackingRange(16).updateInterval(1).build(ID+":expedition_pickup"));
+ public static final RegistryObject<EntityType<VintageEntity>> VINTAGE_ENTITY=VEHICLES.register("nordic_vintage_4x4",()->EntityType.Builder.<VintageEntity>of(VintageEntity::new,MobCategory.MISC).sized(2.30F,2.73F).clientTrackingRange(16).updateInterval(1).build(ID+":nordic_vintage_4x4"));
  public static final RegistryObject<Item> VINTAGE_ITEM=ITEMS.register("nordic_vintage_4x4",()->new VintageItem(-1));
  public static final RegistryObject<Item> VINTAGE_RACK=ITEMS.register("vintage_roof_rack",()->new Item(new Item.Properties().stacksTo(1)));
  public static final RegistryObject<Item> VINTAGE_LIGHTS=ITEMS.register("vintage_roof_lights",()->new Item(new Item.Properties().stacksTo(1)));

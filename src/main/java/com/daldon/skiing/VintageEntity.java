@@ -201,7 +201,7 @@ public final class VintageEntity extends Entity {
   entityData.set(SPEED,physics.actualSpeed());entityData.set(BRAKE,powered&&(controls&2)!=0&&physics.actualSpeed()>=0);
   // Match the exact snow surface used by the vehicle physics, including seasonal snow tags.
   entityData.set(ON_SNOW,follow&&snow&&!water);
-  int shift=audioState.update(powered,physics.actualSpeed(),controls);
+  int shift=audioState.update(engine()&&!starting(),physics.actualSpeed(),powered?controls:0);
   entityData.set(DRIVE_GEAR,audioState.direction());
   if(shift!=0)level().playSound(null,getX(),getY()+1,getZ(),Skiing.PICKUP_SHIFT.get(),SoundSource.NEUTRAL,.78f,1f);
   if(advancedBulbs()){if(anyLights())VehicleLightRig.install(this,advancedLights.levels(this));else advancedLights.levels(this);}

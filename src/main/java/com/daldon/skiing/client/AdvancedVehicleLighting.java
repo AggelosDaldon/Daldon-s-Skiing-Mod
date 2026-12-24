@@ -33,6 +33,7 @@ public final class AdvancedVehicleLighting {
  private static ShaderInstance shader;
  private static TextureTarget scene;
  private static boolean failed;
+ private static Matrix4f frameInverse;
  public record Source(Entity truck,VehicleLightRig.Emitter lamp){}
  @Mod.EventBusSubscriber(modid=Skiing.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
  public static final class Shaders {
@@ -45,7 +46,7 @@ public final class AdvancedVehicleLighting {
  private static List<Source> nearby(Vec3 eye,float partial){
   var mc=Minecraft.getInstance();if(mc.level==null)return List.of();
   List<Entity> cars=new ArrayList<>();
-  for(Entity e:mc.level.entitiesForRendering())if(VehicleLightRig.upgraded(e)&&VehicleLightRig.active(e)&&e.distanceToSqr(eye.x,eye.y,eye.z)<56*56)cars.add(e);
+  for(Entity e:mc.level.entitiesForRendering())if(VehicleLightRig.upgraded(e)&&VehicleLightRig.active(e)&&e.distanceToSqr(eye.x,eye.y,eye.z)<124*124)cars.add(e);
   cars.sort(Comparator.comparingDouble(e->e.distanceToSqr(eye.x,eye.y,eye.z)));
   List<Source> result=new ArrayList<>();
   for(int i=0;i<Math.min(3,cars.size());i++)for(var lamp:VehicleLightRig.emitters(cars.get(i),partial))
@@ -53,6 +54,19 @@ public final class AdvancedVehicleLighting {
   return result;
  }
  @SubscribeEvent public static void render(RenderLevelStageEvent event){
+  // Cache the actual world-camera projection before any postprocessing.
+  if(event.getStage()==RenderLevelStageEvent.Stage.AFTER_PARTICLES){
+   frameInverse=new Matrix4f(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose()).invert();
+   var client=Minecraft.getInstance();if(client.level==null)return;
+   Vec3 camera=event.getCamera().getPosition();var active=nearby(camera,event.getPartialTick());
+   if(!active.isEmpty()){
+    var buffers=client.renderBuffers().bufferSource();var pose=event.getPoseStack();
+    pose.pushPose();pose.translate(-camera.x,-camera.y,-camera.z);
+    try{VehicleBeamRibbons.draw(active,camera,pose,buffers.getBuffer(VehicleBeamRibbons.BEAM),shader==null||failed);}
+    finally{pose.popPose();buffers.endBatch(VehicleBeamRibbons.BEAM);}
+   }
+   return;
+  }
   if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL||shader==null||failed)return;
   var mc=Minecraft.getInstance();if(mc.level==null)return;
   Vec3 eye=event.getCamera().getPosition();
@@ -68,22 +82,22 @@ public final class AdvancedVehicleLighting {
    GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,target.frameBufferId);
    GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,scene.frameBufferId);
    GL30.glBlitFramebuffer(0,0,target.width,target.height,0,0,scene.width,scene.height,GL11.GL_COLOR_BUFFER_BIT|GL11.GL_DEPTH_BUFFER_BIT,GL11.GL_NEAREST);
-   if(GL11.glGetError()!=GL11.GL_NO_ERROR){failed=true;LOG.warn("Vehicle lighting framebuffer copy unsupported; using vanilla light nodes");return;}
+
    target.bindWrite(true);
-   Matrix4f inverse=new Matrix4f(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose()).invert();
+   Matrix4f inverse=frameInverse!=null?frameInverse:new Matrix4f(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose()).invert();
    shader.safeGetUniform("InverseViewProjection").set(inverse);
    shader.safeGetUniform("LightCount").set(lamps.size());
+   shader.safeGetUniform("Atmosphere").set(mc.level.isRaining()?1.10f:.78f);
    for(int i=0;i<MAX_LIGHTS;i++){
     if(i>=lamps.size())break;
     Source source=lamps.get(i);var lamp=source.lamp();Vec3 pos=lamp.origin().subtract(eye),dir=lamp.direction();
     float distance=lamp.range();
-    // Occlusion at the beam axis prevents shining through a close solid wall.
-    // Keep a small margin so the struck surface itself is illuminated.
-    if(distance>5)distance=(float)Math.min(distance,VehicleLightRig.reach(source.truck(),lamp.origin(),dir,distance)+1.4);
+    // Camera depth clips scattering and surface light; avoid truncating full
+    // floodlights just because their central axis meets the road.
     int rgb=lamp.rgb();
     shader.safeGetUniform("LightPosition"+i).set((float)pos.x,(float)pos.y,(float)pos.z,Math.max(.25f,distance));
     shader.safeGetUniform("LightDirection"+i).set((float)dir.x,(float)dir.y,(float)dir.z,(float)Math.cos(Math.toRadians(lamp.angle())));
-    float strength=lamp.strength()*(lamp.key().startsWith("tail")?.72f:1.55f);
+    float strength=lamp.strength()*(lamp.key().startsWith("tail")?.78f:2.0f);
     shader.safeGetUniform("LightColor"+i).set((rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f,strength);
    }
    shader.setSampler("SceneSampler",scene.getColorTextureId());

@@ -33,10 +33,10 @@ public final class VehicleLightRig {
   List<Emitter> lights=new ArrayList<>(13);
   boolean main=jeep?j.lights():p.lights(),roof=jeep?j.roofLights():p.roofLights(),reverse=(jeep?j.speed():p.speed())<-.035f,brake=jeep?j.brake():p.brake(),cabin=jeep?j.cabinLight():p.cabinLight();
   int white=0xffecd0;
-  if(main)for(int side:new int[]{-1,1})lights.add(b.put("head"+side,new Vec3(side*(jeep?.72:.85),jeep?.99:1.10,jeep?1.925:2.13),new Vec3(side*.055,-.035,1),20,22,1f,white,15));
-  if(roof)for(int side:new int[]{-1,1})lights.add(b.put("roof"+side,new Vec3(side*.43,jeep?2.91:2.62,.78),new Vec3(side*.10,-.065,1),26,25,1.05f,0xfff4df,15));
-  if(jeep&&j.beacon())lights.add(b.put("rear_flood",new Vec3(0,2.95,-1.62),new Vec3(0,-.085,-1),35,18,.9f,white,15));
-  if(reverse)for(int side:new int[]{-1,1})lights.add(b.put("reverse"+side,new Vec3(side*(jeep?.79:.87),1.13,jeep?-1.755:-2.145),new Vec3(side*.12,-.07,-1),32,9,.65f,0xf6f5eb,12));
+  if(main)for(int side:new int[]{-1,1})lights.add(b.put("head"+side,new Vec3(side*(jeep?.72:.85),jeep?.99:1.10,jeep?1.925:2.13),new Vec3(side*.045,-.065,1),19,30,1.3f,white,15));
+  if(roof)for(int side:new int[]{-1,1})lights.add(b.put("roof"+side,new Vec3(side*.43,jeep?2.91:2.62,.78),new Vec3(side*.08,-.09,1),24,33,1.35f,0xfff4df,15));
+  if(jeep&&j.beacon())lights.add(b.put("rear_flood",new Vec3(0,2.95,-1.62),new Vec3(0,-.085,-1),31,24,1.05f,white,15));
+  if(reverse)for(int side:new int[]{-1,1})lights.add(b.put("reverse"+side,new Vec3(side*(jeep?.79:.87),1.13,jeep?-1.755:-2.145),new Vec3(side*.12,-.07,-1),30,13,.75f,0xf6f5eb,13));
   if(main||brake)for(int side:new int[]{-1,1})lights.add(b.put("tail"+side,new Vec3(side*(jeep?.79:.87),1.27,jeep?-1.755:-2.145),new Vec3(side*.1,-.20,-1),48,brake?5:3,brake?.75f:.41f,0xf94e40,brake?9:5));
   if(cabin)lights.add(b.put("cabin",new Vec3(0,jeep?2.58:2.30,-.188),new Vec3(0,-1,0),62,3.8f,.55f,0xffdcb3,9));
   if(jeep?j.roofBeacon():p.beacon()){
@@ -79,9 +79,9 @@ public final class VehicleLightRig {
    if(lamp.range<5)continue;
    Vec3 start=lamp.origin,dir=lamp.direction;
    Vec3 side=dir.cross(new Vec3(0,1,0)).normalize();
-   double range=reach(e,start,dir,lamp.range);
-   for(double d=2;d<range&&positions.size()<40;d+=3.5){
-    int intensity=Math.max(7,lamp.light-(int)(d/lamp.range*5));
+   double range=reach(e,start,dir,Math.min(27,lamp.range));
+   for(double d=2;d<range&&positions.size()<40;d+=3.0){
+    int intensity=Math.max(7,lamp.light-(int)(d/lamp.range*3));
     node(e,positions,start.add(dir.scale(d)),intensity);
    }
    if(lamp.range>12&&positions.size()<40){

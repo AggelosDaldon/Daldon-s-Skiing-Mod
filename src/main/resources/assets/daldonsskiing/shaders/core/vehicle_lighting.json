@@ -440,6 +440,14 @@
         0,
         0
       ]
+    },
+    {
+      "name": "Atmosphere",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.7
+      ]
     }
   ]
 }
