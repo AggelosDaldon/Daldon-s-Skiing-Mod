@@ -163,9 +163,10 @@ public final class SnowmobileEntity extends Entity {
     }
     private boolean ice(Block b){return b==Blocks.ICE||b==Blocks.PACKED_ICE||b==Blocks.BLUE_ICE||b==Blocks.FROSTED_ICE;}
     private static double carrierSurface(java.util.List<SnowTrailer> carriers,Vec3 pos){for(SnowTrailer t:carriers){double y=t.rampSurface(pos);if(Double.isFinite(y)&&Math.abs(y-pos.y)<.65)return y;}return Double.NaN;}
+    public void onCarrierMounted(){if(level().isClientSide)return;controls=0;physics.stop();verticalSpeed=0;entityData.set(ENGINE,false);entityData.set(HEADLIGHT,false);entityData.set(DRIFT,false);entityData.set(DRIFT_CHARGE,0);entityData.set(BOOSTING,false);entityData.set(SPEED,0f);setDeltaMovement(Vec3.ZERO);fallDistance=0;}
     @Override public void tick(){
         super.tick();
-        if(getVehicle() instanceof SnowTrailer carrier&&carrier.carrier()){controls=0;setDeltaMovement(Vec3.ZERO);fallDistance=0;return;}
+        if(getVehicle() instanceof SnowTrailer carrier&&carrier.carrier()){if(!level().isClientSide)onCarrierMounted();controls=0;setDeltaMovement(Vec3.ZERO);fallDistance=0;return;}
         if(level().isClientSide){
             previousPlowVisual=plowVisual;plowVisual=Mth.approach(plowVisual,attachment(2)?0f:1f,.2f);
             previousTowVisual=towVisual;towVisual=Mth.approach(towVisual,entityData.get(TOW_ANGLE),18F);
@@ -246,6 +247,7 @@ public final class SnowmobileEntity extends Entity {
         }
         for(SnowTrailer carrier:carriers)if(carrier.tryLoad(this,before))return;
         Vec3 travelled=position().subtract(before);
+        com.daldon.skiing.multimedia.VehicleBodyCollision.impacts(this,before,driver);
         physics.afterMove(travelled.x,travelled.z,hitWall);
         entityData.set(DRIFT,physics.drifting());entityData.set(DRIFT_CHARGE,physics.driftCharge());entityData.set(BOOSTING,physics.boosting());
         boolean groundAfter=followedGround;

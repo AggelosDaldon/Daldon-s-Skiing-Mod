@@ -1,5 +1,5 @@
 {
-  "name": "NORDCREST Expedition Camper 6x6",
+  "name": "NORDCREST Expedition Slide-In",
   "model_units_per_block": 16,
   "forward": "-Z",
   "up": "+Y",
@@ -7,7 +7,7 @@
   "hitch_point": [
     0,
     9.5,
-    56.625
+    36.625
   ],
   "original_hitch": [
     0,
@@ -17,40 +17,22 @@
   "trailer_translation_delta": [
     0,
     0,
-    20
+    0
   ],
   "hidden_vehicle_groups": [
     "bed_sports_bar",
     "cargo_1",
     "cargo_2",
     "cargo_3",
-    "tailgate",
-    "taillights",
-    "reverse_lights",
     "roof_cargo_1",
     "roof_cargo_2",
     "roof_cargo_3",
     "roof_rack",
     "beacon_mount",
     "beacon_lens",
-    "beacon_rotor",
-    "trailer_chassis",
-    "trailer_left_wheel",
-    "trailer_right_wheel",
-    "trailer_support_foot",
-    "trailer_support_mount",
-    "trailer_support_shaft",
-    "trailer_cargo_1",
-    "trailer_cargo_2",
-    "trailer_cargo_3"
+    "beacon_rotor"
   ],
-  "hidden_vehicle_element_prefixes": [
-    "rear_bumper",
-    "hitch_receiver",
-    "tow_receiver",
-    "left_rear_lamp",
-    "right_rear_lamp"
-  ],
+  "hidden_vehicle_element_prefixes": [],
   "disable_pickup_trunk_inventory": true,
   "incompatible": [
     "stock_roof_tent",
@@ -63,37 +45,45 @@
   "floor_y": 24.22,
   "roof_inner_y": 57.4,
   "standing_anchor": [
-    3.7,
+    1.0,
     24.22,
-    39.5
+    31.5
   ],
   "standing_clearance": 33.18,
   "bed_dimensions": [
-    16,
-    32
+    32,
+    16
   ],
   "bed_anchor": [
-    -9.7,
-    30.47,
-    27.45
+    0,
+    46.65,
+    0.8
   ],
   "entry_anchor": [
-    19.0,
-    24.0,
-    42.4
+    19,
+    24,
+    33.37
   ],
   "entry_door": {
     "group": "camper_entry_door",
     "pivot": [
       19.0,
       24.0,
-      36.55
+      27.499999999999996
     ],
     "open_rotation_y_deg": 90
   },
   "side_steps": {
     "stowed": "camper_side_steps_stowed",
-    "deployed": "camper_side_steps_deployed"
+    "deployed": "camper_side_steps_deployed",
+    "hinge_anchor": [
+      19.25,
+      23.65,
+      33.37
+    ],
+    "steps": 6,
+    "tread_width": 9.3,
+    "state_swap": true
   },
   "rear_roof_ladder": {
     "fixed": "camper_roof_ladder_upper",
@@ -103,24 +93,24 @@
   "ski_item_anchors": [
     [
       9.5,
-      38.0,
-      53.8
+      38,
+      44.8
     ],
     [
       13,
-      38.0,
-      53.8
+      38,
+      44.8
     ]
   ],
   "snowboard_item_anchor": [
     16,
     38,
-    53.8
+    44.8
   ],
   "crafting_anchor": [
-    14.0,
+    14,
     34.769999999999996,
-    19.5
+    16.261770244821093
   ],
   "terminal": {
     "group": "camper_terminal_screen",
@@ -132,21 +122,21 @@
     ],
     "face": "west",
     "uv_rect_pixels": [
-      1482,
-      1176,
-      14,
-      7
+      1399,
+      730,
+      11,
+      8
     ],
     "bounds": [
       [
         17.38,
         35.92,
-        14.6
+        13.03201506591337
       ],
       [
         17.55,
         38.7,
-        20.05
+        16.62429506591337
       ]
     ]
   },
@@ -163,13 +153,13 @@
       "camper_right_flood_lens"
     ],
     "beacon_rotor": "camper_beacon_rotor",
-    "reverse": "camper_reverse_lights"
+    "reverse": "reverse_lights"
   },
   "camera": {
     "position": [
       -1.0,
       55.25,
-      52.02
+      43.02
     ],
     "direction": [
       0,
@@ -178,14 +168,6 @@
     ],
     "group": "camper_reverse_camera",
     "lens_group": "camper_reverse_camera_lens"
-  },
-  "left_hatch": {
-    "group": "camper_L_compartment_hatch",
-    "open_z_degrees": -90
-  },
-  "right_hatch": {
-    "group": "camper_R_compartment_hatch",
-    "open_z_degrees": 90
   },
   "roof_cargo_stages": {
     "0": [],
@@ -235,41 +217,6 @@
     }
   },
   "pivots": {
-    "camper_frame": [
-      0,
-      22.75,
-      31
-    ],
-    "camper_chassis_extension": [
-      0,
-      9.5,
-      35
-    ],
-    "camper_third_left_wheel": [
-      -16.5,
-      7.5,
-      41.25
-    ],
-    "camper_third_right_wheel": [
-      16.5,
-      7.5,
-      41.25
-    ],
-    "camper_rear_bumper": [
-      0,
-      10,
-      52
-    ],
-    "camper_tail_lights": [
-      0,
-      11.4,
-      53.35
-    ],
-    "camper_reverse_lights": [
-      0,
-      11.4,
-      53.35
-    ],
     "camper_shell": [
       0,
       24.0,
@@ -293,269 +240,337 @@
     "camper_roof": [
       0,
       57.4,
-      30
+      23.18267419962335
     ],
     "camper_skylight": [
       0,
       57.4,
-      27
+      21.205273069679848
     ],
     "camper_entry_door": [
       19.0,
       24.0,
-      36.55
+      27.499999999999996
     ],
     "camper_entry_seal": [
       18.1,
       24.0,
-      42.4
-    ],
-    "camper_side_steps_stowed": [
-      19.25,
-      22.75,
-      42.4
-    ],
-    "camper_side_steps_deployed": [
-      20.15,
-      23.92,
-      42.4
-    ],
-    "camper_roof_ladder_upper": [
-      -13.5,
-      58.6,
-      51.0
-    ],
-    "camper_roof_ladder_stowed": [
-      -13.5,
-      22.9,
-      52.1
-    ],
-    "camper_roof_ladder_deployed": [
-      -13.5,
-      23.0,
-      52.05
+      33.37024221453287
     ],
     "camper_spare_wheel": [
       -2.3,
       35.8,
-      54.125
+      45.125
     ],
     "camper_ski_rack": [
       12,
       39,
-      52.25
+      43.25
     ],
     "camper_roof_rack": [
       0,
       58.6,
-      30
+      23.18267419962335
     ],
     "camper_roof_cargo_1": [
       0,
       59.9,
-      30
+      23.18267419962335
     ],
     "camper_roof_cargo_2": [
       0,
       59.9,
-      30
+      23.18267419962335
     ],
     "camper_roof_cargo_3": [
       0,
       59.9,
-      30
+      23.18267419962335
     ],
     "camper_beacon_pole": [
       15.15,
       58.6,
-      48.2
+      39.2
     ],
     "camper_beacon_mount": [
       15.15,
       65.2,
-      48.2
+      39.2
     ],
     "camper_beacon_lens": [
       15.15,
       65.2,
-      48.2
+      39.2
     ],
     "camper_beacon_rotor": [
       15.15,
       65.2,
-      48.2
+      39.2
     ],
     "camper_left_flood_mount": [
       -19,
-      54.6,
-      30.9
+      56.0,
+      35.5
     ],
     "camper_left_flood_head": [
       -19.7,
-      54.6,
-      30.9
+      56.0,
+      35.5
     ],
     "camper_left_flood_lens": [
       -20.55,
-      54.6,
-      30.9
+      56.0,
+      35.5
     ],
     "camper_right_flood_mount": [
       19,
-      54.6,
-      30.9
+      56.0,
+      35.5
     ],
     "camper_right_flood_head": [
       19.7,
-      54.6,
-      30.9
+      56.0,
+      35.5
     ],
     "camper_right_flood_lens": [
       20.55,
-      54.6,
-      30.9
-    ],
-    "camper_L_side_compartment": [
-      -19.25,
-      22.68,
-      22.5
-    ],
-    "camper_L_compartment_hatch": [
-      -19.25,
-      22.68,
-      22.5
-    ],
-    "camper_L_compartment_stage_1": [
-      -19.25,
-      17.78,
-      22.5
-    ],
-    "camper_L_compartment_stage_2": [
-      -19.25,
-      17.78,
-      22.5
-    ],
-    "camper_L_compartment_stage_3": [
-      -19.25,
-      17.78,
-      22.5
-    ],
-    "camper_R_side_compartment": [
-      19.25,
-      22.68,
-      22.5
-    ],
-    "camper_R_compartment_hatch": [
-      19.25,
-      22.68,
-      22.5
-    ],
-    "camper_R_compartment_stage_1": [
-      19.25,
-      17.78,
-      22.5
-    ],
-    "camper_R_compartment_stage_2": [
-      19.25,
-      17.78,
-      22.5
-    ],
-    "camper_R_compartment_stage_3": [
-      19.25,
-      17.78,
-      22.5
+      56.0,
+      35.5
     ],
     "camper_floor_liner": [
       0,
       24.0,
-      30
-    ],
-    "camper_bed": [
-      -9.5,
-      24.22,
-      27.9
+      23.18267419962335
     ],
     "camper_crafting_station": [
       14,
       24.22,
-      18
-    ],
-    "camper_interior_storage": [
-      0,
-      51,
-      13
+      15.27306967984934
     ],
     "camper_terminal_mount": [
       17.9,
       37.7,
-      16.8
+      14.482109227871941
     ],
     "camper_terminal_screen": [
       17.35,
       37.7,
-      16.8
+      14.482109227871941
     ],
     "camper_control_panel": [
       17.85,
       42.4,
-      33.05
+      25.19303201506591
     ],
     "camper_switch_interior": [
       17.25,
       42.2,
-      32.05
+      24.533898305084744
     ],
     "camper_switch_exterior": [
       17.25,
       42.2,
-      34.05
+      25.85216572504708
     ],
     "camper_panel_indicators": [
       17.2,
       43.3,
-      33.05
+      25.19303201506591
     ],
     "camper_heater_housing": [
       15.9,
       24.22,
-      31.6
+      24.237288135593218
     ],
     "camper_heater_elements": [
       14.4,
       26.22,
-      31.6
+      24.237288135593218
     ],
     "camper_heater_grille": [
       14.1,
       26.22,
-      31.6
+      24.237288135593218
     ],
     "camper_interior_light_mount": [
       0,
       57.4,
-      33
+      25.160075329566855
     ],
     "camper_interior_light_lens": [
       0,
       57.0,
-      33
-    ],
-    "camper_loft_storage": [
-      0,
-      44.1,
-      4
+      25.160075329566855
     ],
     "camper_reverse_camera": [
       -1.0,
       55.25,
-      51.0
+      42.0
     ],
     "camper_reverse_camera_lens": [
       -1.0,
       55.25,
-      51.86
+      42.86
+    ],
+    "camper_frame": [
+      0,
+      16.25,
+      21.75
+    ],
+    "camper_bed_mounts": [
+      0,
+      22.75,
+      22
+    ],
+    "camper_L_side_rack": [
+      -19,
+      28,
+      18.75
+    ],
+    "camper_L_compartment_stage_1": [
+      -21.6,
+      26.06,
+      18.75
+    ],
+    "camper_L_compartment_stage_2": [
+      -21.6,
+      26.06,
+      18.75
+    ],
+    "camper_L_compartment_stage_3": [
+      -21.6,
+      26.06,
+      18.75
+    ],
+    "camper_R_side_rack": [
+      19,
+      28,
+      18.75
+    ],
+    "camper_R_compartment_stage_1": [
+      21.6,
+      26.06,
+      18.75
+    ],
+    "camper_R_compartment_stage_2": [
+      21.6,
+      26.06,
+      18.75
+    ],
+    "camper_R_compartment_stage_3": [
+      21.6,
+      26.06,
+      18.75
+    ],
+    "camper_side_steps_stowed": [
+      19.25,
+      22.75,
+      33.37
+    ],
+    "camper_side_steps_deployed": [
+      19.25,
+      23.65,
+      33.37
+    ],
+    "camper_roof_ladder_upper": [
+      -13.5,
+      58.6,
+      42.0
+    ],
+    "camper_roof_ladder_stowed": [
+      -13.5,
+      22.9,
+      43.1
+    ],
+    "camper_roof_ladder_deployed": [
+      -13.5,
+      23.0,
+      43.05
+    ],
+    "camper_bed": [
+      0,
+      44.1,
+      0.8
+    ],
+    "camper_loft_access": [
+      0,
+      24.22,
+      10.85
+    ],
+    "camper_interior_storage": [
+      -13.0,
+      24.22,
+      27.5
     ]
   },
+  "preview_hidden_trailer_groups": [
+    "trailer_chassis",
+    "trailer_left_wheel",
+    "trailer_right_wheel",
+    "trailer_support_foot",
+    "trailer_support_mount",
+    "trailer_support_shaft",
+    "trailer_cargo_1",
+    "trailer_cargo_2",
+    "trailer_cargo_3",
+    "trailer_articulation"
+  ],
+  "retain_original_bed_tailgate_chassis_and_axles": true,
+  "slide_in_tub_bounds": [
+    [
+      -11.55,
+      16.25,
+      11.06
+    ],
+    [
+      11.55,
+      22.72,
+      32.43
+    ]
+  ],
+  "mount_anchor": [
+    0,
+    16.25,
+    21.75
+  ],
   "cargo_trailer_reference": "NORDCREST_pickup_original_cargo_trailer_fitted.bbmodel",
-  "cargo_trailer_note": "Move original trailer articulation and all descendant pivots/geometry +20 local Z; keep original cargo stage groups."
+  "cargo_trailer_note": "Original hitch and trailer position retained; do not translate cargo trailer.",
+  "left_rack": {
+    "group": "camper_L_side_rack"
+  },
+  "right_rack": {
+    "group": "camper_R_side_rack"
+  },
+  "side_rack_stages": {
+    "L": {
+      "0": [],
+      "1": [
+        "camper_L_compartment_stage_1"
+      ],
+      "2": [
+        "camper_L_compartment_stage_1",
+        "camper_L_compartment_stage_2"
+      ],
+      "3": [
+        "camper_L_compartment_stage_1",
+        "camper_L_compartment_stage_2",
+        "camper_L_compartment_stage_3"
+      ]
+    },
+    "R": {
+      "0": [],
+      "1": [
+        "camper_R_compartment_stage_1"
+      ],
+      "2": [
+        "camper_R_compartment_stage_1",
+        "camper_R_compartment_stage_2"
+      ],
+      "3": [
+        "camper_R_compartment_stage_1",
+        "camper_R_compartment_stage_2",
+        "camper_R_compartment_stage_3"
+      ]
+    }
+  }
 }

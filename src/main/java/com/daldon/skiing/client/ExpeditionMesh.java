@@ -50,6 +50,12 @@ public final class ExpeditionMesh {
    v.vertex(p.pose(),(float)(a[i]+delta.x*w),(float)(a[i+1]+delta.y*w),(float)(a[i+2]+delta.z*w)).color(255,255,255,255).uv(a[i+6],a[i+7]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(p.normal(),(float)(nx/len),(float)(ny/len),(float)(nz/len)).endVertex();
   }
  }
+ /** The imported carrier's tongue is anchored at the chassis crossmember and the real hitch pin. */
+ public static void drawCarrierHitch(Group group,PoseStack pose,VertexConsumer v,int light,net.minecraft.world.phys.Vec3 h){
+  var p=pose.last();float[] a=group.vertices;double nominal=57.3/16.,join=(57.3-22)/16.,span=nominal-join;var delta=h.subtract(0,9.5/16.,nominal);
+  for(int i=0;i<a.length;i+=8){double w=Math.max(0,Math.min(1,(group.z+a[i+2]-join)/span));double nx=a[i+3],ny=a[i+4],nz=a[i+5];if(w>0&&w<1)nz=(nz-(delta.x*nx+delta.y*ny)/span)/Math.max(.35,1+delta.z/span);double len=Math.max(1e-6,Math.sqrt(nx*nx+ny*ny+nz*nz));
+   v.vertex(p.pose(),(float)(a[i]+delta.x*w),(float)(a[i+1]+delta.y*w),(float)(a[i+2]+delta.z*w)).color(255,255,255,255).uv(a[i+6],a[i+7]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(p.normal(),(float)(nx/len),(float)(ny/len),(float)(nz/len)).endVertex();}
+ }
  public static void glass(Group group,PoseStack pose,ResourceLocation texture,int light){
   var copy=new PoseStack();copy.last().pose().set(pose.last().pose());copy.last().normal().set(pose.last().normal());GLASS.add(new Glass(group,copy,texture,light));
  }

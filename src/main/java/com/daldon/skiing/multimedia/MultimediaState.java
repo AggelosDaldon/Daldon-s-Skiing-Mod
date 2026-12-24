@@ -35,14 +35,15 @@ public final class MultimediaState {
  public RoutePlan.Point position(){return new RoutePlan.Point(car.getX(),car.getZ());}
  public static final int TENT_DOOR=1,CAMPER_DOOR=2,CAMPER_STEPS=4,CAMPER_LADDER=8,LEFT_HATCH=16,RIGHT_HATCH=32,INTERIOR_LIGHT=64,EXTERIOR_LIGHT=128,HEATER=256;
  public boolean flag(int flag){return (data().getInt("ModuleFlags")&flag)!=0;}
- public boolean toggleFlag(int flag){if(car.level().isClientSide)return false;CompoundTag t=data().copy();t.putInt("ModuleFlags",t.getInt("ModuleFlags")^flag);replace(t);return true;}
+ public boolean toggleFlag(int flag){if(car.level().isClientSide)return false;CompoundTag t=data().copy();boolean open=!flag(flag);t.putInt("ModuleFlags",t.getInt("ModuleFlags")^flag);replace(t);var sound=flag==CAMPER_DOOR?(open?net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN:net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE):flag==TENT_DOOR?net.minecraft.sounds.SoundEvents.WOOL_PLACE:flag==CAMPER_STEPS||flag==CAMPER_LADDER?(open?net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN:net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_CLOSE):Skiing.PICKUP_SWITCH.get();sound(sound,.65f,1);return true;}
+ private void sound(net.minecraft.sounds.SoundEvent sound,float volume,float pitch){car.level().playSound(null,car.getX(),car.getY()+1.5,car.getZ(),sound,net.minecraft.sounds.SoundSource.BLOCKS,volume,pitch);}
  public int camperDecal(){return Math.max(0,Math.min(6,data().getInt("CamperDecal")));}
  public void setStage(ModuleInventory.Compartment c,int stage){if(car.level().isClientSide||data().getInt("Stage"+c.ordinal())==stage)return;CompoundTag t=data().copy();t.putInt("Stage"+c.ordinal(),stage);replace(t);}
  public int stage(ModuleInventory.Compartment c){return data().getInt("Stage"+c.ordinal());}
  public boolean tentDeployed(){return data().getBoolean("TentDeployed");}
- public boolean toggleTent(ServerPlayer p){if(p==null||p.isSpectator()||p.level()!=car.level()||p.distanceToSqr(car)>32||!installed(Feature.ROOF_TENT)||Math.abs(VehicleWorkshop.speed(car))>.035)return false;if(tentDeployed()&&car.getPassengers().stream().anyMatch(e->e instanceof ShelterPassenger a&&a.tent()))return false;CompoundTag t=data().copy();t.putBoolean("TentDeployed",!tentDeployed());replace(t);return true;}
+ public boolean toggleTent(ServerPlayer p){if(p==null||p.isSpectator()||p.level()!=car.level()||p.distanceToSqr(car)>32||!installed(Feature.ROOF_TENT)||Math.abs(VehicleWorkshop.speed(car))>.035)return false;if(tentDeployed()&&ModuleCollision.anyInside(car,true))return false;CompoundTag t=data().copy();t.putBoolean("TentDeployed",!tentDeployed());t.putInt("TentPress",data().getInt("TentPress")+1);replace(t);sound(Skiing.PICKUP_SWITCH.get(),.7f,1);sound(net.minecraft.sounds.SoundEvents.WOOL_PLACE,.9f,.65f);sound(net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN,.55f,.83f);return true;}
  public boolean mayUse(Player p){return p!=null&&!car.isRemoved()&&p.level()==car.level()&&!p.isSpectator()&&p.getVehicle()==car&&installed(Feature.DISPLAY);}
- public void open(ServerPlayer p){if(mayUse(p))NetworkHooks.openScreen(p,new SimpleMenuProvider((id,inv,user)->new MultimediaMenu(id,inv,this),Component.literal("Expedition Multimedia")),b->b.writeVarInt(car.getId()));}
+ public void open(ServerPlayer p){if(mayUse(p)){sound(Skiing.PICKUP_SWITCH.get(),.4f,1.3f);NetworkHooks.openScreen(p,new SimpleMenuProvider((id,inv,user)->new MultimediaMenu(id,inv,this),Component.literal("Expedition Multimedia")),b->b.writeVarInt(car.getId()));}}
  /** Commands, never accept client feature flags or arbitrary NBT replacing server state. */
  public boolean command(ServerPlayer p,int rev,int op,int value,RoutePlan plan){
   if(!mayUse(p)||!(p.containerMenu instanceof MultimediaMenu menu)||menu.state!=this||rev!=revision())return false;
@@ -55,12 +56,19 @@ public final class MultimediaState {
    case 6->{if(value<0||value>6||!installed(Feature.CAMPER))return false;t.putInt("CamperDecal",value);}
    case 5->{if(value<0||value>=r.size())return false;r.remove(value);int active=activeIndex();if(active==value){active=-1;t.putInt("Reached",0);}else if(active>value)active--;t.putInt("Active",active);writeRoutes(t,r);}
    default->{return false;}
-  }t.putInt("Revision",revision()+1);replace(t);return true;
+  }t.putInt("Revision",revision()+1);replace(t);sound(Skiing.PICKUP_SWITCH.get(),.28f,1.5f);return true;
  }
  private static void writeRoutes(CompoundTag t,List<RoutePlan> routes){ListTag list=new ListTag();for(RoutePlan r:routes)list.add(r.save());t.put("Routes",list);}
+ public java.util.Map<Player,net.minecraft.world.phys.Vec3> collectWalking(){java.util.Map<Player,net.minecraft.world.phys.Vec3> walk=new java.util.HashMap<>();if(!installed(Feature.CAMPER))return walk;
+  for(Player p:car.level().getEntitiesOfClass(Player.class,car.getBoundingBox().inflate(4),q->!q.isPassenger()&&!q.isSpectator()&&!q.getAbilities().flying&&!q.isSleeping())){if(car.level().isClientSide&&!p.isLocalPlayer())continue;if(ModuleCollision.inside(car,p,false))walk.put(p,ModuleCollision.local(car,p.position()));}return walk;}
+ public void carryWalking(java.util.Map<Player,net.minecraft.world.phys.Vec3> walk){for(var entry:walk.entrySet()){Player p=entry.getKey();var at=ModuleCollision.world(car,entry.getValue());if(car.level().isClientSide||p.distanceToSqr(at.x,at.y,at.z)>6.25){p.setPos(at.x,at.y,at.z);}p.fallDistance=0;}}
+ private int lastWarn=-100,warnTicks,lastWarnSerial;public void warnDrive(){if(car.level().isClientSide||car.tickCount-lastWarn<18)return;lastWarn=car.tickCount;CompoundTag t=data().copy();t.putInt("WarningSerial",data().getInt("WarningSerial")+1);replace(t);sound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,.65f,.7f);}
+ public boolean warningFlash(){return warnTicks>0&&(warnTicks/3)%2==0;}
  public void tick(){if(car.level().isClientSide){animate();return;}if(Math.abs(VehicleWorkshop.speed(car))>.05){int flags=data().getInt("ModuleFlags"),closed=flags&~(CAMPER_DOOR|CAMPER_STEPS|CAMPER_LADDER|LEFT_HATCH|RIGHT_HATCH);if(closed!=flags){CompoundTag t=data().copy();t.putInt("ModuleFlags",closed);replace(t);}}if(car.tickCount%5!=0)return;RoutePlan p=active();if(p==null)return;int n=p.advance(position(),reached());if(n!=reached()){CompoundTag t=data().copy();t.putInt("Reached",n);replace(t);}}
- private final float[] animation=new float[9],previous=new float[9];
- private void animate(){for(int i=0;i<animation.length;i++){previous[i]=animation[i];animation[i]=net.minecraft.util.Mth.approach(animation[i],flag(1<<i)?1:0,.14f);}}
+ private final float[] animation=new float[9],previous=new float[9];private float tentVisual,prevTent,press,prevPress;private int lastPress;private boolean visualInit;
+ private void animate(){if(lastWarnSerial!=data().getInt("WarningSerial")){lastWarnSerial=data().getInt("WarningSerial");warnTicks=20;}else if(warnTicks>0)warnTicks--;if(!visualInit){tentVisual=prevTent=tentDeployed()?1:0;lastPress=data().getInt("TentPress");visualInit=true;}prevTent=tentVisual;tentVisual=net.minecraft.util.Mth.approach(tentVisual,tentDeployed()?1:0,.055f);prevPress=press;if(lastPress!=data().getInt("TentPress")){lastPress=data().getInt("TentPress");press=1;}else press=net.minecraft.util.Mth.approach(press,0,.24f);for(int i=0;i<animation.length;i++){previous[i]=animation[i];animation[i]=net.minecraft.util.Mth.approach(animation[i],flag(1<<i)?1:0,.14f);}}
+ public float tentVisual(float part){return visualInit?net.minecraft.util.Mth.lerp(part,prevTent,tentVisual):tentDeployed()?1:0;}
+ public float buttonPress(float part){return net.minecraft.util.Mth.lerp(part,prevPress,press);}
  public float opening(int flag,float part){int i=Integer.numberOfTrailingZeros(flag);return net.minecraft.util.Mth.lerp(part,previous[i],animation[i]);}
  public void save(CompoundTag t){t.put("Multimedia",data().copy());terminals.save(t);modules.save(t);}
  public void load(CompoundTag t){if(t.contains("Multimedia",10))replace(t.getCompound("Multimedia"));terminals.load(t);modules.load(t);}

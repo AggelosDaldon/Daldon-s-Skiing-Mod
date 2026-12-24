@@ -19,7 +19,15 @@ def group_data(data,exclude=lambda p:False):
  groups=collections.defaultdict(list)
  for p in data['parts']:
   if exclude(p):continue
-  g=p['group'];mat=2 if p['mat']=='window' else 0;pivot=np.array(data['groups'][g]);groups[(g,mat)].extend(vertices(p,pivot,data['width'],data['height']))
+  g=p['group'];mat=2 if p['mat']=='window' else 0;pivot=np.array(data['groups'][g]);shell=g in ('camper_shell','camper_cabover','camper_roof','tent_canvas','tent_rainfly','tent_roof_gables')
+  for quad in vertices(p,pivot,data['width'],data['height']):
+   target=g
+   if shell:
+    center=np.array([0,39,24]) if g.startswith('camper_') else np.array([14,57,6])
+    point=quad[:,:3].mean(axis=0)*16*sign+pivot;normal=quad[0,3:6]*sign
+    if np.dot(center-point,normal)>0.3:target=g+'_inside'
+   groups[(target,mat)].append(quad)
+   if target!=g:data['groups'][target]=data['groups'][g]
  return [(name,mat,np.array(data['groups'][name]),verts) for (name,mat),verts in sorted(groups.items()) if verts]
 def encode(groups,offset=(0,0,0)):
  d=io.BytesIO();d.write(struct.pack('>i',len(groups)))
@@ -64,5 +72,5 @@ for f in z.namelist():
 icons={'display':'02_electronics/pickup/pickup_multimedia.bbmodel','antenna':'02_electronics/pickup/pickup_antenna.bbmodel','rear_camera':'02_electronics/pickup/pickup_reverse_camera.bbmodel','roof_tent':'01_roof_tents/pickup/pickup_tent_travel.bbmodel','camper':'04_NORDCREST_camper/NORDCREST_camper_travel.bbmodel','carrier':'03_snowmobile_transport_trailer/snowmobile_trailer_towing_ramp_closed.bbmodel'}
 for name,path in icons.items():
  try:
-  model=load(path);faces=bbfaces(model);tex=atlas(model);icon=scene(faces,tex,cam=(1.1,.95,-1.45))();item='snowmobile_transport_trailer' if name=='carrier' else 'expedition_attachment_'+name;save(icon,item);(out.parent/'models/item'/f'{item}.json').write_text(json.dumps({'parent':'minecraft:item/generated','textures':{'layer0':'daldonsskiing:item/'+item}}))
+  model=load(path);faces=bbfaces(model);tex=atlas(model);icon=scene(faces,tex,cam=(.85,.45,1.8) if name=='rear_camera' else (1.1,.95,-1.45))();item='snowmobile_transport_trailer' if name=='carrier' else 'expedition_attachment_'+name;save(icon,item);(out.parent/'models/item'/f'{item}.json').write_text(json.dumps({'parent':'minecraft:item/generated','textures':{'layer0':'daldonsskiing:item/'+item}}))
  except Exception as e:print('icon error',name,e)

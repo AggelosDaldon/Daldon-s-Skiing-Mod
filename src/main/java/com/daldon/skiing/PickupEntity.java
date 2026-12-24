@@ -77,7 +77,7 @@ public final class PickupEntity extends Entity {
  public boolean roofLights(){return hasEquipment(PickupEquipment.ROOF_LIGHTS)&&switchOn(LIGHT_ROOF);}
  public boolean beacon(){return hasEquipment(PickupEquipment.BEACON)&&switchOn(LIGHT_BEACON);}
  public boolean plowDown(){return hasEquipment(PickupEquipment.PLOW)&&switchOn(PLOW_DOWN);}
- public boolean anyLights(){return lights()||roofLights()||beacon()||cabinLight();}
+ public boolean anyLights(){return lights()||roofLights()||beacon()||cabinLight()||camperInstalled()&&multimedia.flag(com.daldon.skiing.multimedia.MultimediaState.EXTERIOR_LIGHT);}
  public float ignition(float partial){return Mth.lerp(partial,previousIgnition,ignitionVisual);}
  public float plowLift(float partial){return Mth.lerp(partial,previousPlow,plowVisual);}
  public float beaconAngle(float partial){return Mth.lerp(partial,previousBeacon,beaconAngle);}
@@ -146,7 +146,7 @@ public final class PickupEntity extends Entity {
   return level().getBlockCollisions(this,probe).iterator().hasNext();
  }
  @Override public void tick(){
-  super.tick();multimedia.tick();
+  super.tick();var walking=multimedia.collectWalking();multimedia.tick();
   if(level().isClientSide){
    cabin.clientTick();
    for(int i=0;i<3;i++){previousOpening[i]=opening[i];opening[i]=Mth.approach(opening[i],open(1<<i)?1:0,.14f);}
@@ -158,7 +158,7 @@ public final class PickupEntity extends Entity {
    visualPitch=Mth.approach(visualPitch,entityData.get(PITCH),1.25f);visualRoll=Mth.approach(visualRoll,entityData.get(ROLL),1.2f);visualSteer=Mth.approach(visualSteer,entityData.get(STEER),.26f);
    double prevBase=getY();
    if(lerpSteps>0){setPos(Mth.lerp(1d/lerpSteps,getX(),lx),Mth.lerp(1d/lerpSteps,getY(),ly),Mth.lerp(1d/lerpSteps,getZ(),lz));setYRot(Mth.rotLerp(1f/lerpSteps,getYRot(),lyaw));lerpSteps--;}
-   visualHeight=TerrainPose.smoothOffset(visualHeight,prevBase,getY(),entityData.get(HEIGHT),.11f);return;
+   visualHeight=TerrainPose.smoothOffset(visualHeight,prevBase,getY(),entityData.get(HEIGHT),.11f);multimedia.carryWalking(walking);return;
   }
   for(int i=0;i<3;i++)opening[i]=Mth.approach(opening[i],open(1<<i)?1:0,.14f);
   Player driver=driver();if(driver!=previousDriver){controls=0;lastInput=-100;previousDriver=driver;}
@@ -167,7 +167,7 @@ public final class PickupEntity extends Entity {
   boolean water=isInWater();if(water&&isUnderWater()&&driver!=null){ejectPassengers();driver=null;controls=0;}
   if(starterTicks>0&&--starterTicks==0)entityData.set(STARTING,false);
   boolean powered=engine()&&!starting()&&driver!=null&&!water;
-  boolean movingInput=powered&&(controls&3)!=0;
+  boolean movingInput=powered&&(controls&3)!=0;if(movingInput&&multimedia.tentDeployed())multimedia.warnDrive();
   int closing=PickupRules.autoCloseMask(driver!=null,movingInput||Math.abs(speed())>.045f);for(int bit:new int[]{LEFT,RIGHT,GATE})if((closing&bit)!=0)setOpen(bit,false);
   boolean on=supported(),near=!on&&!water&&!isNoGravity()&&TerrainPose.isStepDown(supportDrop());
   if(on)setOnGround(true);
@@ -179,7 +179,7 @@ public final class PickupEntity extends Entity {
    physics.limitBoost();
    if(powered&&driver instanceof ServerPlayer sp&&sp.mayBuild()&&(controls&1)!=0)clearSnow(sp);
   }
-  var motion=physics.tick(surface,getYRot(),on||near,powered,water,multimedia.tentDeployed()?0:plowDown()?controls&15:controls);
+  var motion=physics.tick(surface,getYRot(),on||near,powered,water,multimedia.tentDeployed()||com.daldon.skiing.multimedia.ModuleSleep.occupied(this)?0:plowDown()?controls&15:controls);
   setYRot(Mth.wrapDegrees(getYRot()+motion.yawChange()*.72f));entityData.set(STEER,motion.steering());
   if(driver!=null)driver.setYBodyRot(getYRot());
   if(on||near)fallSpeed=-.10;else fallSpeed=Math.max(-1.18,fallSpeed-.08);
@@ -215,7 +215,7 @@ public final class PickupEntity extends Entity {
   if(grime()!=0)entityData.set(GRIME,0);
   PickupPetSeat.syncDogSeat(this,false);
   towing.tick();
-  setDeltaMovement(travelled.x,fallSpeed,travelled.z);
+  setDeltaMovement(travelled.x,fallSpeed,travelled.z);com.daldon.skiing.multimedia.VehicleBodyCollision.impacts(this,before,driver);multimedia.carryWalking(walking);
  }
  private void clearSnow(ServerPlayer player){
   Vec3 forward=Vec3.directionFromRotation(0,getYRot()),side=new Vec3(forward.z,0,-forward.x);
@@ -237,6 +237,7 @@ public final class PickupEntity extends Entity {
   if(roofLights())for(double z:new double[]{2.5,5,7.5,10,12.5})for(double x:new double[]{-1.6,0,1.6})lightAt(result,new Vec3(x,1.85+height(1),z),yaw);
 
   if(cabinLight())result.add(cabinLampPos());
+  if(camperInstalled()&&multimedia.flag(com.daldon.skiing.multimedia.MultimediaState.EXTERIOR_LIGHT))for(double x:new double[]{-3.1,3.1,-5.3,5.3})lightAt(result,new Vec3(x,1.5+height(1),-35.5/16),yaw);
 
   return result;
  }

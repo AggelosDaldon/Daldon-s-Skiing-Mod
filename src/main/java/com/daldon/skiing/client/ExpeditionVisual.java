@@ -86,7 +86,7 @@ public final class ExpeditionVisual {
   NordcrestVisual.car(entity,jeep,color,pose,buffers,light,part,gate,wheel);
   if(!preview)CabinDashboardVisual.draw(com.daldon.skiing.VehicleCabin.of(entity),jeep,pose,buffers,light,part);
   switchLabels(pose,buffers,light,jeep,cabin);
-  if(beacon&&!camper)legacyBeacon(pose,buffers,light,entity,jeep,beaconOn,part,preview,yaw);
+  if(beacon&&!camper&&(jeep||!p.multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.ROOF_TENT)))legacyBeacon(pose,buffers,light,entity,jeep,beaconOn,part,preview,yaw);
   if(preview){if(buffers instanceof MultiBufferSource.BufferSource source)source.endBatch();for(var draw:previewGlass)draw.run();}
   pose.popPose();
  }

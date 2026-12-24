@@ -12,25 +12,25 @@
       -8.7,
       21.8
     ],
-    "rack_top_y": 45.25
+    "rack_top_y": 43.75
   },
-  "tent_floor_y": 46.42,
+  "tent_floor_y": 44.64,
   "minimum_eave_ceiling_height": 29.85,
   "central_ceiling_height": 36.875,
   "standing_anchor": [
     34.7,
-    46.65,
+    44.87,
     6.550000000000001
   ],
   "bed_anchor": [
     4.1499999999999995,
-    49.1,
+    47.32,
     -0.049999999999998934
   ],
   "bed_length": 31.5,
   "entry_anchor": [
     39.7,
-    46.42,
+    44.64,
     6.550000000000001
   ],
   "ladder_ground_anchor": [
@@ -38,20 +38,20 @@
     0,
     6.550000000000001
   ],
-  "roof_rack_required": true,
+  "roof_rack_required": false,
   "incompatible_groups": [
     "roof_cargo_1",
     "roof_cargo_2",
-    "roof_cargo_3"
+    "roof_cargo_3",
+    "roof_rack"
   ],
   "closed_groups": [
-    "tent_mount",
     "tent_base",
     "tent_closed_cover",
-    "tent_closed_latches"
+    "tent_closed_latches",
+    "tent_roof_supports"
   ],
   "open_groups": [
-    "tent_mount",
     "tent_base",
     "tent_expansion_hinge",
     "tent_extension_floor",
@@ -75,133 +75,134 @@
     "tent_control_indicators",
     "tent_ladder",
     "tent_crafting_station",
-    "tent_deployed_hard_shell"
+    "tent_deployed_hard_shell",
+    "tent_roof_supports"
   ],
   "media_groups": [],
   "group_pivots": {
     "tent_mount": [
       0,
-      45.25,
+      43.75,
       6.550000000000001
     ],
     "tent_base": [
       0,
-      45.57,
+      43.79,
       6.550000000000001
     ],
     "tent_closed_cover": [
       0,
-      46.42,
+      44.64,
       6.550000000000001
     ],
     "tent_closed_latches": [
       0,
-      46.42,
+      44.64,
       6.550000000000001
     ],
     "tent_expansion_hinge": [
       12.7,
-      46.42,
+      44.64,
       6.550000000000001
     ],
     "tent_extension_floor": [
       12.7,
-      46.42,
+      44.64,
       6.550000000000001
     ],
     "tent_floor_liner": [
       0,
-      46.42,
+      44.64,
       6.550000000000001
     ],
     "tent_canvas": [
       0,
-      46.42,
+      44.64,
       0
     ],
     "tent_windows": [
       0,
-      46.42,
+      44.64,
       0
     ],
     "tent_window_frames": [
       0,
-      46.42,
+      44.64,
       0
     ],
     "tent_entry_rolled": [
       39.7,
-      75.42,
+      73.64,
       6.550000000000001
     ],
     "tent_entry_trim": [
       39.7,
-      46.42,
+      44.64,
       6.550000000000001
     ],
     "tent_rainfly": [
       0,
-      76.42,
+      74.64,
       0
     ],
     "tent_roof_gables": [
       0,
-      76.42,
+      74.64,
       0
     ],
     "tent_entry_awning": [
       39.7,
-      79.42,
+      77.64,
       6.550000000000001
     ],
     "tent_corner_seams": [
       0,
-      46.42,
+      44.64,
       0
     ],
     "tent_bedding": [
       -11.85,
-      46.65,
+      44.87,
       -8.049999999999999
     ],
     "tent_heater_housing": [
       31.1,
-      46.65,
+      44.87,
       19.7
     ],
     "tent_heater_elements": [
       31.1,
-      48.65,
+      46.87,
       19.7
     ],
     "tent_heater_grille": [
       31.1,
-      48.65,
+      46.87,
       19.7
     ],
     "tent_light_housing": [
       27.200000000000003,
-      83.295,
+      81.515,
       6.550000000000001
     ],
     "tent_light_lens": [
       27.200000000000003,
-      82.795,
+      81.015,
       6.550000000000001
     ],
     "tent_control_panel": [
       36.2,
-      65.62,
+      63.84,
       21.52
     ],
     "tent_control_indicators": [
       36.2,
-      65.62,
+      63.84,
       20.97
     ],
     "tent_ladder": [
       39.7,
-      46.42,
+      44.64,
       6.550000000000001
     ],
     "multimedia_mount": [
@@ -221,18 +222,23 @@
     ],
     "tent_crafting_station": [
       33.95,
-      46.65,
+      44.87,
       -3.5999999999999996
     ],
     "tent_deployed_hard_shell": [
       -12.7,
-      83.545,
+      81.765,
       6.550000000000001
     ],
     "tent_entry_door": [
       39.7,
-      46.42,
+      44.64,
       6.550000000000001
+    ],
+    "tent_roof_supports": [
+      0,
+      43.75,
+      0
     ]
   },
   "state_swap": "closed/open are separate meshes; only one state visible",
@@ -242,6 +248,12 @@
     "multimedia_screen": "navigation screen"
   },
   "controls_group": "tent_control_indicators",
+  "direct_roof_mount": true,
+  "hard_shell_color": "fixed charcoal in all 16 dyes",
+  "roof_mount_groups": [
+    "tent_roof_supports",
+    "tent_base"
+  ],
   "bed_dimensions": [
     32,
     16
@@ -251,7 +263,7 @@
     "open_group": "tent_entry_rolled",
     "entry": [
       39.7,
-      46.42,
+      44.64,
       6.550000000000001
     ],
     "states": "hide closed flap when open; hide rolled flap when closed"
@@ -259,12 +271,11 @@
   "hard_shell_open_group": "tent_deployed_hard_shell",
   "craft_interact_anchor": [
     33.95,
-    55.15,
+    53.37,
     -3.5999999999999996
   ],
   "clearance": 29.62,
   "door_closed_groups": [
-    "tent_mount",
     "tent_base",
     "tent_expansion_hinge",
     "tent_extension_floor",
@@ -288,6 +299,7 @@
     "tent_ladder",
     "tent_crafting_station",
     "tent_deployed_hard_shell",
+    "tent_roof_supports",
     "tent_entry_door"
   ]
 }

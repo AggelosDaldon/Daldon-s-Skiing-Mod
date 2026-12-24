@@ -58,7 +58,7 @@ public final class SnowmobileClient {
          if(target!=null){event.setCanceled(true);event.setSwingHand(false);if(!cockpitHeld){cockpitHeld=true;LiveryScreen.open(target);}return;}
         }
          var module=com.daldon.skiing.multimedia.ModulePicking.select(mc.player);
-        if(module!=null&&(hit==null||module.distance()<hit.distance())&&(pickup==null||module.distance()<=pickup.distance()+.15)&&(vintage==null||module.distance()<=vintage.distance()+.15)){
+        if(module!=null&&(com.daldon.skiing.multimedia.ModulePicking.sheltered(mc.player,module.car(),true)||com.daldon.skiing.multimedia.ModulePicking.sheltered(mc.player,module.car(),false)||(hit==null||module.distance()<hit.distance())&&(pickup==null||module.distance()<=pickup.distance()+.15)&&(vintage==null||module.distance()<=vintage.distance()+.15))){
          event.setCanceled(true);event.setSwingHand(true);if(!cockpitHeld){cockpitHeld=true;SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.ModuleAction(module.car().getId(),module.part()));}return;
         }
         if(vintage!=null&&(mc.player.getVehicle()==vintage.entity()||(hit==null||vintage.distance()<hit.distance())&&(pickup==null||vintage.distance()<pickup.distance()))){
@@ -113,7 +113,7 @@ public final class SnowmobileClient {
                     keys&=~12;float delta=net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot()-e.getYRot());
                     if(delta>3.5f)keys|=8;else if(delta<-3.5f)keys|=4;
                 }
-                if(e instanceof AlpineEntity){if(mc.options.keyJump.isDown())keys|=32;if(ALPINE_DRIFT.isDown())keys|=16;}else if(mc.options.keyJump.isDown())keys|=16;
+                if(e instanceof AlpineEntity){if(mc.options.keyJump.isDown())keys|=32;if(ALPINE_DRIFT.isDown())keys|=16;}else if(mc.options.keyJump.isDown())keys|=16;if(e instanceof com.daldon.skiing.multimedia.ShelterPassenger&&mc.options.keySprint.isDown())keys|=32;
             }
             if(keys!=previous||lastVehicle!=e.getId()||++ticks%5==0){
                 SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.Input(keys));

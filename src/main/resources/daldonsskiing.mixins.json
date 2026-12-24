@@ -6,7 +6,8 @@
   "refmap": "daldonsskiing.refmap.json",
   "mixins": [
     "CabinCollisionMixin",
-    "VehicleDismountMixin"
+    "VehicleDismountMixin",
+    "ModuleLadderMixin"
   ],
   "client": [
     "SnowmobileRiderMixin",

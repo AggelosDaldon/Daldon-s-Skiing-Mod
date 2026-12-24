@@ -1,0 +1,39 @@
+package com.daldon.skiing.multimedia;
+import com.daldon.skiing.*;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.*;
+import net.minecraft.world.phys.shapes.*;
+import java.util.*;
+/** Model-local collision without fake world blocks. AABB volumes are calculated once from V3 export. */
+public final class ModuleCollision {
+ public static Vec3 local(Entity car,Vec3 p){Vec3 v=p.subtract(car.position().add(0,height(car),0)).yRot((float)Math.toRadians(car.getYRot()));return new Vec3(-v.x*16,v.y*16,-v.z*16);}
+ public static Vec3 world(Entity car,Vec3 p){return car.position().add(0,height(car),0).add(new Vec3(-p.x/16,p.y/16,-p.z/16).yRot((float)-Math.toRadians(car.getYRot())));}
+ private static float height(Entity e){return e instanceof PickupEntity p?p.height(1):e instanceof VintageEntity v?v.height(1):0;}
+ public static boolean inside(Entity car,Player p,boolean tent){var s=MultimediaState.of(car);if(s==null)return false;Vec3 a=local(car,p.position());if(tent){if(!s.tentDeployed())return false;return car instanceof PickupEntity?a.x>-15.8&&a.x<50.5&&a.y>=39.7&&a.y<76&&a.z>-9.4&&a.z<20:a.x>-13&&a.x<40&&a.y>=44&&a.y<80&&a.z>-9&&a.z<22;}return s.installed(MultimediaState.Feature.CAMPER)&&a.x>-18.3&&a.x<18.5&&a.y>=23.4&&a.y<57.5&&a.z>-7&&a.z<43;}
+ public static boolean anyInside(Entity e,boolean tent){return !e.level().getEntitiesOfClass(Player.class,e.getBoundingBox().inflate(5),p->!p.isSpectator()&&(inside(e,p,tent)||ShelterPassenger.of(p)!=null&&ShelterPassenger.of(p).belongs(e)&&ShelterPassenger.of(p).tent()==tent)).isEmpty();}
+ public static List<ModuleGeometry.Part> parts(Entity e){var s=MultimediaState.of(e);if(s==null)return List.of();if(s.installed(MultimediaState.Feature.CAMPER))return ModuleGeometry.CAMPER_SOLID;if(s.installed(MultimediaState.Feature.ROOF_TENT)){if(e instanceof PickupEntity)return s.tentDeployed()?ModuleGeometry.PICKUP_TENT_SOLID:ModuleGeometry.PICKUP_TRAVEL_SOLID;return s.tentDeployed()?ModuleGeometry.JEEP_TENT_SOLID:ModuleGeometry.JEEP_TRAVEL_SOLID;}return List.of();}
+ private static boolean solid(MultimediaState s,String n){return switch(n){case "tent_entry_door"->!s.flag(MultimediaState.TENT_DOOR);case "camper_entry_door"->!s.flag(MultimediaState.CAMPER_DOOR);case "camper_side_steps_deployed"->s.flag(MultimediaState.CAMPER_STEPS);default->true;};}
+ // Use local blocks (not model units) for VoxelShape operations; Minecraft handles all other world collisions.
+ private static AABB scale(AABB a,double f){return new AABB(a.minX*f,a.minY*f,a.minZ*f,a.maxX*f,a.maxY*f,a.maxZ*f);}
+ private static List<VoxelShape> localShapes(Entity car,AABB area){ArrayList<VoxelShape> out=new ArrayList<>();var s=MultimediaState.of(car);for(var p:parts(car)){if(!solid(s,p.group()))continue;AABB b=scale(p.box(),1/16.);if(b.intersects(area)&&b.getXsize()>.001&&b.getYsize()>.001&&b.getZsize()>.001)out.add(Shapes.box(b.minX,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ));}return out;}
+ private static Vec3 slide(AABB a,List<VoxelShape> walls,Vec3 d){double y=Shapes.collide(Direction.Axis.Y,a,walls,d.y);a=a.move(0,y,0);double x=Shapes.collide(Direction.Axis.X,a,walls,d.x);a=a.move(x,0,0);double z=Shapes.collide(Direction.Axis.Z,a,walls,d.z);return new Vec3(x,y,z);}
+ public static Vec3 move(net.minecraft.world.entity.LivingEntity p,Vec3 motion){if(p.isPassenger()||p.isSpectator()||p instanceof Player player&&player.getAbilities().flying||motion.lengthSqr()<1e-10)return motion;
+  for(Entity e:p.level().getEntities(p,p.getBoundingBox().expandTowards(motion).inflate(5),q->q instanceof PickupEntity||q instanceof VintageEntity)){
+   if(parts(e).isEmpty())continue;Vec3 q=local(e,p.position()).scale(1/16.),t=motion.yRot((float)Math.toRadians(e.getYRot()));Vec3 d=new Vec3(-t.x,t.y,-t.z);double r=p.getBbWidth()/2,h=p.getBbHeight();AABB a=new AABB(q.x-r,q.y,q.z-r,q.x+r,q.y+h,q.z+r);
+   List<VoxelShape> walls=localShapes(e,a.expandTowards(d).inflate(.65));if(walls.isEmpty())continue;Vec3 v=slide(a,walls,d);
+   if(p.onGround()&&v.horizontalDistanceSqr()+1e-7<d.horizontalDistanceSqr()){
+    double step=Shapes.collide(Direction.Axis.Y,a,walls,.6);if(step>.05){Vec3 stepped=slide(a.move(0,step,0),walls,new Vec3(d.x,0,d.z));AABB moved=a.move(stepped.x,step,stepped.z);double down=Shapes.collide(Direction.Axis.Y,moved,walls,-step+Math.min(0,d.y));if(stepped.horizontalDistanceSqr()>v.horizontalDistanceSqr()+1e-7)v=new Vec3(stepped.x,step+down,stepped.z);}
+   }
+   motion=new Vec3(-v.x,v.y,-v.z).yRot((float)-Math.toRadians(e.getYRot()));
+  }return motion;
+ }
+ public static boolean climb(Player p){if(p.isPassenger()||p.isSpectator())return false;for(Entity e:p.level().getEntities(p,p.getBoundingBox().inflate(4),q->q instanceof PickupEntity||q instanceof VintageEntity)){
+  var s=MultimediaState.of(e);Vec3 pos=local(e,p.position());List<ModuleGeometry.Part> pick=s.installed(MultimediaState.Feature.CAMPER)?ModuleGeometry.CAMPER_PICK:e instanceof PickupEntity?ModuleGeometry.PICKUP_TENT_PICK:ModuleGeometry.JEEP_TENT_PICK;
+  if(s.tentDeployed()&&near(pick,"tent_ladder",pos))return true;
+  if(s.installed(MultimediaState.Feature.CAMPER)&&(near(pick,"camper_loft_access",pos)||s.flag(MultimediaState.CAMPER_LADDER)&&(near(pick,"camper_roof_ladder_upper",pos)||near(pick,"camper_roof_ladder_deployed",pos))))return true;
+ }return false;}
+ private static boolean near(List<ModuleGeometry.Part> parts,String g,Vec3 p){AABB b=ModuleGeometry.group(parts,g);return b!=null&&b.inflate(4.5,2,4.5).contains(p.add(0,5,0));}
+ private ModuleCollision(){}
+}

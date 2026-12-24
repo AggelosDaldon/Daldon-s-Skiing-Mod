@@ -22,6 +22,8 @@ public abstract class CabinCollisionMixin {
  private Vec3 skiing$walls(Vec3 motion){
  Entity e=(Entity)(Object)this;
  if(!(e instanceof LivingEntity)||e.isPassenger()||motion.lengthSqr()<1e-10)return motion;
+ motion=com.daldon.skiing.multimedia.VehicleBodyCollision.move((LivingEntity)e,motion);
+ motion=com.daldon.skiing.multimedia.ModuleCollision.move((LivingEntity)e,motion);
  for(CableCabin c:e.level().getEntitiesOfClass(CableCabin.class,e.getBoundingBox().expandTowards(motion).inflate(3.5),x->!x.chair())){
  // Only the local player's interpolated collision frame owns cabin walls in transit.
  if(!e.level().isClientSide&&e instanceof Player p&&c.movingOccupant(p))continue;

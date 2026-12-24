@@ -27,7 +27,7 @@ public final class PickupPicking {
   return volume(best,e,part,da,db,new AABB(side<0?-5:-10,-94,-3,side<0?10:5,3,80),max);
  }
  private static Selection cockpit(Selection best,PickupEntity e,Vec3 a,Vec3 b,double max){
-    if(e.multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.DISPLAY))best=volume(best,e,com.daldon.skiing.multimedia.MultimediaParts.DISPLAY,a,b,new AABB(-2.6,-100.08,-38.4,26.6,-88.28,-34.4),max);
+    if(e.multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.DISPLAY))best=volume(best,e,com.daldon.skiing.multimedia.MultimediaParts.DISPLAY,a,b,new AABB(1.0,-106.5,-38.4,23.0,-88.0,-34.4),max);
     if(e.multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.ROOF_TENT))best=volume(best,e,com.daldon.skiing.multimedia.MultimediaParts.TENT_DEPLOY,a,b,new AABB(-5.12,-87.8,-38.92,-.48,-86,-34.28),max);
     best=volume(best,e,HORN,a,b,new AABB(-33,-90,-27,-25,-82,-23),max);
     best=volume(best,e,IGNITION,a,b,new AABB(-18,-83,-37,-9,-74,-25),max);

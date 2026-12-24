@@ -138,7 +138,7 @@ public final class VintageEntity extends Entity {
   return level().getBlockCollisions(this,probe).iterator().hasNext();
  }
  @Override public void tick(){
-  super.tick();multimedia.tick();
+  super.tick();var walking=multimedia.collectWalking();multimedia.tick();
   if(level().isClientSide){
    cabin.clientTick();
    for(int i=0;i<3;i++){previousOpening[i]=opening[i];opening[i]=Mth.approach(opening[i],open(1<<i)?1:0,.14f);}
@@ -150,7 +150,7 @@ public final class VintageEntity extends Entity {
    visualPitch=Mth.approach(visualPitch,entityData.get(PITCH),1.25f);visualRoll=Mth.approach(visualRoll,entityData.get(ROLL),1.2f);visualSteer=Mth.approach(visualSteer,entityData.get(STEER),.26f);
    double prevBase=getY();
    if(lerpSteps>0){setPos(Mth.lerp(1d/lerpSteps,getX(),lx),Mth.lerp(1d/lerpSteps,getY(),ly),Mth.lerp(1d/lerpSteps,getZ(),lz));setYRot(Mth.rotLerp(1f/lerpSteps,getYRot(),lyaw));lerpSteps--;}
-   visualHeight=TerrainPose.smoothOffset(visualHeight,prevBase,getY(),entityData.get(HEIGHT),.11f);return;
+   visualHeight=TerrainPose.smoothOffset(visualHeight,prevBase,getY(),entityData.get(HEIGHT),.11f);multimedia.carryWalking(walking);return;
   }
   for(int i=0;i<3;i++)opening[i]=Mth.approach(opening[i],open(1<<i)?1:0,.14f);
   Player driver=driver();if(driver!=previousDriver){controls=0;lastInput=-100;previousDriver=driver;}
@@ -162,7 +162,7 @@ public final class VintageEntity extends Entity {
   boolean water=isInWater();if(water&&isUnderWater()&&driver!=null){ejectPassengers();driver=null;controls=0;}
   if(starterTicks>0&&--starterTicks==0)entityData.set(STARTING,false);
   boolean powered=engine()&&!starting()&&driver!=null&&!water;
-  boolean movingInput=powered&&(controls&3)!=0;
+  boolean movingInput=powered&&(controls&3)!=0;if(movingInput&&multimedia.tentDeployed())multimedia.warnDrive();
   int closing=PickupRules.autoCloseMask(driver!=null,movingInput||Math.abs(speed())>.045f);for(int bit:new int[]{LEFT,RIGHT,GATE})if((closing&bit)!=0)setOpen(bit,false);
   boolean on=supported(),near=!on&&!water&&!isNoGravity()&&TerrainPose.isStepDown(supportDrop());
   if(on)setOnGround(true);
@@ -174,7 +174,7 @@ public final class VintageEntity extends Entity {
    physics.limitBoost();
    if(powered&&driver instanceof ServerPlayer sp&&sp.mayBuild()&&(controls&1)!=0)clearSnow(sp);
   }
-  var motion=physics.tick(surface,getYRot(),on||near,powered,water,multimedia.tentDeployed()?0:plowDown()?controls&15:controls);
+  var motion=physics.tick(surface,getYRot(),on||near,powered,water,multimedia.tentDeployed()||com.daldon.skiing.multimedia.ModuleSleep.occupied(this)?0:plowDown()?controls&15:controls);
   float oldYaw=getYRot(),oldAngle=tow(1);Vec3 previousTrailer=trailerCenter(position(),oldYaw,oldAngle);setYRot(Mth.wrapDegrees(getYRot()+motion.yawChange()*.72f));entityData.set(STEER,motion.steering());
   if(driver!=null)driver.setYBodyRot(getYRot());
   if(on||near)fallSpeed=-.10;else fallSpeed=Math.max(-1.18,fallSpeed-.08);
@@ -215,7 +215,7 @@ public final class VintageEntity extends Entity {
   if(grime()!=0)entityData.set(GRIME,0);
   PickupPetSeat.syncDogSeat(this,false);
   towing.tick();
-  setDeltaMovement(travelled.x,fallSpeed,travelled.z);
+  setDeltaMovement(travelled.x,fallSpeed,travelled.z);com.daldon.skiing.multimedia.VehicleBodyCollision.impacts(this,before,driver);multimedia.carryWalking(walking);
  }
  private void clearSnow(ServerPlayer player){
   Vec3 forward=Vec3.directionFromRotation(0,getYRot()),side=new Vec3(forward.z,0,-forward.x);

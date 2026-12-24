@@ -23,12 +23,13 @@ public final class SnowTrailer extends Entity {
  UUID parent;
  // Backing storage preserves previous 108/270-slot carts; legacy excess is withdrawal-only.
  final SimpleContainer cargo=new SimpleContainer(270);
- private double x,y,z,fall;private float yaw,wheel,oldWheel,visualPitch,oldPitch;private int lerp;private Vec3 previousVisual;
+ private int blockedFollow;private float rampVisual,oldRamp;private double x,y,z,fall;private float yaw,wheel,oldWheel,visualPitch,oldPitch;private int lerp;private Vec3 previousVisual;
  public SnowTrailer(EntityType<? extends SnowTrailer> t,Level l){super(t,l);setMaxUpStep(1.5f);cargo.addListener(v->updateLoad());}
  @Override protected void defineSynchedData(){entityData.define(PARENT_ID,-1);entityData.define(LOAD,0);entityData.define(CAR,false);entityData.define(CARRIER,false);entityData.define(RAMP,false);entityData.define(PITCH,0f);}
  public boolean car(){return entityData.get(CAR);}
  public boolean carrier(){return entityData.get(CARRIER);}
  public boolean rampOpen(){return entityData.get(RAMP);}
+ public float ramp(float partial){return level().isClientSide?Mth.lerp(partial,oldRamp,rampVisual):rampOpen()?1:0;}
  public void setCarrier(boolean on){entityData.set(CARRIER,on);if(on)setCar(true);refreshDimensions();}
  public boolean parked(){Entity tow=level().getEntity(parentId());return tow==null?getDeltaMovement().horizontalDistance()<.04:Math.abs(VehicleWorkshop.speed(tow))<.035;}
  public SnowmobileEntity loadedSled(){for(Entity e:getPassengers())if(e instanceof SnowmobileEntity sled)return sled;return null;}
@@ -39,8 +40,12 @@ public final class SnowTrailer extends Entity {
  public boolean tryLoad(SnowmobileEntity sled,Vec3 before){
   var geo=com.daldon.skiing.multimedia.CarrierGeometry.get();if(!carrier()||!rampOpen()||!parked()||!com.daldon.skiing.multimedia.CarrierGeometry.ready()||loadedSled()!=null||sled.getVehicle()!=null||sled.driver()==null||sled.getPassengers().size()!=1||sled.towing.linked()||Math.abs(Mth.wrapDegrees(sled.getYRot()-getYRot()))>24)return false;
   if(!geo.crossed(local(before),local(sled.position())))return false;
-  Player driver=sled.driver();if(!sled.startRiding(this,true))return false;sled.ejectPassengers();sled.setDeltaMovement(Vec3.ZERO);driver.displayClientMessage(Component.literal("Snowmobile secured to carrier."),true);return true;
+  Player driver=sled.driver();if(!sled.startRiding(this,true))return false;sled.ejectPassengers();sled.onCarrierMounted();safeExit(driver);level().playSound(null,blockPosition(),net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_CLOSE,net.minecraft.sounds.SoundSource.BLOCKS,.7f,1);driver.displayClientMessage(Component.literal("Snowmobile secured to carrier."),true);return true;
  }
+ private void safeExit(Player p){for(double side:new double[]{1.55,-1.55,2.1,-2.1})for(double z:new double[]{-.2,-1.3,1.3}){
+  Vec3 pt=position().add(new Vec3(side,0,z).yRot((float)-Math.toRadians(getYRot())));var hit=level().clip(new net.minecraft.world.level.ClipContext(pt.add(0,2,0),pt.add(0,-2,0),net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p));if(hit.getType()==net.minecraft.world.phys.HitResult.Type.MISS)continue;
+  Vec3 at=hit.getLocation().add(0,.05,0);if(level().noCollision(p,p.getBoundingBox().move(at.subtract(p.position())))){p.teleportTo(at.x,at.y,at.z);p.setDeltaMovement(Vec3.ZERO);p.fallDistance=0;return;}
+ }Vec3 at=position().add(new Vec3(1.7,.8,-1.1).yRot((float)-Math.toRadians(getYRot())));p.teleportTo(at.x,at.y,at.z);p.fallDistance=0;}
  public boolean releaseFor(Player p,SnowmobileEntity sled){if(!carrier()||loadedSled()!=sled||!rampOpen()||!parked()||p.isPassenger())return false;sled.stopRiding();sled.setDeltaMovement(Vec3.ZERO);return true;}
 
  public void setCar(boolean b){entityData.set(CAR,b);refreshDimensions();updateLoad();}
@@ -75,19 +80,29 @@ public final class SnowTrailer extends Entity {
   Vec3 h=TowLink.hitchPosition(v),d=h.subtract(position());
   float target=d.horizontalDistance()<.05?v.getYRot():(float)Math.toDegrees(Math.atan2(-d.x,d.z));
   float articulation=Mth.clamp(Mth.wrapDegrees(target-v.getYRot()),-72,72);
-  setYRot(Mth.approachDegrees(getYRot(),v.getYRot()+articulation,17));
-  // Keep the axle grounded and shorten only the horizontal projection on grades.
-  double dy=h.y-getY()-hitchHeight(),length=drawbar();
-  double radius=Math.sqrt(Math.max(length*length*.36,length*length-dy*dy));
-  Vec3 q=h.subtract(Vec3.directionFromRotation(0,getYRot()).scale(radius));
-  Vec3 delta=new Vec3(q.x-getX(),0,q.z-getZ());double len=delta.horizontalDistance();
-  if(len>1.75)delta=delta.scale(1.75/len);
-  drive(delta);
-  // Local support under the trailer determines chassis pitch, never the tow vehicle.
+  // Solve the horizontal pin constraint after steering, not a delayed spring-follow.
+  // The drawbar is rigid on level ground; the trailer still rolls on its own terrain.
+  setYRot(Mth.wrapDegrees(v.getYRot()+articulation));
   Vec3 dir=Vec3.directionFromRotation(0,getYRot()).scale(car()?.62:.70);
   double front=support(position().add(dir)),back=support(position().subtract(dir));
   float grade=Double.isFinite(front)&&Double.isFinite(back)?(float)Math.toDegrees(Math.atan2(front-back,dir.horizontalDistance()*2)):0;
   entityData.set(PITCH,Mth.approach(entityData.get(PITCH),Mth.clamp(grade,car()?-4:-9,car()?4:9),3f));
+  Vec3 pinOffset=hitchPoint().subtract(position());
+  Vec3 q=h.subtract(pinOffset);
+  Vec3 delta=new Vec3(q.x-getX(),0,q.z-getZ());
+  // Block collision, not a visual teleport, determines whether the cart can reach the pin.
+  double distance=delta.horizontalDistance();if(distance>2.5)delta=delta.scale(2.5/distance);drive(delta);
+  if(hitchPoint().subtract(h).horizontalDistance()>.60){if(++blockedFollow>=5){recoverAtHitch(v,h);blockedFollow=0;}}else blockedFollow=0;
+  // A loaded snowmobile follows the resolved carrier, even when its own tick ran first.
+  SnowmobileEntity sled=loadedSled();if(sled!=null)positionRider(sled,(r,a,b,c)->r.setPos(a,b,c));
+ }
+ /** Last-resort recovery when a wall or awkward corner jams the trailer. Never delete or duplicate cargo. */
+ private void recoverAtHitch(Entity tow,Vec3 h){
+  float original=getYRot();for(float offset:new float[]{0,24,-24,48,-48,72,-72}){
+   setYRot(Mth.wrapDegrees(original+offset));Vec3 pin=hitchPoint().subtract(position());Vec3 q=h.subtract(pin);
+   for(double dy:new double[]{0,.5,1,1.5,2,-.5,-1}){Vec3 at=q.add(0,dy,0);if(!level().hasChunkAt(net.minecraft.core.BlockPos.containing(at)))continue;AABB b=getBoundingBox().move(at.subtract(position()));if(!level().noCollision(this,b))continue;
+    if(!level().getBlockCollisions(this,b.move(0,-.2,0)).iterator().hasNext()&&dy!=0)continue;setPos(at.x,at.y,at.z);setDeltaMovement(Vec3.ZERO);fall=0;hasImpulse=true;return;}
+  }setYRot(original);
  }
  private double support(Vec3 p){
   double top=Double.NEGATIVE_INFINITY;
@@ -113,7 +128,7 @@ public final class SnowTrailer extends Entity {
   setDeltaMovement(position().subtract(before));
  }
  @Override public void tick(){super.tick();
-  if(level().isClientSide){oldWheel=wheel;oldPitch=visualPitch;visualPitch=Mth.approach(visualPitch,entityData.get(PITCH),2.2f);
+  if(level().isClientSide){oldRamp=rampVisual;rampVisual=Mth.approach(rampVisual,rampOpen()?1:0,.12f);oldWheel=wheel;oldPitch=visualPitch;visualPitch=Mth.approach(visualPitch,entityData.get(PITCH),2.2f);
    if(lerp>0){setPos(getX()+(x-getX())/lerp,getY()+(y-getY())/lerp,getZ()+(z-getZ())/lerp);setYRot(Mth.rotLerp(1f/lerp,getYRot(),yaw));lerp--;}
    if(previousVisual!=null){Vec3 d=position().subtract(previousVisual);wheel+=(float)(d.dot(Vec3.directionFromRotation(0,getYRot()))/.359375);}previousVisual=position();return;}
   if(parent==null){entityData.set(PARENT_ID,-1);drive(Vec3.ZERO);}
@@ -133,7 +148,7 @@ public final class SnowTrailer extends Entity {
     if(parent!=null){p.displayClientMessage(Component.literal("Detach the trailer first."),true);return InteractionResult.CONSUME;}
     if(p.mayBuild()){ItemStack item=new ItemStack(carrier()?Skiing.SNOWMOBILE_CARRIER.get():car()?Skiing.VINTAGE_TRAILER.get():Skiing.TRAILER_ITEM.get());if(!p.addItem(item))p.drop(item,false);discard();}
    }else if(carrier()){
-    if(p.mayBuild()&&parked())entityData.set(RAMP,!rampOpen());else p.displayClientMessage(Component.literal("Stop the trailer before moving the ramp."),true);
+    if(p.mayBuild()&&parked()){boolean open=!rampOpen();entityData.set(RAMP,open);level().playSound(null,blockPosition(),open?net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN:net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_CLOSE,net.minecraft.sounds.SoundSource.BLOCKS,.85f,.7f);}else p.displayClientMessage(Component.literal("Stop the trailer before moving the ramp."),true);
    }else CargoMenu.open(sp,cargo,capacity(),()->!isRemoved()&&sp.distanceToSqr(this)<64,car()?"Expedition trailer":"Cargo sled");
   }return InteractionResult.sidedSuccess(level().isClientSide);
  }
