@@ -1,4 +1,4 @@
-name: Forge compatibility API inspection
+name: Xaero map-coordinate inspection
 on: [push, workflow_dispatch]
 jobs:
   inspect:
@@ -8,10 +8,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Inspect Xaero World Map public mod interfaces
-        run: |
-          curl --fail --location --silent --show-error --retry 2 -o /tmp/xaero.jar https://api.modrinth.com/maven/maven/modrinth/NcUtCpym/KtEupJvB/NcUtCpym-KtEupJvB.jar
-          jar tf /tmp/xaero.jar | grep -E 'xaero/map/(WorldMap|WorldMapSession|MapProcessor|world/MapWorld|world/MapDimension|region/(MapRegion|MapTileChunk|MapTile|MapPixel|texture/(LeafRegionTexture|RegionTexture)))\.class$'
-          for cls in xaero.map.WorldMap xaero.map.WorldMapSession xaero.map.MapProcessor xaero.map.world.MapWorld xaero.map.world.MapDimension xaero.map.region.MapRegion xaero.map.region.MapTileChunk xaero.map.region.MapTile xaero.map.region.MapPixel xaero.map.region.texture.LeafRegionTexture xaero.map.region.texture.RegionTexture; do
-            echo "=== $cls ==="; javap -p -classpath /tmp/xaero.jar "$cls" || true
-          done
+      - run: |
+          curl -fsSL 'https://api.modrinth.com/maven/maven/modrinth/NcUtCpym/KtEupJvB/NcUtCpym-KtEupJvB.jar' -o /tmp/xaero.jar
+          javap -p -c -classpath /tmp/xaero.jar xaero.map.MapProcessor > /tmp/processor.txt
+          grep -A42 'public xaero.map.region.MapRegion getMinimapMapRegion' /tmp/processor.txt
+          grep -A70 'public xaero.map.region.MapRegion getLeafMapRegion' /tmp/processor.txt
+          javap -p -c -classpath /tmp/xaero.jar xaero.map.region.MapRegion > /tmp/region.txt
+          grep -A20 'public xaero.map.region.texture.LeafRegionTexture getTexture' /tmp/region.txt
+          javap -p -constants -classpath /tmp/xaero.jar xaero.map.region.MapTileChunk | head -15
+          javap -p -constants -classpath /tmp/xaero.jar xaero.map.region.MapRegion | head -15
