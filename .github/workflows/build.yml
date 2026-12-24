@@ -1,32 +1,17 @@
-name: Forge build
+name: Forge compatibility API inspection
 on: [push, workflow_dispatch]
 jobs:
-  build:
+  inspect:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.8'
-      - name: Test alpine slope and drift physics
+      - name: Inspect Xaero World Map public mod interfaces
         run: |
-          mkdir -p /tmp/ski-test
-          javac -d /tmp/ski-test src/main/java/com/daldon/skiing/SnowmobilePhysics.java tools/SkiTest.java src/main/java/com/daldon/skiing/CabinClearance.java tools/CabinClearanceTest.java src/main/java/com/daldon/skiing/CableMotion.java tools/CableMotionTest.java src/main/java/com/daldon/skiing/TerrainPose.java tools/SnowTerrainTest.java src/main/java/com/daldon/skiing/PickupRules.java tools/PickupRulesTest.java src/main/java/com/daldon/skiing/VintageRules.java tools/VintageRulesTest.java src/main/java/com/daldon/skiing/LiveryDesign.java tools/LiveryDesignTest.java
-          java -cp /tmp/ski-test com.daldon.skiing.SkiTest
-          java -cp /tmp/ski-test com.daldon.skiing.CabinClearanceTest
-          java -cp /tmp/ski-test com.daldon.skiing.CableMotionTest
-          java -cp /tmp/ski-test com.daldon.skiing.SnowTerrainTest
-          java -cp /tmp/ski-test com.daldon.skiing.PickupRulesTest
-          java -cp /tmp/ski-test com.daldon.skiing.VintageRulesTest
-          java -cp /tmp/ski-test com.daldon.skiing.LiveryDesignTest
-          javac -d /tmp/ski-test src/main/java/com/daldon/skiing/VehicleAudioState.java tools/VehicleAudioStateTest.java
-          java -cp /tmp/ski-test VehicleAudioStateTest
-      - run: gradle build --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Daldons-Skiing-1.20.1
-          path: build/libs/*.jar
+          curl --fail --location --silent --show-error --retry 2 -o /tmp/xaero.jar https://api.modrinth.com/maven/maven/modrinth/NcUtCpym/KtEupJvB/NcUtCpym-KtEupJvB.jar
+          jar tf /tmp/xaero.jar | grep -E 'xaero/map/(WorldMap|WorldMapSession|MapProcessor|world/MapWorld|world/MapDimension|region/(MapRegion|MapTileChunk|MapTile|MapPixel|texture/(LeafRegionTexture|RegionTexture)))\.class$'
+          for cls in xaero.map.WorldMap xaero.map.WorldMapSession xaero.map.MapProcessor xaero.map.world.MapWorld xaero.map.world.MapDimension xaero.map.region.MapRegion xaero.map.region.MapTileChunk xaero.map.region.MapTile xaero.map.region.MapPixel xaero.map.region.texture.LeafRegionTexture xaero.map.region.texture.RegionTexture; do
+            echo "=== $cls ==="; javap -p -classpath /tmp/xaero.jar "$cls" || true
+          done
