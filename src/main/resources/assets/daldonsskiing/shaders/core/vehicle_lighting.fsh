@@ -140,7 +140,7 @@ void main(){
                 density+=shoulder*fade*nearBoost*stepSize;
             }
             float phase=0.65+0.35*pow(max(0.0,dot(-ray,axis)),2.0);
-            scatter+=color[i].rgb*color[i].a*density*Atmosphere*0.095*phase;
+            scatter+=color[i].rgb*color[i].a*density*Atmosphere*0.22*phase;
         }
         // A small angular lens halo remains legible from far away without
         // turning the entire vehicle into an unoccluded glowing sprite.
@@ -150,7 +150,7 @@ void main(){
             float radius=0.085+along*0.0035;
             float facing=max(0.0,dot(axis,-ray));
             float glow=exp(-2.2*perp*perp/(radius*radius))*pow(facing,0.65);
-            scatter+=color[i].rgb*color[i].a*glow*0.40;
+            scatter+=color[i].rgb*color[i].a*glow*0.56;
         }
     }
     vec3 lit=base.rgb+(1.0-base.rgb)*min(vec3(1.0),max(base.rgb*2.4,vec3(0.24)))*(1.0-exp(-illumination*1.65));

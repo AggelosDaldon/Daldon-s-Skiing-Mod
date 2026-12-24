@@ -30,7 +30,7 @@ final class VehicleBeamRibbons extends RenderType {
    // looks like a soft cone from the side; two crossed sheets fill head-on views.
    for(int layer=0;layer<2;layer++){
     Vec3 horizontal=layer==0?lateral:axis.cross(lateral).normalize();
-    double gain=(full?48:19)*(layer==0?1:.40)*lamp.strength();
+    double gain=(full?64:28)*(layer==0?1:.40)*lamp.strength();
     for(int i=0;i<ALONG.length-1;i++){
      double a=ALONG[i],b=Math.min(extent,ALONG[i+1]);if(a>=extent||b<=a)break;
      for(int j=0;j<WIDTH.length-1;j++){
