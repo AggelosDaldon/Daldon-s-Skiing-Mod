@@ -2,7 +2,6 @@ package com.daldon.skiing.multimedia;
 import com.daldon.skiing.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.animal.TamableAnimal;
 import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.*;
 import net.minecraft.core.Direction;

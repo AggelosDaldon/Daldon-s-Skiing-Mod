@@ -117,7 +117,7 @@ public final class Skiing {
  public static final RegistryObject<Item> PLOW_ITEM=ITEMS.register("snow_plow",()->new VehicleAttachmentItem(VehicleAttachmentItem.Target.SNOWMOBILE));
  public static final RegistryObject<Item> BEACON_ITEM=ITEMS.register("amber_beacon",()->new VehicleAttachmentItem(VehicleAttachmentItem.Target.SNOWMOBILE));
  public static final RegistryObject<Item> ATTACHMENT_TOOL=ITEMS.register("attachment_tool",()->new Item(new Item.Properties().stacksTo(1)));
- public static final RegistryObject<EntityType<SnowTrailer>> TRAILER=VEHICLES.register("cargo_trailer",()->EntityType.Builder.<SnowTrailer>of(SnowTrailer::new,MobCategory.MISC).sized(1.6f,.95f).clientTrackingRange(12).updateInterval(1).build(ID+":cargo_trailer"));
+ public static final RegistryObject<EntityType<SnowTrailer>> TRAILER=VEHICLES.register("cargo_trailer",()->EntityType.Builder.<SnowTrailer>of(SnowTrailer::new,MobCategory.MISC).sized(1.6f,.95f).clientTrackingRange(32).updateInterval(1).build(ID+":cargo_trailer"));
  public static final RegistryObject<VendorBlock> VENDOR=BLOCKS.register("ski_vendor",()->new VendorBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(3F).noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK),VendorBlock.Kind.SKI));
  public static final RegistryObject<Item> VENDOR_ITEM=ITEMS.register("ski_vendor",()->new BlockItem(VENDOR.get(),new Item.Properties()));
  public static final RegistryObject<VendorBlock> CABLE_VENDOR=BLOCKS.register("cable_vendor",()->new VendorBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(3F).noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK),VendorBlock.Kind.CABLE));

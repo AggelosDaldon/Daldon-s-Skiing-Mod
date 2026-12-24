@@ -92,7 +92,7 @@ public final class SnowTrailer extends Entity {
   Vec3 delta=new Vec3(q.x-getX(),0,q.z-getZ());
   // Block collision, not a visual teleport, determines whether the cart can reach the pin.
   double distance=delta.horizontalDistance();if(distance>2.5)delta=delta.scale(2.5/distance);drive(delta);
-  if(hitchPoint().subtract(h).horizontalDistance()>.60){if(++blockedFollow>=5){recoverAtHitch(v,h);blockedFollow=0;}}else blockedFollow=0;
+  if(hitchPoint().subtract(h).horizontalDistance()>.60||Math.abs(hitchPoint().y-h.y)>1.65){if(++blockedFollow>=5){recoverAtHitch(v,h);blockedFollow=0;}}else blockedFollow=0;
   // A loaded snowmobile follows the resolved carrier, even when its own tick ran first.
   SnowmobileEntity sled=loadedSled();if(sled!=null)positionRider(sled,(r,a,b,c)->r.setPos(a,b,c));
  }
@@ -135,7 +135,7 @@ public final class SnowTrailer extends Entity {
   else {Entity v=((ServerLevel)level()).getEntity(parent);if(v==null)return;TowLink link=TowLink.of(v);if(link!=null&&link.owns(this))entityData.set(PARENT_ID,v.getId());else detach();}
  }
  @Override public void lerpTo(double a,double b,double c,float d,float p,int n,boolean tele){x=a;y=b;z=c;yaw=d;lerp=2;}
- @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(carrier()?4:car()?2.9:1.9,carrier()?2.5:1.5,carrier()?4:car()?2.9:1.9);}
+ @Override public AABB getBoundingBoxForCulling(){AABB box=getBoundingBox().inflate(carrier()?4:car()?2.9:1.9,carrier()?2.5:1.5,carrier()?4:car()?2.9:1.9);Entity tow=level().getEntity(parentId());if(tow!=null&&position().distanceToSqr(tow.position())<400)box=box.minmax(tow.getBoundingBox().inflate(1));return box;}
  @Override public boolean causeFallDamage(float distance,float multiplier,DamageSource source){
   fallDistance=0;for(Entity rider:getPassengers())rider.fallDistance=0;return false;
  }
