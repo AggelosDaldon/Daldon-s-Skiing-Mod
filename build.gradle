@@ -9,7 +9,7 @@ plugins {
 apply plugin: 'org.spongepowered.mixin'
 mixin { add sourceSets.main, 'daldonsskiing.refmap.json'; config 'daldonsskiing.mixins.json' }
 group = 'com.daldon.skiing'
-version = '0.1.30-dev'
+version = '0.1.31-dev'
 base { archivesName = 'Daldons-Skiing-1.20.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft {
@@ -75,4 +75,17 @@ tasks.named('processResources') {
 if (project.hasProperty('journeyMapApiJar')) {
     sourceSets.main.java.srcDir('compat/journeymap-v2')
     dependencies { compileOnly files(project.property('journeyMapApiJar')) }
+}
+
+if (!project.hasProperty('skipJourneyMapApis') && !project.hasProperty('journeyMapApiJar')) {
+    repositories {
+        maven { url = 'https://maven.blamejared.com'; content { includeGroup 'info.journeymap' } }
+        maven { url = 'https://jm.gserv.me/repository/maven-public/'; content { includeGroup 'info.journeymap' } }
+    }
+    sourceSets.main.java.srcDir('compat/journeymap-v2')
+    sourceSets.main.java.srcDir('compat/journeymap-v1')
+    dependencies {
+        compileOnly 'info.journeymap:journeymap-api-forge:1.20.1-2.0.0'
+        compileOnly('info.journeymap:journeymap-api:1.20-1.9-SNAPSHOT') { changing = true }
+    }
 }

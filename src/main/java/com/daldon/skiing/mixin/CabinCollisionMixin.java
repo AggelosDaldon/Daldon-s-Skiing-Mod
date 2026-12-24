@@ -17,6 +17,7 @@ public abstract class CabinCollisionMixin {
  private void skiing$ascendingDeck(Entity other,CallbackInfoReturnable<Boolean> ci){
   Entity e=(Entity)(Object)this;
   if(e instanceof Player p && other instanceof CableCabin cabin && cabin.movingOccupant(p))ci.setReturnValue(false);
+  if(e instanceof LivingEntity&&!e.isPassenger()&&(other instanceof com.daldon.skiing.PickupEntity||other instanceof com.daldon.skiing.VintageEntity))ci.setReturnValue(false);
  }
  @ModifyVariable(method="collide",at=@At("HEAD"),argsOnly=true)
  private Vec3 skiing$walls(Vec3 motion){

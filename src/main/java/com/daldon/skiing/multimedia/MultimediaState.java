@@ -26,9 +26,14 @@ public final class MultimediaState {
  public Page displayedPage(){return autoReverse()&&installed(Feature.REAR_CAMERA)&&VehicleWorkshop.speed(car)<-.025f?Page.CAMERA:page();}
  public int theme(){return THEMES[Math.max(0,Math.min(THEMES.length-1,data().getInt("Theme")))];}
  public boolean autoReverse(){return !data().contains("AutoReverse")||data().getBoolean("AutoReverse");}
+ public record MapView(double x,double z,double scale,boolean follow){}
+ public MapView mapView(){CompoundTag t=data().getCompound("MapView");double scale=t.contains("Scale")?net.minecraft.util.Mth.clamp(t.getDouble("Scale"),.12,3):.65;boolean follow=!t.contains("Follow")||t.getBoolean("Follow")||!dimension().equals(t.getString("Dimension"));return new MapView(follow?car.getX():t.getDouble("X"),follow?car.getZ():t.getDouble("Z"),scale,follow);}
+ private int lastMapUpdate=-100;
+ public boolean updateMapView(ServerPlayer p,CompoundTag input){if(!mayUse(p)||!(p.containerMenu instanceof MultimediaMenu m)||m.state!=this||input==null||car.tickCount-lastMapUpdate<3)return false;double x=input.getDouble("X"),z=input.getDouble("Z"),scale=input.getDouble("Scale");if(!Double.isFinite(scale)||scale<.12||scale>3||!new RoutePlan.Point(x,z).valid())return false;lastMapUpdate=car.tickCount;CompoundTag t=data().copy(),view=new CompoundTag();view.putDouble("X",x);view.putDouble("Z",z);view.putDouble("Scale",scale);view.putBoolean("Follow",input.getBoolean("Follow"));view.putString("Dimension",dimension());t.put("MapView",view);replace(t);return true;}
  public int revision(){return data().getInt("Revision");}
  public String dimension(){return car.level().dimension().location().toString();}
- public List<RoutePlan> routes(){ArrayList<RoutePlan> r=new ArrayList<>();ListTag t=data().getList("Routes",10);for(int i=0;i<Math.min(t.size(),RoutePlan.MAX_ROUTES);i++){RoutePlan q=RoutePlan.read(t.getCompound(i));if(q!=null)r.add(q);}return r;}
+ private ListTag cachedRouteTag;private List<RoutePlan> cachedRoutes=List.of();
+ public List<RoutePlan> routes(){ListTag current=data().getList("Routes",10);if(current.equals(cachedRouteTag))return cachedRoutes;ArrayList<RoutePlan> r=new ArrayList<>();ListTag t=data().getList("Routes",10);for(int i=0;i<Math.min(t.size(),RoutePlan.MAX_ROUTES);i++){RoutePlan q=RoutePlan.read(t.getCompound(i));if(q!=null)r.add(q);}cachedRouteTag=current.copy();cachedRoutes=List.copyOf(r);return cachedRoutes;}
  public int activeIndex(){return data().contains("Active")?data().getInt("Active"):-1;}
  public RoutePlan active(){List<RoutePlan> plans=routes();int i=activeIndex();return i>=0&&i<plans.size()&&dimension().equals(plans.get(i).dimension())?plans.get(i):null;}
  public int reached(){return data().getInt("Reached");}
@@ -46,12 +51,12 @@ public final class MultimediaState {
  public void open(ServerPlayer p){if(mayUse(p)){sound(Skiing.PICKUP_SWITCH.get(),.4f,1.3f);NetworkHooks.openScreen(p,new SimpleMenuProvider((id,inv,user)->new MultimediaMenu(id,inv,this),Component.literal("Expedition Multimedia")),b->b.writeVarInt(car.getId()));}}
  /** Commands, never accept client feature flags or arbitrary NBT replacing server state. */
  public boolean command(ServerPlayer p,int rev,int op,int value,RoutePlan plan){
-  if(!mayUse(p)||!(p.containerMenu instanceof MultimediaMenu menu)||menu.state!=this||rev!=revision())return false;
+  if(!mayUse(p)||!(p.containerMenu instanceof MultimediaMenu menu)||menu.state!=this||((op==4||op==5)&&rev!=revision()))return false;
   CompoundTag t=data().copy();List<RoutePlan> r=new ArrayList<>(routes());switch(op){
    case 0->{if(value<0||value>=Page.values().length)return false;Page wanted=Page.values()[value];if(wanted==Page.WEATHER&&!installed(Feature.ANTENNA))return false;t.putInt("Page",value);}
    case 1->{if(value<0||value>=THEMES.length)return false;t.putInt("Theme",value);}
    case 2->t.putBoolean("AutoReverse",value!=0);
-   case 3->{if(plan==null||!plan.valid()||!dimension().equals(plan.dimension())||r.size()>=RoutePlan.MAX_ROUTES)return false;r.add(plan);writeRoutes(t,r);t.putInt("Active",r.size()-1);t.putInt("Reached",0);}
+   case 3->{if(plan==null||!plan.valid()||!dimension().equals(plan.dimension())||r.size()>=RoutePlan.MAX_ROUTES)return false;if(r.contains(plan))return true;r.add(plan);writeRoutes(t,r);t.putInt("Active",r.size()-1);t.putInt("Reached",0);}
    case 4->{if(value<-1||value>=r.size()||value>=0&&!dimension().equals(r.get(value).dimension()))return false;t.putInt("Active",value);t.putInt("Reached",0);}
    case 6->{if(value<0||value>6||!installed(Feature.CAMPER))return false;t.putInt("CamperDecal",value);}
    case 5->{if(value<0||value>=r.size())return false;r.remove(value);int active=activeIndex();if(active==value){active=-1;t.putInt("Reached",0);}else if(active>value)active--;t.putInt("Active",active);writeRoutes(t,r);}
@@ -61,7 +66,7 @@ public final class MultimediaState {
  private static void writeRoutes(CompoundTag t,List<RoutePlan> routes){ListTag list=new ListTag();for(RoutePlan r:routes)list.add(r.save());t.put("Routes",list);}
  public java.util.Map<Player,net.minecraft.world.phys.Vec3> collectWalking(){java.util.Map<Player,net.minecraft.world.phys.Vec3> walk=new java.util.HashMap<>();if(!installed(Feature.CAMPER))return walk;
   for(Player p:car.level().getEntitiesOfClass(Player.class,car.getBoundingBox().inflate(4),q->!q.isPassenger()&&!q.isSpectator()&&!q.getAbilities().flying&&!q.isSleeping())){if(car.level().isClientSide&&!p.isLocalPlayer())continue;if(ModuleCollision.inside(car,p,false))walk.put(p,ModuleCollision.local(car,p.position()));}return walk;}
- public void carryWalking(java.util.Map<Player,net.minecraft.world.phys.Vec3> walk){for(var entry:walk.entrySet()){Player p=entry.getKey();var at=ModuleCollision.world(car,entry.getValue());if(car.level().isClientSide||p.distanceToSqr(at.x,at.y,at.z)>6.25){p.setPos(at.x,at.y,at.z);}p.fallDistance=0;}}
+ public void carryWalking(java.util.Map<Player,net.minecraft.world.phys.Vec3> walk){for(var entry:walk.entrySet()){Player p=entry.getKey();var at=ModuleCollision.world(car,entry.getValue());var delta=at.subtract(p.position());if(delta.lengthSqr()>1e-9&&delta.lengthSqr()<16&&!car.level().getBlockCollisions(p,p.getBoundingBox().move(delta)).iterator().hasNext()){p.setPos(at.x,at.y,at.z);if(p instanceof ServerPlayer server&&server.connection!=null)server.connection.resetPosition();}p.fallDistance=0;}}
  private int lastWarn=-100,warnTicks,lastWarnSerial;public void warnDrive(){if(car.level().isClientSide||car.tickCount-lastWarn<18)return;lastWarn=car.tickCount;CompoundTag t=data().copy();t.putInt("WarningSerial",data().getInt("WarningSerial")+1);replace(t);sound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,.65f,.7f);}
  public boolean warningFlash(){return warnTicks>0&&(warnTicks/3)%2==0;}
  public void tick(){if(car.level().isClientSide){animate();return;}if(Math.abs(VehicleWorkshop.speed(car))>.05){int flags=data().getInt("ModuleFlags"),closed=flags&~(CAMPER_DOOR|CAMPER_STEPS|CAMPER_LADDER|LEFT_HATCH|RIGHT_HATCH);if(closed!=flags){CompoundTag t=data().copy();t.putInt("ModuleFlags",closed);replace(t);}}if(car.tickCount%5!=0)return;RoutePlan p=active();if(p==null)return;int n=p.advance(position(),reached());if(n!=reached()){CompoundTag t=data().copy();t.putInt("Reached",n);replace(t);}}

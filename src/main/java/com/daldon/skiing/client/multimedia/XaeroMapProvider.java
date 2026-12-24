@@ -1,0 +1,43 @@
+package com.daldon.skiing.client.multimedia;
+import com.daldon.skiing.Skiing;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import org.lwjgl.opengl.GL11;
+import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
+import java.util.ArrayDeque;
+import java.util.function.Consumer;
+/** Optional read-only adapter for Xaero's already-uploaded map textures. No disk scanning,
+ * chunk forcing, or private map data mutation. Unknown versions fail closed. */
+@Mod.EventBusSubscriber(modid=Skiing.ID,value=Dist.CLIENT)
+public final class XaeroMapProvider implements MapSources.Provider {
+ private static XaeroMapProvider adapter;private static Object world;private static boolean checked;
+ private final Method session,processor,mapWorld,dimension,region,texture,uploaded,glTexture;
+ private final ArrayDeque<Job> jobs=new ArrayDeque<>();
+ private final ByteBuffer pixels=ByteBuffer.allocateDirect(64*64*4);
+ private static final class Job {final int x,z;final Consumer<NativeImage> done;final NativeImage image=new NativeImage(256,256,true);int index;boolean any;Job(int x,int z,Consumer<NativeImage> done){this.x=x;this.z=z;this.done=done;}}
+ private XaeroMapProvider()throws ReflectiveOperationException{
+  var ws=Class.forName("xaero.map.WorldMapSession");var mp=Class.forName("xaero.map.MapProcessor");var mw=Class.forName("xaero.map.world.MapWorld");var mr=Class.forName("xaero.map.region.MapRegion");var rt=Class.forName("xaero.map.region.texture.RegionTexture");
+  session=ws.getMethod("getCurrentSession");processor=ws.getMethod("getMapProcessor");mapWorld=mp.getMethod("getMapWorld");dimension=mw.getMethod("getCurrentDimensionId");region=mp.getMethod("getMinimapMapRegion",int.class,int.class);texture=mr.getMethod("getTexture",int.class,int.class);uploaded=rt.getMethod("isUploaded");glTexture=rt.getMethod("getGlColorTexture");
+ }
+ public String name(){return "XAERO WORLD MAP";}
+ public void request(int x,int z,Consumer<NativeImage> done){if(jobs.size()>=4){done.accept(null);return;}jobs.add(new Job(x*16,z*16,done));}
+ @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){if(e.phase!=TickEvent.Phase.END)return;var mc=Minecraft.getInstance();if(mc.level!=world){world=mc.level;if(adapter!=null){for(Job j:adapter.jobs){j.image.close();j.done.accept(null);}adapter.jobs.clear();}}
+  if(mc.level==null)return;if(!checked){checked=true;if(ModList.get().isLoaded("xaeroworldmap"))try{adapter=new XaeroMapProvider();}catch(ReflectiveOperationException|LinkageError|RuntimeException ignored){}}
+  if(adapter==null)return;if(!MapSources.nativeReady())MapSources.register(adapter);if(!adapter.jobs.isEmpty())adapter.step();
+ }
+ private void step(){var mc=Minecraft.getInstance();Job j=jobs.peek();try{
+   Object s=session.invoke(null);Object proc=s==null?null:processor.invoke(s);Object mw=proc==null?null:mapWorld.invoke(proc);if(mw==null||!mc.level.dimension().equals(dimension.invoke(mw))){finish(j);return;}
+   int i=j.index++,xx=j.x+(i%4)*64,zz=j.z+(i/4)*64;Object reg=region.invoke(proc,Math.floorDiv(xx,512),Math.floorDiv(zz,512));Object leaf=reg==null?null:texture.invoke(reg,Math.floorMod(xx,512)/64,Math.floorMod(zz,512)/64);
+   if(leaf!=null&&Boolean.TRUE.equals(uploaded.invoke(leaf))){int id=(int)glTexture.invoke(leaf);if(id>0){int old=GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);try{RenderSystem.bindTexture(id);int w=GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D,0,GL11.GL_TEXTURE_WIDTH),h=GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D,0,GL11.GL_TEXTURE_HEIGHT);if(w==64&&h==64){pixels.clear();GL11.glGetTexImage(GL11.GL_TEXTURE_2D,0,GL11.GL_RGBA,GL11.GL_UNSIGNED_BYTE,pixels);for(int y=0;y<64;y++)for(int x=0;x<64;x++){int at=(y*64+x)*4;int r=pixels.get(at)&255,g=pixels.get(at+1)&255,b=pixels.get(at+2)&255,a=pixels.get(at+3)&255;if(a!=0){j.image.setPixelRGBA((i%4)*64+x,(i/4)*64+y,0xff000000|b<<16|g<<8|r);j.any=true;}}}}finally{RenderSystem.bindTexture(old);}}}
+   if(j.index>=16)finish(j);
+  }catch(ReflectiveOperationException|RuntimeException|LinkageError failure){finish(j);}
+ }
+ private void finish(Job j){jobs.remove();if(j.any)j.done.accept(j.image);else{j.image.close();j.done.accept(null);}}
+}

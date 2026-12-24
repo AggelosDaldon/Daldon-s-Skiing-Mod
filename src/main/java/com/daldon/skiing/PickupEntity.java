@@ -77,7 +77,7 @@ public final class PickupEntity extends Entity {
  public boolean roofLights(){return hasEquipment(PickupEquipment.ROOF_LIGHTS)&&switchOn(LIGHT_ROOF);}
  public boolean beacon(){return hasEquipment(PickupEquipment.BEACON)&&switchOn(LIGHT_BEACON);}
  public boolean plowDown(){return hasEquipment(PickupEquipment.PLOW)&&switchOn(PLOW_DOWN);}
- public boolean anyLights(){return lights()||roofLights()||beacon()||cabinLight()||camperInstalled()&&multimedia.flag(com.daldon.skiing.multimedia.MultimediaState.EXTERIOR_LIGHT);}
+ public boolean anyLights(){return lights()||roofLights()||beacon()||camperInstalled()&&multimedia.flag(com.daldon.skiing.multimedia.MultimediaState.EXTERIOR_LIGHT);}
  public float ignition(float partial){return Mth.lerp(partial,previousIgnition,ignitionVisual);}
  public float plowLift(float partial){return Mth.lerp(partial,previousPlow,plowVisual);}
  public float beaconAngle(float partial){return Mth.lerp(partial,previousBeacon,beaconAngle);}
@@ -209,7 +209,7 @@ public final class PickupEntity extends Entity {
   entityData.set(DRIVE_GEAR,audioState.direction());
   if(shift!=0)level().playSound(null,getX(),getY()+1,getZ(),Skiing.PICKUP_SHIFT.get(),SoundSource.NEUTRAL,.78f,1f);
   if(anyLights())for(BlockPos p:lightPositions())if(level().hasChunkAt(p)&&level().getBlockState(p).isAir()){
-   int intensity=cabinLight()&&p.equals(cabinLampPos())?6:15;
+   int intensity=15;
    level().setBlock(p,Skiing.SNOWMOBILE_LIGHT.get().defaultBlockState().setValue(SnowmobileLightBlock.LEVEL,intensity),Block.UPDATE_ALL);
   }
   if(grime()!=0)entityData.set(GRIME,0);
@@ -229,14 +229,14 @@ public final class PickupEntity extends Entity {
  }
  public int lightLevelAt(BlockPos pos){
   if(!anyLights())return 0;
-  return lightPositions().contains(pos)?(cabinLight()&&pos.equals(cabinLampPos())?6:15):0;
+  return lightPositions().contains(pos)?15:0;
  }
  public Set<BlockPos> lightPositions(){
   Set<BlockPos> result=new HashSet<>();float yaw=(float)-Math.toRadians(getYRot());
   if(lights())for(double z:new double[]{2.1,4,6.1,8.3,10.2})for(double x:new double[]{-.7,.7})lightAt(result,new Vec3(x,.85+height(1),z),yaw);
   if(roofLights())for(double z:new double[]{2.5,5,7.5,10,12.5})for(double x:new double[]{-1.6,0,1.6})lightAt(result,new Vec3(x,1.85+height(1),z),yaw);
 
-  if(cabinLight())result.add(cabinLampPos());
+  
   if(camperInstalled()&&multimedia.flag(com.daldon.skiing.multimedia.MultimediaState.EXTERIOR_LIGHT))for(double x:new double[]{-3.1,3.1,-5.3,5.3})lightAt(result,new Vec3(x,1.5+height(1),-35.5/16),yaw);
 
   return result;

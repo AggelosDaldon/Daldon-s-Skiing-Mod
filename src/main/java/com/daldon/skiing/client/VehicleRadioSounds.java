@@ -16,38 +16,22 @@ import java.lang.reflect.Method;
 import java.util.*;
 
 /** One moving record source per tracked vehicle. The player supplies the disc;
- * vanilla local record events or Etched's native entity-disc API do the playback. */
+ * vanilla and Etched local sound events do the playback; no URL streaming. */
 @Mod.EventBusSubscriber(modid=Skiing.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.FORGE)
 public final class VehicleRadioSounds {
  private static final Map<Integer,Playing> PLAYING=new HashMap<>();
  private static ClientLevel world;
- private static boolean bridgeChecked;
- private static Method etchedPlay,etchedStop;
- private static void initEtched(){
-  if(bridgeChecked)return;bridgeChecked=true;
-  try{Class<?> tracker=Class.forName("gg.moonflower.etched.api.sound.SoundTracker");etchedPlay=tracker.getMethod("playEntityRecord",ItemStack.class,int.class,int.class,int.class,boolean.class);etchedStop=tracker.getMethod("setEntitySound",int.class,SoundInstance.class);}
-  catch(ReflectiveOperationException|LinkageError|SecurityException ignored){}
+ private static final class Playing{
+  final Entity car;final int serial;final List<VehicleRadio.LocalTrack> tracks;int index,ticks;SoundInstance sound;String title="";
+  Playing(Entity car,int serial,List<VehicleRadio.LocalTrack> tracks){this.car=car;this.serial=serial;this.tracks=tracks;}
  }
- private record Playing(Entity car,int serial,SoundInstance sound,boolean etched){}
- private static void stop(Minecraft mc,Playing p){
-  if(p.etched()&&etchedStop!=null)try{etchedStop.invoke(null,p.car().getId(),null);}catch(ReflectiveOperationException|LinkageError|RuntimeException ignored){}
-  if(p.sound()!=null)mc.getSoundManager().stop(p.sound());
- }
+ private static void stop(Minecraft mc,Playing p){if(p.sound!=null)mc.getSoundManager().stop(p.sound);}
+ private static void play(Minecraft mc,Playing p,SoundEvent event,String title){p.sound=new VehicleRecord(event,p.car);p.title=title;p.ticks=0;mc.getSoundManager().play(p.sound);if(mc.player!=null&&mc.player.distanceToSqr(p.car)<24*24)mc.gui.setNowPlaying(net.minecraft.network.chat.Component.literal(title));}
+ private static void next(Minecraft mc,Playing p){if(p.index>=p.tracks.size())return;var track=p.tracks.get(p.index++);play(mc,p,SoundEvent.createVariableRangeEvent(track.sound()),track.title());}
+ public static String title(Entity car){Playing p=PLAYING.get(car.getId());if(p==null||p.car!=car)return "";return p.title;}
  private static Playing begin(Minecraft mc,Entity car,VehicleCabin cabin){
-  ItemStack stack=cabin.disc();
-  if(stack.getItem() instanceof RecordItem record){
-   VehicleRecord sound=new VehicleRecord(record.getSound(),car);mc.getSoundManager().play(sound);
-   if(mc.player!=null&&mc.player.distanceToSqr(car)<24*24)mc.gui.setNowPlaying(record.getDisplayName());
-   return new Playing(car,cabin.serial(),sound,false);
-  }
-  if(VehicleRadio.etched(stack)){
-   initEtched();
-   if(etchedPlay!=null&&etchedStop!=null)try{
-    // Use the installed mod's own user-selected disc playback, not a new URL downloader.
-    etchedPlay.invoke(null,stack.copy(),car.getId(),0,16,false);return new Playing(car,cabin.serial(),null,true);
-   }catch(ReflectiveOperationException|LinkageError|RuntimeException ignored){}
-  }
-  return new Playing(car,cabin.serial(),null,false);
+  ItemStack stack=cabin.disc();Playing p=new Playing(car,cabin.serial(),stack.getItem() instanceof RecordItem?List.of():VehicleRadio.localTracks(stack));
+  if(stack.getItem() instanceof RecordItem record)play(mc,p,record.getSound(),record.getDisplayName().getString());else if(!p.tracks.isEmpty())next(mc,p);else p.title="Local audio unavailable";return p;
  }
  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){
   if(e.phase!=TickEvent.Phase.END)return;var mc=Minecraft.getInstance();
@@ -57,7 +41,7 @@ public final class VehicleRadioSounds {
   for(Entity car:world.entitiesForRendering()){
    VehicleCabin cabin=VehicleCabin.of(car);if(cabin==null||car.isRemoved()||cabin.disc().isEmpty())continue;
    seen.add(car.getId());Playing old=PLAYING.get(car.getId());
-   if(old==null||old.car()!=car||old.serial()!=cabin.serial()){if(old!=null)stop(mc,old);PLAYING.put(car.getId(),begin(mc,car,cabin));}
+   if(old==null||old.car!=car||old.serial!=cabin.serial()){if(old!=null)stop(mc,old);PLAYING.put(car.getId(),begin(mc,car,cabin));}else if(old.sound!=null&&++old.ticks>20&&!mc.getSoundManager().isActive(old.sound)){old.sound=null;old.title="Playback finished";next(mc,old);}
   }
   PLAYING.entrySet().removeIf(x->{if(seen.contains(x.getKey()))return false;stop(mc,x.getValue());return true;});
  }
