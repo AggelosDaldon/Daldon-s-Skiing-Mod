@@ -162,8 +162,10 @@ public final class SnowmobileEntity extends Entity {
         return false;
     }
     private boolean ice(Block b){return b==Blocks.ICE||b==Blocks.PACKED_ICE||b==Blocks.BLUE_ICE||b==Blocks.FROSTED_ICE;}
+    private static double carrierSurface(java.util.List<SnowTrailer> carriers,Vec3 pos){for(SnowTrailer t:carriers){double y=t.rampSurface(pos);if(Double.isFinite(y)&&Math.abs(y-pos.y)<.65)return y;}return Double.NaN;}
     @Override public void tick(){
         super.tick();
+        if(getVehicle() instanceof SnowTrailer carrier&&carrier.carrier()){controls=0;setDeltaMovement(Vec3.ZERO);fallDistance=0;return;}
         if(level().isClientSide){
             previousPlowVisual=plowVisual;plowVisual=Mth.approach(plowVisual,attachment(2)?0f:1f,.2f);
             previousTowVisual=towVisual;towVisual=Mth.approach(towVisual,entityData.get(TOW_ANGLE),18F);
@@ -183,6 +185,7 @@ public final class SnowmobileEntity extends Entity {
             return;
         }
         Player driver=driver();
+        var carriers=driver==null?java.util.List.<SnowTrailer>of():level().getEntitiesOfClass(SnowTrailer.class,getBoundingBox().inflate(4),t->t.carrier()&&t.rampOpen());
         if(driver!=previousDriver){
             if(driver!=null){controls=0;lastInput=-100;}
             previousDriver=driver;
@@ -192,7 +195,7 @@ public final class SnowmobileEntity extends Entity {
         if(water && driver!=null && isUnderWater()){ejectPassengers();driver=null;controls=0;}
         boolean powered=driver!=null && !water;
         entityData.set(ENGINE,powered);
-        boolean groundBefore=supported();
+        boolean groundBefore=supported()||Double.isFinite(carrierSurface(carriers,position()));
         boolean nearSupport=!groundBefore&&!water&&!isNoGravity()&&TerrainPose.isStepDown(supportDrop(TerrainPose.MAX_STEP_DOWN));
         Block ground=surface();
         lastSurface=ground;
@@ -229,6 +232,8 @@ public final class SnowmobileEntity extends Entity {
             move(MoverType.SELF,new Vec3(towMove.x/substeps,dy,towMove.z/substeps));
             hitWall|=horizontalCollision;
             boolean hasSupport=supported();
+            double rampY=carrierSurface(carriers,position());
+            if(Double.isFinite(rampY)&&Math.abs(rampY-getY())<.65){move(MoverType.SELF,new Vec3(0,rampY-getY(),0));hasSupport=Math.abs(rampY-getY())<.08;}
             if(followedGround&&!water&&!isNoGravity()&&!hasSupport){
                 double drop=supportDrop(TerrainPose.MAX_STEP_DOWN);
                 if(TerrainPose.isStepDown(drop)&&drop>0.001){
@@ -239,6 +244,7 @@ public final class SnowmobileEntity extends Entity {
             followedGround=hasSupport;
             if(hitWall)break;
         }
+        for(SnowTrailer carrier:carriers)if(carrier.tryLoad(this,before))return;
         Vec3 travelled=position().subtract(before);
         physics.afterMove(travelled.x,travelled.z,hitWall);
         entityData.set(DRIFT,physics.drifting());entityData.set(DRIFT_CHARGE,physics.driftCharge());entityData.set(BOOSTING,physics.boosting());
@@ -247,7 +253,8 @@ public final class SnowmobileEntity extends Entity {
         if(groundAfter)verticalSpeed=0;
         else if(groundBefore||nearSupport)verticalSpeed=-0.10;
         else if(verticalCollision)verticalSpeed=Math.min(0,verticalSpeed);
-        if(Math.abs(physics.actualSpeed())>0.02F||!groundAfter||tickCount%4==0){
+        if(Double.isFinite(carrierSurface(carriers,position()))){displacementPitch=TerrainPose.approach(displacementPitch,0,6F);displacementRoll=0;displacementHeight=0;entityData.set(SOFT_SNOW,false);}
+        else if(Math.abs(physics.actualSpeed())>0.02F||!groundAfter||tickCount%4==0){
             SnowmobileDisplacement.Sample contact=SnowmobileDisplacement.scan(level(),this);
             TerrainPose.Pose target=contact.pose();entityData.set(SOFT_SNOW,contact.softSnow());
             if(contact.anyGround()){
@@ -306,7 +313,7 @@ public final class SnowmobileEntity extends Entity {
         double zp=y*Math.sin(pitch)+z*Math.cos(pitch);
         double rad=Math.toRadians(180-getYRot());
         move.accept(passenger,getX()+Math.cos(rad)*x+Math.sin(rad)*zp,
-            getY()+terrainHeight(1)+yp,getZ()-Math.sin(rad)*x+Math.cos(rad)*zp);if(passenger instanceof Mob m){m.setYRot(getYRot());m.setYBodyRot(getYRot());m.setYHeadRot(getYRot());}
+            getY()+terrainHeight(1)+yp,getZ()-Math.sin(rad)*x+Math.cos(rad)*zp);if(passenger instanceof Mob m){float side=getYRot()+90f;m.setYRot(side);m.setYBodyRot(side);m.setYHeadRot(side);m.yRotO=side;m.yBodyRotO=side;m.yHeadRotO=side;}
     }
     private ItemStack asItem(){
         return new ItemStack(color()<0?Skiing.SNOWMOBILE.get():Skiing.SNOWMOBILE_COLORS.get(DyeColor.byId(color())).get());
@@ -333,6 +340,12 @@ public final class SnowmobileEntity extends Entity {
     }
     @Override public InteractionResult interact(Player player,InteractionHand hand){
         ItemStack held=player.getItemInHand(hand);
+        if(getVehicle() instanceof SnowTrailer carrier&&carrier.carrier()){
+          if(level().isClientSide)return InteractionResult.SUCCESS;
+          if(player.isShiftKeyDown()||!held.isEmpty())return InteractionResult.CONSUME;
+          if(!carrier.releaseFor(player,this)){player.displayClientMessage(Component.literal("Lower the ramp before unloading."),true);return InteractionResult.CONSUME;}
+          if(!player.startRiding(this))startRiding(carrier,true);return InteractionResult.CONSUME;
+        }
         if(VehicleAttachmentItem.wrongVehicle(held,this)){
             if(!level().isClientSide)player.displayClientMessage(Component.translatable("attachment.daldonsskiing.incompatible"),true);
             return InteractionResult.sidedSuccess(level().isClientSide);

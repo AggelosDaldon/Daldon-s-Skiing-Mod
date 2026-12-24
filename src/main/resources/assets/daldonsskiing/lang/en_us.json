@@ -154,5 +154,12 @@
   "vehicle.daldonsskiing.resprayed": "Vehicle resprayed. Liveries and seats retained.",
   "menu.daldonsskiing.respray": "Vehicle respray",
   "gui.daldonsskiing.apply": "Apply",
-  "gui.daldonsskiing.body_color": "Body color"
+  "gui.daldonsskiing.body_color": "Body color",
+  "attachment.daldonsskiing.pickup": "For Expedition Pickup",
+  "item.daldonsskiing.expedition_attachment_display": "Multimedia Screen",
+  "item.daldonsskiing.expedition_attachment_antenna": "Weather Antenna",
+  "item.daldonsskiing.expedition_attachment_rear_camera": "Rear View Camera",
+  "item.daldonsskiing.expedition_attachment_roof_tent": "Expedition Roof Tent",
+  "item.daldonsskiing.expedition_attachment_camper": "Expedition Camper",
+  "item.daldonsskiing.snowmobile_transport_trailer": "Snowmobile Transport Trailer"
 }

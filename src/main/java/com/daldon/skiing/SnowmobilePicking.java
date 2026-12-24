@@ -58,6 +58,7 @@ public final class SnowmobilePicking {
         for(var e:level.getEntitiesOfClass(SnowTrailer.class,search,q->!q.isRemoved())){
             Vec3 a=start.subtract(e.position()).yRot((float)Math.toRadians(e.getYRot()));
             Vec3 b=end.subtract(e.position()).yRot((float)Math.toRadians(e.getYRot()));
+            if(e.carrier()){best=volume(best,e,TRAILER,a,b,new AABB(-.87,.05,-1.8,.87,.61,2.4),max);best=volume(best,e,TRAILER,a,b,e.rampOpen()?new AABB(-.85,-.04,-2.83,.85,.61,-1.8):new AABB(-.85,.56,-1.95,.85,1.66,-1.66),max);continue;}
             best=volume(best,e,TRAILER,a,b,e.car()?new AABB(-1.1,-.04,-1.3,1.1,2.1,1.5):new AABB(-.60,-.04,-.88,.60,.96,.89),max);
         }
         return best;

@@ -18,7 +18,7 @@ public final class TowLink {
  public boolean owns(SnowTrailer t){return t.getUUID().equals(linked);}
  public SnowTrailer cart(){return linked!=null&&vehicle.level() instanceof ServerLevel l&&l.getEntity(linked) instanceof SnowTrailer t?t:null;}
  public static TowLink of(Entity e){return e instanceof PickupEntity p?p.towing:e instanceof VintageEntity v?v.towing:e instanceof SnowmobileEntity s?s.towing:null;}
- public static double hitch(Entity e){return e instanceof SnowmobileEntity?SnowTrailer.HITCH:e instanceof PickupEntity?36.625/16:31.625/16;}
+ public static double hitch(Entity e){return e instanceof SnowmobileEntity?SnowTrailer.HITCH:e instanceof PickupEntity p?(p.camperInstalled()?56.625/16:36.625/16):31.625/16;}
  public static Vec3 hitchPosition(Entity e){return hitchPosition(e,1);}
  public static Vec3 hitchPosition(Entity e,float part){
   float yaw=net.minecraft.util.Mth.rotLerp(part,e.yRotO,e.getYRot()),pitch=0,roll=0,height=0;
@@ -34,8 +34,9 @@ public final class TowLink {
   if(linked()||t.parent!=null||t.car()!=(vehicle instanceof PickupEntity||vehicle instanceof VintageEntity))return false;
   linked=t.getUUID();last=t.blockPosition();t.attach(vehicle);return true;
  }
- public boolean install(boolean car){if(linked())return false;
-  var t=Skiing.TRAILER.get().create(vehicle.level());if(t==null)return false;t.setCar(car);t.setYRot(vehicle.getYRot());
+ public boolean install(boolean car){return install(car,false);}
+ public boolean install(boolean car,boolean carrier){if(linked()||carrier&&!car)return false;
+  var t=Skiing.TRAILER.get().create(vehicle.level());if(t==null)return false;t.setCar(car);t.setCarrier(carrier);t.setYRot(vehicle.getYRot());
   Vec3 pos=hitchPosition(vehicle).subtract(Vec3.directionFromRotation(0,vehicle.getYRot()).scale(t.drawbar()));
   // Find terrain independently; never create a cart inside a solid block.
   boolean placed=false;for(double dy:new double[]{0,.5,1,1.5,-.5,-1}){t.setPos(pos.x,pos.y-t.hitchHeight()+dy+.01,pos.z);if(vehicle.level().noCollision(t)){placed=true;break;}}
@@ -58,7 +59,7 @@ public final class TowLink {
  }
  public boolean strained(){SnowTrailer t=cart();return linked()&&(t==null||t.hitchPoint().subtract(hitchPosition(vehicle)).horizontalDistance()>1.25);}
  public Vec3 limitMove(double x,double z){
-  if(!linked())return new Vec3(x,0,z);SnowTrailer t=cart();if(t==null)return Vec3.ZERO;
+  if(!linked())return new Vec3(x,0,z);SnowTrailer t=cart();if(t==null||t.carrier()&&t.rampOpen())return Vec3.ZERO;
   Vec3 gap=hitchPosition(vehicle).subtract(t.hitchPoint());
   if(gap.horizontalDistance()>.28&&gap.x*x+gap.z*z>0){double factor=Math.max(0,Math.min(1,(.95-gap.horizontalDistance())/.67));return new Vec3(x*factor,0,z*factor);}
   return new Vec3(x,0,z);

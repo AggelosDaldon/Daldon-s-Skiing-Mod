@@ -31,6 +31,7 @@ public final class TrailerRenderer extends EntityRenderer<SnowTrailer>{
  }
  @Override public ResourceLocation getTextureLocation(SnowTrailer t){return CargoSledAttachmentModel.TEXTURE;}
  @Override public void render(SnowTrailer e,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light){
+  if(e.carrier()){NordcrestVisual.carrier(e,yaw,partial,pose,buffers,light);super.render(e,yaw,partial,pose,buffers,light);return;}
   if(e.car()){ExpeditionVisual.trailer(e,yaw,partial,pose,buffers,light);super.render(e,yaw,partial,pose,buffers,light);return;}
   pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw));pose.mulPose(Axis.XP.rotationDegrees(-e.pitch(partial)));
   Vec3 hitch=e.localHitch(yaw,partial);

@@ -43,7 +43,7 @@ public final class SnowmobileClient {
             e.registerEntityRenderer(Skiing.PICKUP_ENTITY.get(),PickupRenderer::new);
             e.registerEntityRenderer(Skiing.SNOWMOBILE_ENTITY.get(),SnowmobileRenderer::new);
             e.registerEntityRenderer(Skiing.ALPINE.get(),AlpineRenderer::new);
-            e.registerEntityRenderer(Skiing.TRAILER.get(),TrailerRenderer::new);
+            e.registerEntityRenderer(Skiing.TRAILER.get(),TrailerRenderer::new);e.registerEntityRenderer(Skiing.SHELTER_PASSENGER.get(),ShelterPassengerRenderer::new);
         }
     }
     @SubscribeEvent public static void attachmentClick(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event){
@@ -52,10 +52,14 @@ public final class SnowmobileClient {
         var hit=SnowmobilePicking.select(mc.player);var pickup=PickupPicking.select(mc.player);var vintage=VintagePicking.select(mc.player);
         if(mc.player.getMainHandItem().is(Skiing.LIVERY_TOOL.get())&&!mc.player.isPassenger()){
          Entity target=null;
-         if(vintage!=null&&(pickup==null||vintage.distance()<pickup.distance()))target=vintage.entity();
+        if(vintage!=null&&(pickup==null||vintage.distance()<pickup.distance()))target=vintage.entity();
          else if(pickup!=null)target=pickup.entity();
          else if(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult result&&(result.getEntity() instanceof PickupEntity||result.getEntity() instanceof VintageEntity))target=result.getEntity();
          if(target!=null){event.setCanceled(true);event.setSwingHand(false);if(!cockpitHeld){cockpitHeld=true;LiveryScreen.open(target);}return;}
+        }
+         var module=com.daldon.skiing.multimedia.ModulePicking.select(mc.player);
+        if(module!=null&&(hit==null||module.distance()<hit.distance())&&(pickup==null||module.distance()<=pickup.distance()+.15)&&(vintage==null||module.distance()<=vintage.distance()+.15)){
+         event.setCanceled(true);event.setSwingHand(true);if(!cockpitHeld){cockpitHeld=true;SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.ModuleAction(module.car().getId(),module.part()));}return;
         }
         if(vintage!=null&&(mc.player.getVehicle()==vintage.entity()||(hit==null||vintage.distance()<hit.distance())&&(pickup==null||vintage.distance()<pickup.distance()))){
          event.setCanceled(true);event.setSwingHand(true);if(cockpitHeld)return;cockpitHeld=true;
@@ -95,7 +99,7 @@ public final class SnowmobileClient {
            cameraTruck=truck;cameraTruckYaw=yaw;
         }else cameraTruck=null;
         while(TOW.consumeClick()){if(mc.screen==null&&mc.player.getVehicle() instanceof SnowmobileEntity sled&&sled.driver()==mc.player)SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.TowAction());}
-        if(mc.player.getVehicle() instanceof SnowmobileEntity || mc.player.getVehicle() instanceof AlpineEntity || mc.player.getVehicle() instanceof PickupEntity || mc.player.getVehicle() instanceof VintageEntity){
+        if(mc.player.getVehicle() instanceof SnowmobileEntity || mc.player.getVehicle() instanceof AlpineEntity || mc.player.getVehicle() instanceof PickupEntity || mc.player.getVehicle() instanceof VintageEntity || mc.player.getVehicle() instanceof com.daldon.skiing.multimedia.ShelterPassenger){
             Entity e=mc.player.getVehicle();
             int keys=0;
             if(mc.screen==null){
@@ -105,7 +109,7 @@ public final class SnowmobileClient {
                 if(mc.options.keyRight.isDown())keys|=8;
                 var mode=ClientOptions.CAMERA.get();
                 boolean ctrl=net.minecraft.client.gui.screens.Screen.hasControlDown();
-                if(mode==ClientOptions.Steering.ALWAYS||mode==ClientOptions.Steering.HOLD_CTRL&&ctrl){
+                if(!(e instanceof com.daldon.skiing.multimedia.ShelterPassenger)&&(mode==ClientOptions.Steering.ALWAYS||mode==ClientOptions.Steering.HOLD_CTRL&&ctrl)){
                     keys&=~12;float delta=net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot()-e.getYRot());
                     if(delta>3.5f)keys|=8;else if(delta<-3.5f)keys|=4;
                 }

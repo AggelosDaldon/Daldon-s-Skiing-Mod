@@ -1,0 +1,43 @@
+package com.daldon.skiing.client.multimedia;
+import com.daldon.skiing.SnowmobileNetwork;
+import com.daldon.skiing.multimedia.*;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import java.util.*;
+/** Mouse-driven route editor. Left drag traces; right drag pans; scroll zooms. */
+public final class MultimediaScreen extends AbstractContainerScreen<MultimediaMenu> {
+ private MultimediaView.Viewport viewport;private final ArrayList<RoutePlan.Point> draft=new ArrayList<>();private boolean editing=false,drawDrag,panDrag,library;private int selected=0;private EditBox name;
+ private MultimediaState s(){return menu.state;}
+ public MultimediaScreen(MultimediaMenu m,Inventory i,Component title){super(m,i,title);imageWidth=360;imageHeight=242;if(m.state!=null)viewport=new MultimediaView.Viewport(m.state.vehicle().getX(),m.state.vehicle().getZ(),.65);}
+ @Override protected void init(){super.init();name=new EditBox(font,leftPos+8,topPos+220,130,17,Component.literal("Route name"));name.setMaxLength(40);name.setValue("Route "+(s()==null?1:s().routes().size()+1));name.setVisible(false);addRenderableWidget(name);}
+ private void command(int op,int value,RoutePlan p){if(s()!=null)SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.MultimediaCommand(s().vehicle().getId(),s().revision(),op,value,p==null?null:p.save()));}
+ private void page(MultimediaState.Page p){if(p!=MultimediaState.Page.GPS){editing=false;library=false;draft.clear();}command(0,p.ordinal(),null);}
+ private boolean gps(){return s()!=null&&s().displayedPage()==MultimediaState.Page.GPS;}
+ @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){if(s()==null)return;g.pose().pushPose();g.pose().translate(leftPos,topPos,0);MultimediaView.render(g,s(),viewport,draft,editing);g.fill(0,216,360,242,0xff10191a);
+  if(gps()){
+   if(library){var routes=s().routes();g.fill(14,32,346,164,0xff122121);g.drawString(font,"SAVED ROUTES",22,39,0xffecf2e8,false);for(int i=0;i<Math.min(routes.size(),6);i++){int first=Math.max(0,Math.min(selected-5,routes.size()-6));var r=routes.get(first+i);g.fill(20,54+i*16,338,69+i*16,first+i==selected?0xff49625b:0xff243733);g.drawString(font,font.plainSubstrByWidth(r.name(),175),25,58+i*16,0xffedf1ea,false);g.drawString(font,first+i==s().activeIndex()?"ACTIVE":"",273,58+i*16,0xffffbf56,false);}}
+   String[] toolbar=library?new String[]{"Close","Activate","Delete","Stop"}:editing?new String[]{"","Undo","Save","Cancel"}:new String[]{"New route","Saved routes","Center","Stop"};int[] xs={8,145,218,292};for(int i=0;i<4;i++){if(toolbar[i].isEmpty())continue;g.fill(xs[i],220,i==0?137:xs[i]+63,237,0xff293c39);g.drawString(font,toolbar[i],xs[i]+5,225,i==0&&!editing&&!library&&!MapSources.ready()?0xff71817a:0xffdce7df,false);}
+  }g.pose().popPose();name.setVisible(gps()&&editing&&!library);
+ }
+ @Override protected void renderLabels(GuiGraphics g,int mx,int my){}
+ @Override public void render(GuiGraphics g,int mx,int my,float p){renderBackground(g);super.render(g,mx,my,p);}
+ @Override public boolean isPauseScreen(){return false;}
+ @Override public boolean mouseClicked(double mx,double my,int button){if(s()==null)return false;double x=mx-leftPos,y=my-topPos;if(button==0&&y>=190&&y<216&&x>=0&&x<360){page(x<64?MultimediaState.Page.HOME:x<112?MultimediaState.Page.CD:x<166?MultimediaState.Page.GPS:x<225?MultimediaState.Page.CAMERA:x<285?MultimediaState.Page.WEATHER:MultimediaState.Page.SETTINGS);return true;}
+  if(button==0&&s().displayedPage()==MultimediaState.Page.HOME){if(y>=34&&y<=72)page(x<119?MultimediaState.Page.CD:x<237?MultimediaState.Page.GPS:MultimediaState.Page.CAMERA);else if(y>=80&&y<=118)page(x<119?MultimediaState.Page.SETTINGS:MultimediaState.Page.WEATHER);return true;}
+  if(button==0&&s().displayedPage()==MultimediaState.Page.SETTINGS){if(y>=56&&y<=83&&x>=12&&x<300){command(1,(int)(x-12)/48,null);return true;}if(y>=98&&y<=122){command(2,s().autoReverse()?0:1,null);return true;}if(y>=153&&y<=177&&x>=8&&x<358&&s().installed(MultimediaState.Feature.CAMPER)){command(6,(int)(x-8)/50,null);return true;}}
+  if(gps()){
+   if(button==0&&y>=220&&y<239&&x>=0&&x<=360){if(library){if(x<140)library=false;else if(x<211)command(4,selected,null);else if(x<285){command(5,selected,null);selected=Math.max(0,selected-1);}else command(4,-1,null);return true;}
+    if(editing){if(x<140)return super.mouseClicked(mx,my,button);if(x<211){if(!draft.isEmpty())draft.remove(draft.size()-1);}else if(x<285){if(draft.size()>=2){var r=new RoutePlan(name.getValue(),s().dimension(),draft);if(r.valid()){command(3,0,r);editing=false;draft.clear();}}}else{editing=false;draft.clear();}return true;}
+    if(x<140){if(!MapSources.ready()){return true;}editing=true;draft.clear();name.setValue("Route "+(s().routes().size()+1));}else if(x<211){library=true;selected=Math.max(0,s().activeIndex());}else if(x<285)viewport=new MultimediaView.Viewport(s().vehicle().getX(),s().vehicle().getZ(),viewport.scale());else command(4,-1,null);return true;
+   }
+   if(library&&button==0&&y>=54&&y<150){int first=Math.max(0,Math.min(selected-5,s().routes().size()-6));selected=Math.min(Math.max(0,s().routes().size()-1),first+(int)(y-54)/16);return true;}
+   if(!library&&x>=8&&x<352&&y>=28&&y<169){if(button==0&&editing){drawDrag=true;addPoint(x,y);return true;}if(button==1||button==0&&!editing){panDrag=true;return true;}}
+  }return super.mouseClicked(mx,my,button);}
+ private void addPoint(double x,double y){if(x<8||x>=352||y<28||y>=169||draft.size()>=RoutePlan.MAX_POINTS)return;var p=viewport.world(x,y);if(draft.isEmpty()||draft.get(draft.size()-1).distance(p)>=Math.max(1.0,4/viewport.scale()))draft.add(p);}
+ @Override public boolean mouseDragged(double x,double y,int b,double dx,double dy){if(drawDrag){addPoint(x-leftPos,y-topPos);return true;}if(panDrag){viewport=new MultimediaView.Viewport(viewport.x()-dx/viewport.scale(),viewport.z()-dy/viewport.scale(),viewport.scale());return true;}return super.mouseDragged(x,y,b,dx,dy);}
+ @Override public boolean mouseReleased(double x,double y,int b){if(drawDrag||panDrag){drawDrag=panDrag=false;return true;}return super.mouseReleased(x,y,b);}
+ @Override public boolean mouseScrolled(double x,double y,double delta){if(gps()){if(library){selected=Math.max(0,Math.min(s().routes().size()-1,selected+(delta>0?-1:1)));return true;}var at=viewport.world(x-leftPos,y-topPos);double scale=Math.max(.12,Math.min(3,viewport.scale()*Math.pow(1.25,delta)));viewport=new MultimediaView.Viewport(at.x()-(x-leftPos-180)/scale,at.z()-(y-topPos-117)/scale,scale);return true;}return super.mouseScrolled(x,y,delta);}
+}

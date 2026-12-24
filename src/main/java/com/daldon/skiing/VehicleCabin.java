@@ -33,7 +33,7 @@ public final class VehicleCabin {
  public static VehicleCabin of(Entity car){return car instanceof PickupEntity p?p.cabin:car instanceof VintageEntity v?v.cabin:null;}
  public static boolean seatPart(int part){return part>=SEAT_FIRST&&part<SEAT_FIRST+4;}
  public static int doorForSeat(int seat){return (seat&1)==0?PickupEntity.LEFT:PickupEntity.RIGHT;}
- public int seat(Entity passenger){
+ public int seat(Entity passenger){if(passenger instanceof com.daldon.skiing.multimedia.ShelterPassenger)return -1;
   CompoundTag tag=car.getEntityData().get(seatData);
   for(int i=0;i<count;i++){String key="Seat"+i;if(tag.hasUUID(key)&&tag.getUUID(key).equals(passenger.getUUID()))return i;}
   // Old saves and the brief client interval before entity data arrives.
@@ -45,7 +45,7 @@ public final class VehicleCabin {
  public Entity occupant(int index){for(Entity e:car.getPassengers())if(seat(e)==index)return e;return null;}
  public Player driver(){return occupant(0) instanceof Player p?p:null;}
  public boolean available(int index){return index>=0&&index<count&&occupant(index)==null;}
- public boolean canAdd(Entity e){if(car.getPassengers().size()>=count)return false;if(e instanceof Mob){for(int i=1;i<count;i++)if(available(i))return true;return false;}return e instanceof Player;}
+ public boolean canAdd(Entity e){if(car.getPassengers().stream().filter(q->!(q instanceof com.daldon.skiing.multimedia.ShelterPassenger)).count()>=count)return false;if(e instanceof Mob){for(int i=1;i<count;i++)if(available(i))return true;return false;}return e instanceof Player;}
  public void added(Entity e){
   if(car.level().isClientSide)return;
   CompoundTag tag=car.getEntityData().get(seatData).copy();

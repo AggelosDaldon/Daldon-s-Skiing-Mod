@@ -1,0 +1,293 @@
+{
+  "model_units_per_block": 16,
+  "forward": "-Z",
+  "up": "+Y",
+  "passenger_side": "+X",
+  "roof_slot": {
+    "x": [
+      -14.2,
+      14.2
+    ],
+    "z": [
+      -9.05,
+      5.3
+    ],
+    "rack_top_y": 41
+  },
+  "tent_floor_y": 42.17,
+  "minimum_eave_ceiling_height": 29.85,
+  "central_ceiling_height": 36.875,
+  "standing_anchor": [
+    43.2,
+    42.4,
+    7
+  ],
+  "bed_anchor": [
+    30.85,
+    44.85,
+    -6.5
+  ],
+  "bed_length": 31.5,
+  "entry_anchor": [
+    48.2,
+    42.17,
+    7
+  ],
+  "ladder_ground_anchor": [
+    58.45,
+    0,
+    7
+  ],
+  "roof_rack_required": true,
+  "incompatible_groups": [
+    "roof_cargo_1",
+    "roof_cargo_2",
+    "roof_cargo_3"
+  ],
+  "closed_groups": [
+    "tent_mount",
+    "tent_base",
+    "tent_closed_cover",
+    "tent_closed_latches"
+  ],
+  "open_groups": [
+    "tent_mount",
+    "tent_base",
+    "tent_expansion_hinge",
+    "tent_extension_floor",
+    "tent_floor_liner",
+    "tent_canvas",
+    "tent_windows",
+    "tent_window_frames",
+    "tent_entry_rolled",
+    "tent_entry_trim",
+    "tent_rainfly",
+    "tent_roof_gables",
+    "tent_entry_awning",
+    "tent_corner_seams",
+    "tent_bedding",
+    "tent_heater_housing",
+    "tent_heater_elements",
+    "tent_heater_grille",
+    "tent_light_housing",
+    "tent_light_lens",
+    "tent_control_panel",
+    "tent_control_indicators",
+    "tent_ladder",
+    "tent_crafting_station",
+    "tent_deployed_hard_shell"
+  ],
+  "media_groups": [],
+  "group_pivots": {
+    "tent_mount": [
+      0,
+      41,
+      -1.8750000000000004
+    ],
+    "tent_base": [
+      0,
+      41.32,
+      -1.8750000000000004
+    ],
+    "tent_closed_cover": [
+      0,
+      42.17,
+      -1.8750000000000004
+    ],
+    "tent_closed_latches": [
+      0,
+      42.17,
+      -1.8750000000000004
+    ],
+    "tent_expansion_hinge": [
+      14.2,
+      42.17,
+      -1.8750000000000004
+    ],
+    "tent_extension_floor": [
+      14.2,
+      42.17,
+      -0.75
+    ],
+    "tent_floor_liner": [
+      0,
+      42.17,
+      -1.8750000000000004
+    ],
+    "tent_canvas": [
+      0,
+      42.17,
+      0
+    ],
+    "tent_windows": [
+      0,
+      42.17,
+      0
+    ],
+    "tent_window_frames": [
+      0,
+      42.17,
+      0
+    ],
+    "tent_entry_rolled": [
+      48.2,
+      71.17,
+      7.0
+    ],
+    "tent_entry_trim": [
+      48.2,
+      42.17,
+      7.0
+    ],
+    "tent_rainfly": [
+      0,
+      72.17,
+      0
+    ],
+    "tent_roof_gables": [
+      0,
+      72.17,
+      0
+    ],
+    "tent_entry_awning": [
+      48.2,
+      75.17,
+      7.0
+    ],
+    "tent_corner_seams": [
+      0,
+      42.17,
+      0
+    ],
+    "tent_bedding": [
+      14.85,
+      42.4,
+      -14.5
+    ],
+    "tent_heater_housing": [
+      2.5,
+      42.4,
+      2.9000000000000004
+    ],
+    "tent_heater_elements": [
+      2.5,
+      44.4,
+      2.9000000000000004
+    ],
+    "tent_heater_grille": [
+      2.5,
+      44.4,
+      2.9000000000000004
+    ],
+    "tent_light_housing": [
+      35.7,
+      79.045,
+      -0.75
+    ],
+    "tent_light_lens": [
+      35.7,
+      78.545,
+      -0.75
+    ],
+    "tent_control_panel": [
+      44.7,
+      61.370000000000005,
+      13.47
+    ],
+    "tent_control_indicators": [
+      44.7,
+      61.370000000000005,
+      12.92
+    ],
+    "tent_ladder": [
+      48.2,
+      42.17,
+      7.0
+    ],
+    "multimedia_mount": [
+      3.1,
+      21.5,
+      -9.2
+    ],
+    "multimedia_screen": [
+      3.1,
+      22.7,
+      -8.479999999999999
+    ],
+    "multimedia_buttons": [
+      3.1,
+      21.95,
+      -8.479999999999999
+    ],
+    "tent_crafting_station": [
+      -9.049999999999999,
+      42.4,
+      -4.0
+    ],
+    "tent_deployed_hard_shell": [
+      -14.2,
+      79.295,
+      -1.8750000000000004
+    ],
+    "tent_entry_door": [
+      48.2,
+      42.17,
+      7
+    ]
+  },
+  "state_swap": "closed/open are separate meshes; only one state visible",
+  "lighting_groups": {
+    "tent_light_lens": "warm LED",
+    "tent_heater_elements": "halogen",
+    "multimedia_screen": "navigation screen"
+  },
+  "controls_group": "tent_control_indicators",
+  "bed_dimensions": [
+    32,
+    16
+  ],
+  "door": {
+    "closed_group": "tent_entry_door",
+    "open_group": "tent_entry_rolled",
+    "entry": [
+      48.2,
+      42.17,
+      7
+    ],
+    "states": "hide closed flap when open; hide rolled flap when closed"
+  },
+  "hard_shell_open_group": "tent_deployed_hard_shell",
+  "craft_interact_anchor": [
+    -9.049999999999999,
+    50.9,
+    -4.0
+  ],
+  "clearance": 29.62,
+  "door_closed_groups": [
+    "tent_mount",
+    "tent_base",
+    "tent_expansion_hinge",
+    "tent_extension_floor",
+    "tent_floor_liner",
+    "tent_canvas",
+    "tent_windows",
+    "tent_window_frames",
+    "tent_entry_trim",
+    "tent_rainfly",
+    "tent_roof_gables",
+    "tent_entry_awning",
+    "tent_corner_seams",
+    "tent_bedding",
+    "tent_heater_housing",
+    "tent_heater_elements",
+    "tent_heater_grille",
+    "tent_light_housing",
+    "tent_light_lens",
+    "tent_control_panel",
+    "tent_control_indicators",
+    "tent_ladder",
+    "tent_crafting_station",
+    "tent_deployed_hard_shell",
+    "tent_entry_door"
+  ]
+}

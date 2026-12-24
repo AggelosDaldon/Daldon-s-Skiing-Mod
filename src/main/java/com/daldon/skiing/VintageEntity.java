@@ -31,6 +31,7 @@ public final class VintageEntity extends Entity {
  private static final EntityDataAccessor<Float> SPEED=id(EntityDataSerializers.FLOAT),STEER=id(EntityDataSerializers.FLOAT),PITCH=id(EntityDataSerializers.FLOAT),ROLL=id(EntityDataSerializers.FLOAT),HEIGHT=id(EntityDataSerializers.FLOAT), TOW=id(EntityDataSerializers.FLOAT);
  private static final EntityDataAccessor<Boolean> ENGINE=id(EntityDataSerializers.BOOLEAN),BRAKE=id(EntityDataSerializers.BOOLEAN),STARTING=id(EntityDataSerializers.BOOLEAN),ON_SNOW=id(EntityDataSerializers.BOOLEAN);
  private static final EntityDataAccessor<Integer> DRIVE_GEAR=id(EntityDataSerializers.INT),RADIO_SERIAL=id(EntityDataSerializers.INT);
+ private static final EntityDataAccessor<CompoundTag> MULTIMEDIA=id(EntityDataSerializers.COMPOUND_TAG);
  private static final EntityDataAccessor<CompoundTag> SEATS=id(EntityDataSerializers.COMPOUND_TAG);
  private static final EntityDataAccessor<ItemStack> RADIO_DISC=id(EntityDataSerializers.ITEM_STACK);
  private static final EntityDataAccessor<Boolean> GLOVE_OPEN=id(EntityDataSerializers.BOOLEAN);
@@ -41,6 +42,7 @@ public final class VintageEntity extends Entity {
  private float oldTow,visualTow;
  private int controls,lastInput=-100,lerpSteps,lastCockpitUse=-100,starterTicks;
  private final VehicleAudioState audioState=new VehicleAudioState();
+ public final com.daldon.skiing.multimedia.MultimediaState multimedia=new com.daldon.skiing.multimedia.MultimediaState(this,MULTIMEDIA);
  public final VehicleCabin cabin=new VehicleCabin(this,4,SEATS,RADIO_DISC,RADIO_SERIAL,GLOVE_OPEN);
  private float ignitionVisual,previousIgnition,plowVisual=1f,previousPlow=1f,beaconAngle,previousBeacon;
  private Player previousDriver;
@@ -50,7 +52,7 @@ public final class VintageEntity extends Entity {
  private final float[] opening=new float[3],previousOpening=new float[3];
  private float wheel,previousWheel,visualPitch,visualRoll,visualHeight,prevPitch,prevRoll,prevHeight,visualSteer,prevSteer;
  public VintageEntity(EntityType<? extends VintageEntity> t,Level l){super(t,l);setMaxUpStep(PickupRules.MAX_STEP_UP);blocksBuilding=true;cargo.addListener(c->updateLoad());roof.addListener(c->updateLoad());trailer.addListener(c->updateLoad());}
- @Override protected void defineSynchedData(){entityData.define(COLOR,-1);entityData.define(OPEN,0);entityData.define(LOAD,0);entityData.define(SPEED,0f);entityData.define(STEER,0f);entityData.define(PITCH,0f);entityData.define(ROLL,0f);entityData.define(HEIGHT,0f);entityData.define(ENGINE,false);entityData.define(SWITCHES,0);entityData.define(EQUIPMENT,0);entityData.define(BRAKE,false);entityData.define(STARTING,false);entityData.define(ON_SNOW,false);entityData.define(DRIVE_GEAR,0);entityData.define(SEATS,new CompoundTag());entityData.define(RADIO_DISC,ItemStack.EMPTY);entityData.define(RADIO_SERIAL,0);entityData.define(GLOVE_OPEN,false);entityData.define(DECALS,LiveryDesign.EMPTY);entityData.define(LIVERY,0);entityData.define(LIVERY_TINT,0);entityData.define(SEAT_TINT,-1);entityData.define(GRIME,0);entityData.define(ROOF_LOAD,0);entityData.define(TRAILER_LOAD,0);entityData.define(TOW,0f);}
+ @Override protected void defineSynchedData(){entityData.define(COLOR,-1);entityData.define(OPEN,0);entityData.define(LOAD,0);entityData.define(SPEED,0f);entityData.define(STEER,0f);entityData.define(PITCH,0f);entityData.define(ROLL,0f);entityData.define(HEIGHT,0f);entityData.define(ENGINE,false);entityData.define(SWITCHES,0);entityData.define(EQUIPMENT,0);entityData.define(BRAKE,false);entityData.define(STARTING,false);entityData.define(ON_SNOW,false);entityData.define(DRIVE_GEAR,0);entityData.define(SEATS,new CompoundTag());entityData.define(MULTIMEDIA,new CompoundTag());entityData.define(RADIO_DISC,ItemStack.EMPTY);entityData.define(RADIO_SERIAL,0);entityData.define(GLOVE_OPEN,false);entityData.define(DECALS,LiveryDesign.EMPTY);entityData.define(LIVERY,0);entityData.define(LIVERY_TINT,0);entityData.define(SEAT_TINT,-1);entityData.define(GRIME,0);entityData.define(ROOF_LOAD,0);entityData.define(TRAILER_LOAD,0);entityData.define(TOW,0f);}
  public boolean applyLivery(Player p,String design,int seat){
   if(level().isClientSide||isRemoved()||Math.abs(speed())>.05||p.isPassenger()||!p.mayBuild()||p.distanceToSqr(this)>64||!p.getMainHandItem().is(Skiing.LIVERY_TOOL.get()))return false;
   entityData.set(DECALS,LiveryDesign.valid(design));entityData.set(LIVERY,0);entityData.set(LIVERY_TINT,0);entityData.set(SEAT_TINT,Mth.clamp(seat,-1,15));return true;
@@ -136,7 +138,7 @@ public final class VintageEntity extends Entity {
   return level().getBlockCollisions(this,probe).iterator().hasNext();
  }
  @Override public void tick(){
-  super.tick();
+  super.tick();multimedia.tick();
   if(level().isClientSide){
    cabin.clientTick();
    for(int i=0;i<3;i++){previousOpening[i]=opening[i];opening[i]=Mth.approach(opening[i],open(1<<i)?1:0,.14f);}
@@ -155,7 +157,7 @@ public final class VintageEntity extends Entity {
   if(driver==null||tickCount-lastInput>12)controls=0;
 
   if((hasEquipment(VintageEquipment.TRAILER)||!trailer.isEmpty())&&!towing.linked()&&towing.install(true)){
-   SnowTrailer t=towing.cart();if(t!=null){for(int i=0;i<trailer.getContainerSize();i++)t.cargo.setItem(i,trailer.getItem(i));trailer.clearContent();entityData.set(EQUIPMENT,entityData.get(EQUIPMENT)&~VintageEquipment.TRAILER.bit);}
+   SnowTrailer t=towing.cart();if(t!=null&&!t.carrier()){for(int i=0;i<trailer.getContainerSize();i++)t.cargo.setItem(i,trailer.getItem(i));trailer.clearContent();entityData.set(EQUIPMENT,entityData.get(EQUIPMENT)&~VintageEquipment.TRAILER.bit);}
   }
   boolean water=isInWater();if(water&&isUnderWater()&&driver!=null){ejectPassengers();driver=null;controls=0;}
   if(starterTicks>0&&--starterTicks==0)entityData.set(STARTING,false);
@@ -172,7 +174,7 @@ public final class VintageEntity extends Entity {
    physics.limitBoost();
    if(powered&&driver instanceof ServerPlayer sp&&sp.mayBuild()&&(controls&1)!=0)clearSnow(sp);
   }
-  var motion=physics.tick(surface,getYRot(),on||near,powered,water,plowDown()?controls&15:controls);
+  var motion=physics.tick(surface,getYRot(),on||near,powered,water,multimedia.tentDeployed()?0:plowDown()?controls&15:controls);
   float oldYaw=getYRot(),oldAngle=tow(1);Vec3 previousTrailer=trailerCenter(position(),oldYaw,oldAngle);setYRot(Mth.wrapDegrees(getYRot()+motion.yawChange()*.72f));entityData.set(STEER,motion.steering());
   if(driver!=null)driver.setYBodyRot(getYRot());
   if(on||near)fallSpeed=-.10;else fallSpeed=Math.max(-1.18,fallSpeed-.08);
@@ -247,12 +249,13 @@ public final class VintageEntity extends Entity {
  @Override public boolean isPickable(){return !isRemoved();}
  @Override public boolean canBeCollidedWith(){return !isRemoved();}
  @Override public boolean isPushable(){return false;}
- @Override protected boolean canAddPassenger(Entity e){return cabin.canAdd(e);}
- @Override protected void addPassenger(Entity e){super.addPassenger(e);cabin.added(e);}
+ @Override protected boolean canAddPassenger(Entity e){return e instanceof com.daldon.skiing.multimedia.ShelterPassenger?getPassengers().stream().filter(q->q instanceof com.daldon.skiing.multimedia.ShelterPassenger).count()<2:cabin.canAdd(e);}
+ @Override protected void addPassenger(Entity e){super.addPassenger(e);if(!(e instanceof com.daldon.skiing.multimedia.ShelterPassenger))cabin.added(e);}
  @Override protected void removePassenger(Entity e){super.removePassenger(e);if(!level().isClientSide&&e instanceof Mob m)PickupPetSeat.restore(m);}
  @Override public boolean shouldRiderSit(){return true;}
  @Override protected void positionRider(Entity e,MoveFunction move){
   if(!hasPassenger(e))return;
+  if(e instanceof com.daldon.skiing.multimedia.ShelterPassenger a){if(!level().isClientSide){Vec3 pos=a.world(this);move.accept(e,pos.x,pos.y,pos.z);}return;}
   int i=Math.max(0,cabin.seat(e));Vec3 v=new Vec3(VintageRules.seatX(i),e instanceof Mob?1.12:SEAT_Y,VintageRules.seatZ(i));
   v=v.zRot((float)Math.toRadians(roll(1))).xRot((float)Math.toRadians(pitch(1))).yRot((float)-Math.toRadians(getYRot()));
   move.accept(e,getX()+v.x,getY()+v.y+height(1),getZ()+v.z);e.fallDistance=0;
@@ -266,6 +269,7 @@ public final class VintageEntity extends Entity {
  @Override public ItemStack getPickResult(){return asItem();}
  public InteractionResult interactPart(Player p,int part){
   if(p.isSpectator())return InteractionResult.PASS;
+  InteractionResult addon=com.daldon.skiing.multimedia.ExpeditionAttachment.install(p,this);if(addon!=InteractionResult.PASS)return addon;
   InteractionResult workshop=VehicleWorkshop.interact(p,this);if(workshop!=InteractionResult.PASS)return workshop;
   // Occupants may interact with either real hinged door, including the open panel, from inside.
   if(p.getVehicle()==this&&VintagePicking.isInteriorDoor(part)){
@@ -280,6 +284,8 @@ public final class VintageEntity extends Entity {
    if(level().isClientSide)return InteractionResult.SUCCESS;
    if(tickCount-lastCockpitUse<4)return InteractionResult.CONSUME;
    lastCockpitUse=tickCount;
+   if(part==com.daldon.skiing.multimedia.MultimediaParts.TENT_DEPLOY){if(p instanceof ServerPlayer sp)multimedia.toggleTent(sp);return InteractionResult.CONSUME;}
+   if(part==com.daldon.skiing.multimedia.MultimediaParts.DISPLAY){if(!p.isPassenger()&&p.getMainHandItem().is(Skiing.ATTACHMENT_TOOL.get()))com.daldon.skiing.multimedia.ExpeditionAttachment.remove(p,this,com.daldon.skiing.multimedia.MultimediaState.Feature.DISPLAY);else if(p instanceof ServerPlayer sp)multimedia.open(sp);return InteractionResult.CONSUME;}
    if(part==VehicleCabin.RADIO){cabin.clickRadio(p);return InteractionResult.CONSUME;}
    if(part==VehicleCabin.GLOVE){if(p instanceof ServerPlayer sp)cabin.openGlove(sp);return InteractionResult.CONSUME;}
    if(part==VintagePicking.HORN){level().playSound(null,getX(),getY()+1.1,getZ(),Skiing.PICKUP_HORN.get(),SoundSource.NEUTRAL,1.35f,1f);return InteractionResult.CONSUME;}
@@ -305,7 +311,7 @@ public final class VintageEntity extends Entity {
   if(level().isClientSide)return InteractionResult.SUCCESS;
   if(Math.abs(speed())>.05)return InteractionResult.CONSUME;
   if(TrailerItem.matches(p.getMainHandItem(),true)){
-   if(p.mayBuild()&&towing.install(true)&&!p.getAbilities().instabuild)p.getMainHandItem().shrink(1);
+   if(p.mayBuild()&&towing.install(true,p.getMainHandItem().getItem() instanceof TrailerItem trailerItem&&trailerItem.carrier())&&!p.getAbilities().instabuild)p.getMainHandItem().shrink(1);
    return InteractionResult.CONSUME;
   }
   if(TrailerItem.matches(p.getMainHandItem(),false)){p.displayClientMessage(Component.literal("This sled is for a snowmobile."),true);return InteractionResult.CONSUME;}
@@ -317,6 +323,7 @@ public final class VintageEntity extends Entity {
   }
   VintageEquipment held=VintageEquipment.held(p.getMainHandItem());
   if(held!=null){
+   if(held==VintageEquipment.RACK&&multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.ROOF_TENT)){p.displayClientMessage(Component.literal("Remove the roof tent first."),true);return InteractionResult.CONSUME;}
    if(!p.mayBuild())return InteractionResult.CONSUME;
    if((entityData.get(EQUIPMENT)&held.installMask())==held.installMask()){p.displayClientMessage(Component.literal(held.label+" is already installed."),true);return InteractionResult.CONSUME;}
    entityData.set(EQUIPMENT,entityData.get(EQUIPMENT)|held.installMask());
@@ -342,7 +349,7 @@ public final class VintageEntity extends Entity {
    return InteractionResult.CONSUME;
   }
   if(part==VintagePicking.BODY&&p.isShiftKeyDown()&&p.getMainHandItem().isEmpty()&&p.mayBuild()){
-   if(!isVehicle()&&!towing.linked()&&empty()&&cabin.empty()){
+   if(!isVehicle()&&!towing.linked()&&empty()&&cabin.empty()&&multimedia.data().getInt("Features")==0){
     ItemStack stack=asItem();if(!p.addItem(stack))p.drop(stack,false);
     for(VintageEquipment installed:VintageEquipment.values())if(installed.optional()&&hasEquipment(installed)){ItemStack item=new ItemStack(installed.item());if(!p.addItem(item))p.drop(item,false);}discard();
    }else p.displayClientMessage(Component.literal("Empty all storage and eject the CD before packing the vehicle."),true);
@@ -375,7 +382,7 @@ public final class VintageEntity extends Entity {
   if(WinterSafety.isFall(s)||isInvulnerableTo(s)||isRemoved())return false;if(level().isClientSide)return true;
   if(s.getEntity() instanceof Player p&&!p.mayBuild())return false;
   damage+=amount;if(damage>=30||s.getEntity() instanceof Player p&&p.getAbilities().instabuild){
-   ejectPassengers();towing.detach();cabin.drop();Containers.dropContents(level(),this,cargo);Containers.dropContents(level(),this,roof);Containers.dropContents(level(),this,trailer);
+   ejectPassengers();towing.detach();cabin.drop();multimedia.modules.drop();for(var a:com.daldon.skiing.multimedia.MultimediaState.Feature.values())if(multimedia.installed(a))spawnAtLocation(Skiing.EXPEDITION_ATTACHMENTS.get(a).get());Containers.dropContents(level(),this,cargo);Containers.dropContents(level(),this,roof);Containers.dropContents(level(),this,trailer);
    if(level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)&&!(s.getEntity() instanceof Player p&&p.getAbilities().instabuild)){spawnAtLocation(asItem());for(VintageEquipment gear:VintageEquipment.values())if(gear.optional()&&hasEquipment(gear))spawnAtLocation(new ItemStack(gear.item()));}discard();
   }return true;
  }
@@ -388,14 +395,14 @@ public final class VintageEntity extends Entity {
   entityData.set(SWITCHES,entityData.get(SWITCHES)&(bits|32));
  }
  @Override protected void addAdditionalSaveData(CompoundTag t){
-  towing.save(t);cabin.save(t);t.putString("Decals",decals());t.putInt("Livery",livery());t.putInt("LiveryTint",liveryTint());t.putInt("SeatTint",seatTint());t.putInt("Grime",grime());
+  towing.save(t);cabin.save(t);multimedia.save(t);t.putString("Decals",decals());t.putInt("Livery",livery());t.putInt("LiveryTint",liveryTint());t.putInt("SeatTint",seatTint());t.putInt("Grime",grime());
   t.putInt("Equipment",entityData.get(EQUIPMENT));
   t.putBoolean("Engine",engine());t.putInt("Switches",entityData.get(SWITCHES));
   t.putInt("Color",color());t.putInt("Open",entityData.get(OPEN));t.putFloat("Damage",damage);
   ListTag list=new ListTag();for(int i=0;i<CARGO_SIZE;i++)if(!cargo.getItem(i).isEmpty()){CompoundTag q=new CompoundTag();q.putInt("Slot",i);cargo.getItem(i).save(q);list.add(q);}t.put("Cargo",list);t.put("Roof",saveCargo(roof));t.put("Trailer",saveCargo(trailer));t.putFloat("Tow",tow(1));
  }
  @Override protected void readAdditionalSaveData(CompoundTag t){
-  towing.load(t);cabin.load(t);entityData.set(DECALS,t.contains("Decals")?LiveryDesign.valid(t.getString("Decals")):LiveryDesign.migrate(t.getInt("Livery"),t.getInt("LiveryTint")));entityData.set(LIVERY,Mth.clamp(t.getInt("Livery"),0,LiveryTool.PATTERNS.length-1));entityData.set(LIVERY_TINT,t.getInt("LiveryTint")&15);entityData.set(SEAT_TINT,t.contains("SeatTint")?Mth.clamp(t.getInt("SeatTint"),-1,15):-1);entityData.set(GRIME,t.getInt("Grime")&0xffffff);
+  towing.load(t);cabin.load(t);multimedia.load(t);entityData.set(DECALS,t.contains("Decals")?LiveryDesign.valid(t.getString("Decals")):LiveryDesign.migrate(t.getInt("Livery"),t.getInt("LiveryTint")));entityData.set(LIVERY,Mth.clamp(t.getInt("Livery"),0,LiveryTool.PATTERNS.length-1));entityData.set(LIVERY_TINT,t.getInt("LiveryTint")&15);entityData.set(SEAT_TINT,t.contains("SeatTint")?Mth.clamp(t.getInt("SeatTint"),-1,15):-1);entityData.set(GRIME,t.getInt("Grime")&0xffffff);
   // Previously placed 0.1.14 trucks already owned all of these visible parts.
   entityData.set(EQUIPMENT,t.getInt("Equipment")&VintageEquipment.OPTIONAL);
   entityData.set(ENGINE,t.getBoolean("Engine"));entityData.set(SWITCHES,t.getInt("Switches")&63);clearUnavailableSwitches();

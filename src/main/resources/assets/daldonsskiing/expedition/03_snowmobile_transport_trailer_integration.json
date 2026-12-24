@@ -1,0 +1,116 @@
+{
+  "model_units_per_block": 16,
+  "hitch_point": [
+    0,
+    9.5,
+    0
+  ],
+  "pickup_mount": [
+    0,
+    9.5,
+    36.625
+  ],
+  "jeep_mount": [
+    0,
+    9.5,
+    31.625
+  ],
+  "camper_mount": [
+    0,
+    9.5,
+    56.625
+  ],
+  "deck_top_y": 9.5,
+  "deck_width": 25.5,
+  "deck_length": 64.55,
+  "snowmobile_load_anchor": [
+    0,
+    10.0,
+    54.5
+  ],
+  "snowmobile_forward": "-Z",
+  "ramp": {
+    "group": "snow_trailer_rear_ramp",
+    "pivot": [
+      0,
+      9.5,
+      85.7
+    ],
+    "closed_rotation_x": 0,
+    "deployed_rotation_x": 118.8,
+    "latch_group": "snow_trailer_ramp_latches"
+  },
+  "support_leg": {
+    "shaft_group": "snow_trailer_support_shaft",
+    "foot_group": "snow_trailer_support_foot",
+    "deployed_foot_translation_y": -6.1,
+    "deployed_shaft_scale_y": 3.8372093023255816
+  },
+  "groups": {
+    "snow_trailer_chassis": [
+      0,
+      9.5,
+      0
+    ],
+    "snow_trailer_axle_0": [
+      0,
+      5.75,
+      49.0
+    ],
+    "snow_trailer_wheel_0_L": [
+      -15.3,
+      5.75,
+      49.0
+    ],
+    "snow_trailer_wheel_0_R": [
+      15.3,
+      5.75,
+      49.0
+    ],
+    "snow_trailer_axle_1": [
+      0,
+      5.75,
+      65.6
+    ],
+    "snow_trailer_wheel_1_L": [
+      -15.3,
+      5.75,
+      65.6
+    ],
+    "snow_trailer_wheel_1_R": [
+      15.3,
+      5.75,
+      65.6
+    ],
+    "snow_trailer_support_mount": [
+      2.25,
+      9.5,
+      6.375
+    ],
+    "snow_trailer_support_shaft": [
+      2.25,
+      8.75,
+      6.375
+    ],
+    "snow_trailer_support_foot": [
+      2.25,
+      6.6,
+      6.375
+    ],
+    "snow_trailer_rear_ramp": [
+      0,
+      9.5,
+      85.7
+    ],
+    "snow_trailer_ramp_latches": [
+      0,
+      12,
+      85.7
+    ],
+    "snow_trailer_lights": [
+      0,
+      9,
+      85.7
+    ]
+  }
+}

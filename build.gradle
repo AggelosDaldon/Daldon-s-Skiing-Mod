@@ -9,7 +9,7 @@ plugins {
 apply plugin: 'org.spongepowered.mixin'
 mixin { add sourceSets.main, 'daldonsskiing.refmap.json'; config 'daldonsskiing.mixins.json' }
 group = 'com.daldon.skiing'
-version = '0.1.28'
+version = '0.1.29-dev'
 base { archivesName = 'Daldons-Skiing-1.20.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft {
@@ -68,4 +68,11 @@ tasks.register('generateSnowmobileDye') {
 tasks.named('processResources') {
     dependsOn 'generateSnowmobileDye'
     from(neutralSnowmobile) { into 'assets/daldonsskiing/textures/entity' }
+}
+
+// Optional API v2 adapter; no runtime hard dependency, no API classes bundled.
+// Supply -PjourneyMapApiJar=/absolute/path/to/compatible-1.20.1-api.jar for the later build.
+if (project.hasProperty('journeyMapApiJar')) {
+    sourceSets.main.java.srcDir('compat/journeymap-v2')
+    dependencies { compileOnly files(project.property('journeyMapApiJar')) }
 }

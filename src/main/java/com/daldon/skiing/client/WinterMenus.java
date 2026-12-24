@@ -13,7 +13,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import java.util.*;
 @Mod.EventBusSubscriber(modid=Skiing.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class WinterMenus {
- @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){e.enqueueWork(()->{net.minecraft.client.gui.screens.MenuScreens.register(Skiing.VINTAGE_MENU.get(),VintageCargoScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.PICKUP_MENU.get(),PickupScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.CARGO_MENU.get(),CargoScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.VENDOR_MENU.get(),Vendor::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.RESPRAY_MENU.get(),ResprayScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.GLOVE_MENU.get(),GloveScreen::new);});}
+ @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){e.enqueueWork(()->{net.minecraft.client.gui.screens.MenuScreens.register(Skiing.VINTAGE_MENU.get(),VintageCargoScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.PICKUP_MENU.get(),PickupScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.CARGO_MENU.get(),CargoScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.VENDOR_MENU.get(),Vendor::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.RESPRAY_MENU.get(),ResprayScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.GLOVE_MENU.get(),GloveScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.MULTIMEDIA_MENU.get(),com.daldon.skiing.client.multimedia.MultimediaScreen::new);});}
  static final class Vendor extends AbstractContainerScreen<VendorMenu>{
   private EditBox search;int page=0,category=0;List<Integer> filtered=new ArrayList<>();final List<Button> buys=new ArrayList<>();
   Vendor(VendorMenu m,Inventory i,Component c){super(m,i,c);imageWidth=260;imageHeight=240;}
@@ -24,6 +24,6 @@ public final class WinterMenus {
   String n=(page+1)+" / "+Math.max(1,(filtered.size()+6)/7);g.drawCenteredString(font,n,x+130,y+222,0xff263238);}
   @Override protected void renderLabels(GuiGraphics g,int x,int y){g.drawString(font,title,8,7,0xffe6eceb,false);}
   @Override public boolean keyPressed(int key,int scan,int mods){if(search.isFocused()&&key!=256)return search.keyPressed(key,scan,mods)||search.canConsumeInput();return super.keyPressed(key,scan,mods);}
-  @Override public void render(GuiGraphics g,int mx,int my,float p){renderBackground(g);super.render(g,mx,my,p);renderTooltip(g,mx,my);}
+  @Override public void render(GuiGraphics g,int mx,int my,float p){renderBackground(g);super.render(g,mx,my,p);renderTooltip(g,mx,my);if(mx>=leftPos+5&&mx<leftPos+204&&my>=topPos+46&&my<topPos+214){int row=(my-topPos-46)/24,idx=page*7+row;if(idx<filtered.size())g.renderTooltip(font,new ItemStack(menu.offers.get(filtered.get(idx)).item()),mx,my);}}
  }
 }

@@ -17,6 +17,7 @@ import net.minecraft.world.phys.*;
 import net.minecraftforge.network.NetworkHooks;
 public final class SnowTrailer extends Entity {
  private static final EntityDataAccessor<Integer> PARENT_ID=SynchedEntityData.defineId(SnowTrailer.class,EntityDataSerializers.INT),LOAD=SynchedEntityData.defineId(SnowTrailer.class,EntityDataSerializers.INT);
+ private static final EntityDataAccessor<Boolean> CARRIER=SynchedEntityData.defineId(SnowTrailer.class,EntityDataSerializers.BOOLEAN), RAMP=SynchedEntityData.defineId(SnowTrailer.class,EntityDataSerializers.BOOLEAN);
  private static final EntityDataAccessor<Boolean> CAR=SynchedEntityData.defineId(SnowTrailer.class,EntityDataSerializers.BOOLEAN);
  private static final EntityDataAccessor<Float> PITCH=SynchedEntityData.defineId(SnowTrailer.class,EntityDataSerializers.FLOAT);
  UUID parent;
@@ -24,19 +25,35 @@ public final class SnowTrailer extends Entity {
  final SimpleContainer cargo=new SimpleContainer(270);
  private double x,y,z,fall;private float yaw,wheel,oldWheel,visualPitch,oldPitch;private int lerp;private Vec3 previousVisual;
  public SnowTrailer(EntityType<? extends SnowTrailer> t,Level l){super(t,l);setMaxUpStep(1.5f);cargo.addListener(v->updateLoad());}
- @Override protected void defineSynchedData(){entityData.define(PARENT_ID,-1);entityData.define(LOAD,0);entityData.define(CAR,false);entityData.define(PITCH,0f);}
+ @Override protected void defineSynchedData(){entityData.define(PARENT_ID,-1);entityData.define(LOAD,0);entityData.define(CAR,false);entityData.define(CARRIER,false);entityData.define(RAMP,false);entityData.define(PITCH,0f);}
  public boolean car(){return entityData.get(CAR);}
+ public boolean carrier(){return entityData.get(CARRIER);}
+ public boolean rampOpen(){return entityData.get(RAMP);}
+ public void setCarrier(boolean on){entityData.set(CARRIER,on);if(on)setCar(true);refreshDimensions();}
+ public boolean parked(){Entity tow=level().getEntity(parentId());return tow==null?getDeltaMovement().horizontalDistance()<.04:Math.abs(VehicleWorkshop.speed(tow))<.035;}
+ public SnowmobileEntity loadedSled(){for(Entity e:getPassengers())if(e instanceof SnowmobileEntity sled)return sled;return null;}
+ private Vec3 local(Vec3 world){return world.subtract(position()).yRot((float)Math.toRadians(getYRot()));}
+ @Override protected boolean canAddPassenger(Entity e){return carrier()&&e instanceof SnowmobileEntity&&getPassengers().isEmpty();}
+ @Override protected void positionRider(Entity e,MoveFunction move){if(!carrier()||!(e instanceof SnowmobileEntity)||!hasPassenger(e))return;var geo=com.daldon.skiing.multimedia.CarrierGeometry.get();Vec3 pos=new Vec3(0,geo.deckY()+.03125,geo.deckCenterZ()).yRot((float)-Math.toRadians(getYRot())).add(position());move.accept(e,pos.x,pos.y,pos.z);e.setYRot(getYRot());e.setDeltaMovement(Vec3.ZERO);e.fallDistance=0;}
+ public double rampSurface(Vec3 pos){if(!carrier()||!rampOpen()||!parked()||loadedSled()!=null)return Double.NaN;double y=com.daldon.skiing.multimedia.CarrierGeometry.get().surface(local(pos));return Double.isFinite(y)?getY()+y:Double.NaN;}
+ public boolean tryLoad(SnowmobileEntity sled,Vec3 before){
+  var geo=com.daldon.skiing.multimedia.CarrierGeometry.get();if(!carrier()||!rampOpen()||!parked()||!com.daldon.skiing.multimedia.CarrierGeometry.ready()||loadedSled()!=null||sled.getVehicle()!=null||sled.driver()==null||sled.getPassengers().size()!=1||sled.towing.linked()||Math.abs(Mth.wrapDegrees(sled.getYRot()-getYRot()))>24)return false;
+  if(!geo.crossed(local(before),local(sled.position())))return false;
+  Player driver=sled.driver();if(!sled.startRiding(this,true))return false;sled.ejectPassengers();sled.setDeltaMovement(Vec3.ZERO);driver.displayClientMessage(Component.literal("Snowmobile secured to carrier."),true);return true;
+ }
+ public boolean releaseFor(Player p,SnowmobileEntity sled){if(!carrier()||loadedSled()!=sled||!rampOpen()||!parked()||p.isPassenger())return false;sled.stopRiding();sled.setDeltaMovement(Vec3.ZERO);return true;}
+
  public void setCar(boolean b){entityData.set(CAR,b);refreshDimensions();updateLoad();}
- @Override public EntityDimensions getDimensions(Pose p){return car()?EntityDimensions.scalable(1.8f,1.35f):super.getDimensions(p);}
- @Override public void onSyncedDataUpdated(EntityDataAccessor<?> id){super.onSyncedDataUpdated(id);if(CAR.equals(id))refreshDimensions();}
- public int capacity(){return car()?216:81;}
+ @Override public EntityDimensions getDimensions(Pose p){return carrier()?EntityDimensions.scalable(2.2f,1.05f):car()?EntityDimensions.scalable(1.8f,1.35f):super.getDimensions(p);}
+ @Override public void onSyncedDataUpdated(EntityDataAccessor<?> id){super.onSyncedDataUpdated(id);if(CAR.equals(id)||CARRIER.equals(id))refreshDimensions();}
+ public int capacity(){return carrier()?0:car()?216:81;}
  public int parentId(){return entityData.get(PARENT_ID);}
  public int cargoStage(){return entityData.get(LOAD);}
  public float wheel(float p){return Mth.lerp(p,oldWheel,wheel);}
  public float pitch(float p){return level().isClientSide?Mth.lerp(p,oldPitch,visualPitch):entityData.get(PITCH);}
  public boolean attached(){return parentId()>=0;}
  public static final double HITCH=113.0/64.0,DRAWBAR=105.0/64.0;
- public double drawbar(){return car()?35.75/16:DRAWBAR;}
+ public double drawbar(){return carrier()?com.daldon.skiing.multimedia.CarrierGeometry.get().drawbar():car()?35.75/16:DRAWBAR;}
  public double hitchHeight(){return car()?.59375:.4375;}
  public double axleHeight(){return car()?.359375:0;}
  public Vec3 hitchPoint(){
@@ -103,7 +120,7 @@ public final class SnowTrailer extends Entity {
   else {Entity v=((ServerLevel)level()).getEntity(parent);if(v==null)return;TowLink link=TowLink.of(v);if(link!=null&&link.owns(this))entityData.set(PARENT_ID,v.getId());else detach();}
  }
  @Override public void lerpTo(double a,double b,double c,float d,float p,int n,boolean tele){x=a;y=b;z=c;yaw=d;lerp=2;}
- @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(car()?2.9:1.9,1.5,car()?2.9:1.9);}
+ @Override public AABB getBoundingBoxForCulling(){return getBoundingBox().inflate(carrier()?4:car()?2.9:1.9,carrier()?2.5:1.5,carrier()?4:car()?2.9:1.9);}
  @Override public boolean causeFallDamage(float distance,float multiplier,DamageSource source){
   fallDistance=0;for(Entity rider:getPassengers())rider.fallDistance=0;return false;
  }
@@ -112,13 +129,15 @@ public final class SnowTrailer extends Entity {
  @Override public InteractionResult interact(Player p,InteractionHand hand){
   if(!level().isClientSide&&p instanceof ServerPlayer sp){
    if(p.getItemInHand(hand).is(Skiing.ATTACHMENT_TOOL.get())){
-    if(!cargo.isEmpty()){p.displayClientMessage(Component.literal("Empty cargo before packing the trailer."),true);return InteractionResult.CONSUME;}
+    if(loadedSled()!=null||!cargo.isEmpty()){p.displayClientMessage(Component.literal("Empty cargo before packing the trailer."),true);return InteractionResult.CONSUME;}
     if(parent!=null){p.displayClientMessage(Component.literal("Detach the trailer first."),true);return InteractionResult.CONSUME;}
-    if(p.mayBuild()){ItemStack item=new ItemStack(car()?Skiing.VINTAGE_TRAILER.get():Skiing.TRAILER_ITEM.get());if(!p.addItem(item))p.drop(item,false);discard();}
+    if(p.mayBuild()){ItemStack item=new ItemStack(carrier()?Skiing.SNOWMOBILE_CARRIER.get():car()?Skiing.VINTAGE_TRAILER.get():Skiing.TRAILER_ITEM.get());if(!p.addItem(item))p.drop(item,false);discard();}
+   }else if(carrier()){
+    if(p.mayBuild()&&parked())entityData.set(RAMP,!rampOpen());else p.displayClientMessage(Component.literal("Stop the trailer before moving the ramp."),true);
    }else CargoMenu.open(sp,cargo,capacity(),()->!isRemoved()&&sp.distanceToSqr(this)<64,car()?"Expedition trailer":"Cargo sled");
   }return InteractionResult.sidedSuccess(level().isClientSide);
  }
- @Override protected void readAdditionalSaveData(CompoundTag t){setCar(t.getBoolean("Car"));if(t.hasUUID("Parent"))parent=t.getUUID("Parent");CargoMenu.load(cargo,t.getList("Items",10));for(int p=0;p<2;p++){ListTag list=t.getList("Cargo"+p,10);for(int j=0;j<list.size();j++){CompoundTag n=list.getCompound(j);int slot=n.getInt("Slot");if(slot>=0&&slot<54)cargo.setItem(p*54+slot,ItemStack.of(n));}}updateLoad();}
- @Override protected void addAdditionalSaveData(CompoundTag t){t.putBoolean("Car",car());if(parent!=null)t.putUUID("Parent",parent);t.put("Items",CargoMenu.save(cargo));}
+ @Override protected void readAdditionalSaveData(CompoundTag t){setCar(t.getBoolean("Car"));setCarrier(t.getBoolean("Carrier"));entityData.set(RAMP,t.getBoolean("Ramp"));if(t.hasUUID("Parent"))parent=t.getUUID("Parent");CargoMenu.load(cargo,t.getList("Items",10));for(int p=0;p<2;p++){ListTag list=t.getList("Cargo"+p,10);for(int j=0;j<list.size();j++){CompoundTag n=list.getCompound(j);int slot=n.getInt("Slot");if(slot>=0&&slot<54)cargo.setItem(p*54+slot,ItemStack.of(n));}}updateLoad();}
+ @Override protected void addAdditionalSaveData(CompoundTag t){t.putBoolean("Car",car());t.putBoolean("Carrier",carrier());t.putBoolean("Ramp",rampOpen());if(parent!=null)t.putUUID("Parent",parent);t.put("Items",CargoMenu.save(cargo));}
  @Override public Packet<ClientGamePacketListener> getAddEntityPacket(){return NetworkHooks.getEntitySpawningPacket(this);}
 }

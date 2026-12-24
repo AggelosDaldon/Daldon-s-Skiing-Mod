@@ -7,7 +7,7 @@ public final class VintagePicking {
  private VintagePicking(){}
  public static final int CABIN=8,BODY=9,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36,SWITCH_5=37,TOW_BUTTON=38,CABIN_LIGHT=39,HORN=46;
  public static boolean isInteriorDoor(int part){return part==VintageEntity.LEFT||part==VintageEntity.RIGHT;}
- public static boolean isCockpit(int part){return part>=IGNITION&&part<=CABIN_LIGHT||part==HORN||part==VehicleCabin.RADIO||part==VehicleCabin.GLOVE;}
+ public static boolean isCockpit(int part){return part>=IGNITION&&part<=CABIN_LIGHT||part==HORN||part==VehicleCabin.RADIO||part==VehicleCabin.GLOVE||part==com.daldon.skiing.multimedia.MultimediaParts.DISPLAY||part==com.daldon.skiing.multimedia.MultimediaParts.TENT_DEPLOY;}
  public record Selection(VintageEntity entity,int part,double distance){}
  /** Exact local four-times model grid, including the chassis inclination. */
  private static Vec3 model(VintageEntity e,Vec3 p){
@@ -27,6 +27,8 @@ public final class VintagePicking {
   return volume(best,e,part,da,db,new AABB(-4.5,0,-.7,4.5,26.5,18.5),max);
  }
  private static Selection cockpit(Selection best,VintageEntity e,Vec3 a,Vec3 b,double max){
+    if(e.multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.DISPLAY))best=volume(best,e,com.daldon.skiing.multimedia.MultimediaParts.DISPLAY,a,b,new AABB(-.65,22.32,-8.4,6.65,25.26,-7.4),max);
+    if(e.multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.ROOF_TENT))best=volume(best,e,com.daldon.skiing.multimedia.MultimediaParts.TENT_DEPLOY,a,b,new AABB(-1.28,21.75,-8.53,-.12,22.2,-7.37),max);
     best=volume(best,e,HORN,a,b,new AABB(-7.5,19.5,-6.2,-5.5,21.5,-5.0),max);
     best=volume(best,e,IGNITION,a,b,new AABB(-3.25,18.7,-8,-1,21,-4.8),max);
     for(int i=0;i<5;i++){double x=-4.5+i*3;

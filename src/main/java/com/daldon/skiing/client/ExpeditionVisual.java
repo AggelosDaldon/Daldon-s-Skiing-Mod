@@ -36,11 +36,12 @@ public final class ExpeditionVisual {
   java.util.List<Runnable> previewGlass=new java.util.ArrayList<>();
   pose.pushPose();pose.translate(0,height,0);pose.mulPose(Axis.YP.rotationDegrees(-yaw));pose.mulPose(Axis.XP.rotationDegrees(-pitch));pose.mulPose(Axis.ZP.rotationDegrees(-roll));
   if(!preview)WeatherShield.drawWindshield(entity,pose,buffers,light,part);
-  for(var group:ExpeditionMesh.groups(type)){
-   String n=group.name();int mat=group.material();
+  boolean camper=!jeep&&p.camperInstalled();
+  for(var group:ExpeditionMesh.groups(camper?"pickup_camper_base":type)){
+   String n=group.name();int mat=group.material();if(camper&&NordcrestVisual.HIDE_BASE.contains(n))continue;
    if(n.startsWith("beacon_"))continue;
    if(n.startsWith("roof_cargo_")&&(!rack||stage(n)>roofStage)||n.equals("roof_rack")&&!rack)continue;
-   if((n.startsWith("cargo_")||n.startsWith("boot_cargo_"))&&stage(n)>cargoStage)continue;
+   if((n.startsWith("cargo_")||n.startsWith("boot_cargo_"))&&(stage(n)>cargoStage||!jeep&&p.camperInstalled()))continue;
    if((n.startsWith("roof_spot")||n.startsWith("roof_lamp"))&&!roof||n.startsWith("beacon_")&&!beacon||n.startsWith("flood_")&&!rear||n.startsWith("plow_")&&!plow)continue;
    pose.pushPose();
    if(n.startsWith("plow_"))pose.translate(0,(jeep?j.plowLift(part):p.plowLift(part))*.21,0);
@@ -82,9 +83,10 @@ public final class ExpeditionVisual {
    if(n.equals("steering_wheel"))HornButtonVisual.draw(jeep,pose,buffers,lit);
    pose.popPose();
   }
+  NordcrestVisual.car(entity,jeep,color,pose,buffers,light,part,gate,wheel);
   if(!preview)CabinDashboardVisual.draw(com.daldon.skiing.VehicleCabin.of(entity),jeep,pose,buffers,light,part);
   switchLabels(pose,buffers,light,jeep,cabin);
-  if(beacon)legacyBeacon(pose,buffers,light,entity,jeep,beaconOn,part,preview,yaw);
+  if(beacon&&!camper)legacyBeacon(pose,buffers,light,entity,jeep,beaconOn,part,preview,yaw);
   if(preview){if(buffers instanceof MultiBufferSource.BufferSource source)source.endBatch();for(var draw:previewGlass)draw.run();}
   pose.popPose();
  }
