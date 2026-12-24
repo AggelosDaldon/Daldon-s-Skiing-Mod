@@ -64,9 +64,7 @@ public final class SnowmobileClient {
         if(mc.player.getVehicle() instanceof VintageEntity)return;
         if(pickup!=null&&(mc.player.getVehicle()==pickup.entity()||hit==null||pickup.distance()<hit.distance())){
          event.setCanceled(true);event.setSwingHand(true);
-         if(PickupPicking.isCockpit(pickup.part())||mc.player.getVehicle()==pickup.entity()&&PickupPicking.isInteriorDoor(pickup.part())){
-          if(cockpitHeld)return;cockpitHeld=true;
-         }
+         if(cockpitHeld)return;cockpitHeld=true;
          SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.PickupAction(pickup.entity().getId(),pickup.part()));return;
         }
         if(hit==null)return;

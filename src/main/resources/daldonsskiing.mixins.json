@@ -5,7 +5,8 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "daldonsskiing.refmap.json",
   "mixins": [
-    "CabinCollisionMixin"
+    "CabinCollisionMixin",
+    "VehicleDismountMixin"
   ],
   "client": [
     "SnowmobileRiderMixin",

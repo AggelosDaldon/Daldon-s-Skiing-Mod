@@ -4,7 +4,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.*;
 import net.minecraftforge.network.simple.SimpleChannel;
 public final class SnowmobileNetwork {
-    private static final String VERSION="20";
+    private static final String VERSION="21";
     public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(new ResourceLocation(Skiing.ID,"snowmobile"),()->VERSION,VERSION::equals,VERSION::equals);
     public record Input(int keys){}
     public record PickupAction(int entity,int part){}

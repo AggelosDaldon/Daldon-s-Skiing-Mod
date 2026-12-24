@@ -51,6 +51,7 @@ public final class ExpeditionVisual {
    if(n.endsWith("_wheel")&&(n.startsWith("front_")||n.startsWith("rear_"))){
     if(n.startsWith("front"))pose.mulPose(Axis.YP.rotationDegrees(-steer*22));pose.mulPose(Axis.XP.rotation(wheel));
    }
+   if(n.equals("glovebox_lid")&&!preview)pose.mulPose(Axis.XP.rotationDegrees(-74*com.daldon.skiing.VehicleCabin.of(entity).gloveAngle(part)));
    if(n.equals("steering_wheel"))pose.mulPose(Axis.ZP.rotation(-steer*.55f));
    if(n.equals("ignition_key"))pose.mulPose(Axis.ZP.rotationDegrees(65*(jeep?j.ignition(part):p.ignition(part))));
    if(n.startsWith("roof_switch_")){int sw=stage(n);boolean on=jeep?switch(sw){case 1->roofOn;case 2->j.beacon();case 3->j.plowDown();case 4->lights;case 5->beaconOn;default->false;}:switch(sw){case 1->lights;case 2->roofOn;case 3->beaconOn;case 4->p.plowDown();default->false;};pose.mulPose(Axis.XP.rotationDegrees(on?18:-18));}
@@ -81,6 +82,7 @@ public final class ExpeditionVisual {
    if(n.equals("steering_wheel"))HornButtonVisual.draw(jeep,pose,buffers,lit);
    pose.popPose();
   }
+  if(!preview)CabinDashboardVisual.draw(com.daldon.skiing.VehicleCabin.of(entity),jeep,pose,buffers,light,part);
   switchLabels(pose,buffers,light,jeep,cabin);
   if(beacon)legacyBeacon(pose,buffers,light,entity,jeep,beaconOn,part,preview,yaw);
   if(preview){if(buffers instanceof MultiBufferSource.BufferSource source)source.endBatch();for(var draw:previewGlass)draw.run();}

@@ -1,0 +1,24 @@
+package com.daldon.skiing.mixin;
+
+import com.daldon.skiing.VehicleCabin;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/** Gate only the normal sneaking dismount. Death, vehicle removal and emergency
+ * ejection still use vanilla stopRiding and are never trapped in the vehicle. */
+@Mixin(Player.class)
+public abstract class VehicleDismountMixin {
+ @Inject(method="wantsToStopRiding",at=@At("HEAD"),cancellable=true)
+ private void skiing$doorFirst(CallbackInfoReturnable<Boolean> ci){
+  Player p=(Player)(Object)this;
+  VehicleCabin cabin=VehicleCabin.of(p.getVehicle());
+  if(cabin!=null&&p.isAlive()&&p.isShiftKeyDown()&&!cabin.mayExit(p)){
+   if(p.level().isClientSide&&p.tickCount%20==0)p.displayClientMessage(Component.literal("Stop and open your side door before exiting."),true);
+   ci.setReturnValue(false);
+  }
+ }
+}

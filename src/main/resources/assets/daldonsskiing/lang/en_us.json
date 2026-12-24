@@ -149,17 +149,10 @@
   "subtitles.daldonsskiing.pickup_falling_snow": "Snow falling on cabin",
   "subtitles.daldonsskiing.pickup_horn": "Vehicle horn",
   "item.daldonsskiing.vehicle_respray_kit": "Vehicle Respray Kit",
-  "item.daldonsskiing.mechanics_kit": "Mechanics Kit",
-  "item.daldonsskiing.advanced_light_bulbs": "Advanced Light Bulbs",
   "item.daldonsskiing.vehicle_respray_kit.tip": "Right-click a parked car. One kit per respray; liveries and seats remain unchanged.",
-  "item.daldonsskiing.mechanics_kit.tip": "Right-click a parked car to install or remove upgrades.",
-  "item.daldonsskiing.advanced_light_bulbs.tip": "Install in a Mechanics Kit upgrade slot for advanced vehicle lighting.",
   "vehicle.daldonsskiing.park_first": "Park the vehicle and stand next to it first.",
   "vehicle.daldonsskiing.resprayed": "Vehicle resprayed. Liveries and seats retained.",
   "menu.daldonsskiing.respray": "Vehicle respray",
-  "menu.daldonsskiing.mechanics": "Mechanics Kit",
   "gui.daldonsskiing.apply": "Apply",
-  "gui.daldonsskiing.body_color": "Body color",
-  "gui.daldonsskiing.upgrades": "Vehicle upgrades",
-  "gui.daldonsskiing.upgrade_hint": "Install or remove upgrades"
+  "gui.daldonsskiing.body_color": "Body color"
 }

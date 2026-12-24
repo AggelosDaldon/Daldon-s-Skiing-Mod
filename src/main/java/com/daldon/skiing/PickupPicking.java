@@ -7,7 +7,7 @@ public final class PickupPicking {
  private PickupPicking(){}
  public static final int CABIN=8,BODY=9,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36,TOW_BUTTON=37,CABIN_LIGHT=38,HORN=46;
  public static boolean isInteriorDoor(int part){return part==PickupEntity.LEFT||part==PickupEntity.RIGHT;}
- public static boolean isCockpit(int part){return part>=IGNITION&&part<=CABIN_LIGHT||part==HORN;}
+ public static boolean isCockpit(int part){return part>=IGNITION&&part<=CABIN_LIGHT||part==HORN||part==VehicleCabin.RADIO||part==VehicleCabin.GLOVE;}
  public record Selection(PickupEntity entity,int part,double distance){}
  /** Exact local four-times model grid, including the chassis inclination. */
  private static Vec3 model(PickupEntity e,Vec3 p){
@@ -26,21 +26,32 @@ public final class PickupPicking {
   // Cover frame, glass, inside handle and outside handle; no whole-vehicle hitbox.
   return volume(best,e,part,da,db,new AABB(side<0?-5:-10,-94,-3,side<0?10:5,3,80),max);
  }
+ private static Selection cockpit(Selection best,PickupEntity e,Vec3 a,Vec3 b,double max){
+    best=volume(best,e,HORN,a,b,new AABB(-33,-90,-27,-25,-82,-23),max);
+    best=volume(best,e,IGNITION,a,b,new AABB(-18,-83,-37,-9,-74,-25),max);
+    for(int i=0;i<4;i++){double x=-18+i*12;
+     best=volume(best,e,SWITCH_1+i,a,b,new AABB(x-4,-147,-39,x+4,-137,-27),max);
+    }
+    best=volume(best,e,TOW_BUTTON,a,b,new AABB(-3,-70,-5,3,-65,2),max);
+    best=volume(best,e,CABIN_LIGHT,a,b,new AABB(-6,-151,8,6,-146,16),max);
+    best=volume(best,e,VehicleCabin.RADIO,a,b,new AABB(-8.5,-88.5,-35,8.5,-78,-30),max);
+    best=volume(best,e,VehicleCabin.GLOVE,a,b,new AABB(14.5,-83,-35,47.5,-73,-31),max);
+  return best;
+ }
+ private static boolean throughOpenDoor(PickupEntity e,Vec3 from,Vec3 to){
+  int side=from.x<0?-1:1,bit=side<0?PickupEntity.LEFT:PickupEntity.RIGHT;
+  if(!e.open(bit)||Math.abs(from.x)<52)return false;
+  double x=side*64;
+  AABB doorway=new AABB(x-5,-149,-48,x+5,-53,33);
+  return doorway.contains(from)||doorway.clip(from,to).isPresent();
+ }
  public static Selection select(Player p){
   if(p.isSpectator())return null;
   if(p.getVehicle() instanceof PickupEntity truck){
    // Use the same animated hinge geometry for people inside and outside.
    double reach=3.35;Vec3 eye=p.getEyePosition(),end=eye.add(p.getViewVector(1).scale(reach));
    Vec3 a=model(truck,eye),b=model(truck,end);Selection best=null;
-   if(truck.driver()==p){
-    best=volume(best,truck,HORN,a,b,new AABB(-33,-90,-27,-25,-82,-23),reach);
-    best=volume(best,truck,IGNITION,a,b,new AABB(-18,-83,-37,-9,-74,-25),reach);
-    for(int i=0;i<4;i++){double x=-18+i*12;
-     best=volume(best,truck,SWITCH_1+i,a,b,new AABB(x-4,-147,-39,x+4,-137,-27),reach);
-    }
-    best=volume(best,truck,TOW_BUTTON,a,b,new AABB(-3,-70,-5,3,-65,2),reach);
-    best=volume(best,truck,CABIN_LIGHT,a,b,new AABB(-6,-151,8,6,-146,16),reach);
-   }
+   best=cockpit(best,truck,a,b,reach);
    for(int side:new int[]{-1,1})best=door(best,truck,side,a,b,reach);
    return best;
   }
@@ -68,15 +79,13 @@ public final class PickupPicking {
    best=volume(best,e,PickupEntity.GATE,from.subtract(hinge).xRot(angle),to.subtract(hinge).xRot(angle),new AABB(-57,-26,-8,57,3,3),max);
    // Cargo is selectable even with no visible contents. Closed tailgate opens first.
    best=volume(best,e,BED,from,to,new AABB(-62,-116,40,62,-60,131),max);
-   // Interior/cushions are behind the actual door geometry, rather than a full side wall.
-   if(p.getMainHandItem().isEmpty()&&Math.abs(e.speed())<.05&&(e.open(PickupEntity.LEFT)||e.open(PickupEntity.RIGHT))){
-    for(int i=0;i<4;i++){double x=-18+i*12;best=volume(best,e,SWITCH_1+i,from,to,new AABB(x-4,-147,-39,x+4,-137,-26),max);}
-    best=volume(best,e,CABIN_LIGHT,from,to,new AABB(-6,-151,8,6,-146,16),max);
+   // Only the real door aperture exposes cabin controls and individual seats.
+   if(Math.abs(e.speed())<.05&&throughOpenDoor(e,from,to)){
+    best=cockpit(best,e,from,to,max);
+   best=volume(best,e,VehicleCabin.SEAT_FIRST,from,to,new AABB(-51.5,-106,-8,-6.5,-49,24.5),max);
+   best=volume(best,e,VehicleCabin.SEAT_FIRST+1,from,to,new AABB(6.5,-106,-8,51.5,-49,24.5),max);
    }
-   // Only the seats, footwell and the lower door sill are boarding targets.
-   best=volume(best,e,CABIN,from,to,new AABB(-53,-96,-19,53,-51,27),max);
-   best=volume(best,e,CABIN,from,to,new AABB(-65,-64,-47,65,-32,37),max);
-   if(!p.getMainHandItem().isEmpty()&&(best==null||best.entity()!=e))best=volume(best,e,BODY,from,to,new AABB(-64,-151,-136,64,-30,132),max);
+   if((!p.getMainHandItem().isEmpty()||p.isShiftKeyDown())&&(best==null||best.entity()!=e))best=volume(best,e,BODY,from,to,new AABB(-64,-151,-136,64,-30,132),max);
   }
   return best;
  }
