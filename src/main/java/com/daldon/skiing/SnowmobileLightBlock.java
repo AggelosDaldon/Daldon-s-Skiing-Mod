@@ -22,12 +22,13 @@ public final class SnowmobileLightBlock extends Block {
         if(!level.isClientSide)level.scheduleTick(pos,this,6);
     }
     @Override public void tick(BlockState state,ServerLevel level,BlockPos pos,RandomSource random){
-        boolean active=level.getEntitiesOfClass(SnowmobileEntity.class,new AABB(pos).inflate(14),
-                e->e.headlightActive()&&e.headlightPositions().contains(pos)).size()>0;
-        active|=!level.getEntitiesOfClass(PickupEntity.class,new AABB(pos).inflate(14),e->e.anyLights()&&e.lightPositions().contains(pos)).isEmpty();
-        active|=!level.getEntitiesOfClass(VintageEntity.class,new AABB(pos).inflate(14),e->e.anyLights()&&e.lightPositions().contains(pos)).isEmpty();
-        active|=!level.getEntitiesOfClass(CableCabin.class,new AABB(pos).inflate(4),e->!e.chair()&&e.lightPositions().contains(pos)).isEmpty();
-        if(active)level.scheduleTick(pos,this,6);else level.removeBlock(pos,false);
+        int desired=0;
+        if(!level.getEntitiesOfClass(SnowmobileEntity.class,new AABB(pos).inflate(14),e->e.headlightActive()&&e.headlightPositions().contains(pos)).isEmpty())desired=15;
+        if(desired<15)for(var e:level.getEntitiesOfClass(PickupEntity.class,new AABB(pos).inflate(33),PickupEntity::anyLights))desired=Math.max(desired,e.lightLevelAt(pos));
+        if(desired<15)for(var e:level.getEntitiesOfClass(VintageEntity.class,new AABB(pos).inflate(33),VintageEntity::anyLights))desired=Math.max(desired,e.lightLevelAt(pos));
+        if(desired<15&&!level.getEntitiesOfClass(CableCabin.class,new AABB(pos).inflate(4),e->!e.chair()&&e.lightPositions().contains(pos)).isEmpty())desired=15;
+        if(desired==0)level.removeBlock(pos,false);
+        else{if(state.getValue(LEVEL)!=desired)level.setBlock(pos,state.setValue(LEVEL,desired),Block.UPDATE_ALL);level.scheduleTick(pos,this,6);}
     }
 }
 

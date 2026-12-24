@@ -29,12 +29,18 @@ public final class PickupEntity extends Entity {
  private static final EntityDataAccessor<String> DECALS=id(EntityDataSerializers.STRING);
  private static final EntityDataAccessor<Integer> LIVERY=id(EntityDataSerializers.INT),LIVERY_TINT=id(EntityDataSerializers.INT),SEAT_TINT=id(EntityDataSerializers.INT),GRIME=id(EntityDataSerializers.INT),ROOF_LOAD=id(EntityDataSerializers.INT);
  private static final EntityDataAccessor<Float> SPEED=id(EntityDataSerializers.FLOAT),STEER=id(EntityDataSerializers.FLOAT),PITCH=id(EntityDataSerializers.FLOAT),ROLL=id(EntityDataSerializers.FLOAT),HEIGHT=id(EntityDataSerializers.FLOAT);
- private static final EntityDataAccessor<Boolean> ENGINE=id(EntityDataSerializers.BOOLEAN),BRAKE=id(EntityDataSerializers.BOOLEAN);
+ private static final EntityDataAccessor<Boolean> ENGINE=id(EntityDataSerializers.BOOLEAN),BRAKE=id(EntityDataSerializers.BOOLEAN),STARTING=id(EntityDataSerializers.BOOLEAN),ON_SNOW=id(EntityDataSerializers.BOOLEAN),ADVANCED_BULBS=id(EntityDataSerializers.BOOLEAN);
+ private static final EntityDataAccessor<Integer> DRIVE_GEAR=id(EntityDataSerializers.INT);
  private static <T> EntityDataAccessor<T> id(EntityDataSerializer<T> s){return SynchedEntityData.defineId(PickupEntity.class,s);}
  public final TowLink towing=new TowLink(this);
  private final SnowmobilePhysics physics=new SnowmobilePhysics();
  final SimpleContainer cargo=new SimpleContainer(CARGO_SIZE),roof=new SimpleContainer(27);
- private int controls,lastInput=-100,lerpSteps,lastCockpitUse=-100;
+ private int controls,lastInput=-100,lerpSteps,lastCockpitUse=-100,starterTicks;
+ private final VehicleAudioState audioState=new VehicleAudioState();
+ public final VehicleUpgrades upgrades=new VehicleUpgrades(this::updateUpgrades);
+ private final VehicleLightRig.Cache advancedLights=new VehicleLightRig.Cache();
+ private void updateUpgrades(){if(!level().isClientSide)entityData.set(ADVANCED_BULBS,upgrades.advancedBulbs());}
+ public boolean advancedBulbs(){return entityData.get(ADVANCED_BULBS);}
  private float ignitionVisual,previousIgnition,plowVisual=1f,previousPlow=1f,beaconAngle,previousBeacon;
  private Player previousDriver;
  private UUID petPassenger,petLoader;private boolean petWasOrdered,petWasSitting;
@@ -43,7 +49,7 @@ public final class PickupEntity extends Entity {
  private final float[] opening=new float[3],previousOpening=new float[3];
  private float wheel,previousWheel,visualPitch,visualRoll,visualHeight,prevPitch,prevRoll,prevHeight,visualSteer,prevSteer;
  public PickupEntity(EntityType<? extends PickupEntity> t,Level l){super(t,l);setMaxUpStep(PickupRules.MAX_STEP_UP);blocksBuilding=true;cargo.addListener(c->updateLoad());roof.addListener(c->updateLoad());}
- @Override protected void defineSynchedData(){entityData.define(COLOR,-1);entityData.define(OPEN,0);entityData.define(LOAD,0);entityData.define(SPEED,0f);entityData.define(STEER,0f);entityData.define(PITCH,0f);entityData.define(ROLL,0f);entityData.define(HEIGHT,0f);entityData.define(ENGINE,false);entityData.define(SWITCHES,0);entityData.define(EQUIPMENT,0);entityData.define(BRAKE,false);entityData.define(DECALS,LiveryDesign.EMPTY);entityData.define(LIVERY,0);entityData.define(LIVERY_TINT,0);entityData.define(SEAT_TINT,-1);entityData.define(GRIME,0);entityData.define(ROOF_LOAD,0);}
+ @Override protected void defineSynchedData(){entityData.define(COLOR,-1);entityData.define(OPEN,0);entityData.define(LOAD,0);entityData.define(SPEED,0f);entityData.define(STEER,0f);entityData.define(PITCH,0f);entityData.define(ROLL,0f);entityData.define(HEIGHT,0f);entityData.define(ENGINE,false);entityData.define(SWITCHES,0);entityData.define(EQUIPMENT,0);entityData.define(BRAKE,false);entityData.define(STARTING,false);entityData.define(ON_SNOW,false);entityData.define(ADVANCED_BULBS,false);entityData.define(DRIVE_GEAR,0);entityData.define(DECALS,LiveryDesign.EMPTY);entityData.define(LIVERY,0);entityData.define(LIVERY_TINT,0);entityData.define(SEAT_TINT,-1);entityData.define(GRIME,0);entityData.define(ROOF_LOAD,0);}
  public boolean applyLivery(Player p,String design,int seat){
   if(level().isClientSide||isRemoved()||Math.abs(speed())>.05||p.isPassenger()||!p.mayBuild()||p.distanceToSqr(this)>64||!p.getMainHandItem().is(Skiing.LIVERY_TOOL.get()))return false;
   entityData.set(DECALS,LiveryDesign.valid(design));entityData.set(LIVERY,0);entityData.set(LIVERY_TINT,0);entityData.set(SEAT_TINT,Mth.clamp(seat,-1,15));return true;
@@ -60,13 +66,16 @@ public final class PickupEntity extends Entity {
  public void setColor(int id){entityData.set(COLOR,id>=0&&id<16?id:-1);}
  public float speed(){return entityData.get(SPEED);}
  public boolean engine(){return entityData.get(ENGINE);}
+ public boolean starting(){return entityData.get(STARTING);}
+ public boolean onSnow(){return entityData.get(ON_SNOW);}
+ public int driveGear(){return entityData.get(DRIVE_GEAR);}
  public boolean switchOn(int bit){return (entityData.get(SWITCHES)&bit)!=0;}
  public boolean lights(){return switchOn(LIGHT_MAIN);}
  public boolean hasEquipment(PickupEquipment gear){return !gear.optional()||(entityData.get(EQUIPMENT)&gear.bit)!=0;}
  public boolean roofLights(){return hasEquipment(PickupEquipment.ROOF_LIGHTS)&&switchOn(LIGHT_ROOF);}
  public boolean beacon(){return hasEquipment(PickupEquipment.BEACON)&&switchOn(LIGHT_BEACON);}
  public boolean plowDown(){return hasEquipment(PickupEquipment.PLOW)&&switchOn(PLOW_DOWN);}
- public boolean anyLights(){return lights()||roofLights()||beacon()||cabinLight();}
+ public boolean anyLights(){return advancedBulbs()&&VehicleLightRig.active(this)||lights()||roofLights()||beacon()||cabinLight();}
  public float ignition(float partial){return Mth.lerp(partial,previousIgnition,ignitionVisual);}
  public float plowLift(float partial){return Mth.lerp(partial,previousPlow,plowVisual);}
  public float beaconAngle(float partial){return Mth.lerp(partial,previousBeacon,beaconAngle);}
@@ -152,7 +161,8 @@ public final class PickupEntity extends Entity {
   if(driver==null||tickCount-lastInput>12)controls=0;
   if(pet() instanceof TamableAnimal t)t.setInSittingPose(true);
   boolean water=isInWater();if(water&&isUnderWater()&&driver!=null){ejectPassengers();driver=null;controls=0;}
-  boolean powered=engine()&&driver!=null&&!water;
+  if(starterTicks>0&&--starterTicks==0)entityData.set(STARTING,false);
+  boolean powered=engine()&&!starting()&&driver!=null&&!water;
   boolean movingInput=powered&&(controls&3)!=0;
   int closing=PickupRules.autoCloseMask(driver!=null,movingInput||Math.abs(speed())>.045f);for(int bit:new int[]{LEFT,RIGHT,GATE})if((closing&bit)!=0)setOpen(bit,false);
   boolean on=supported(),near=!on&&!water&&!isNoGravity()&&TerrainPose.isStepDown(supportDrop());
@@ -189,7 +199,13 @@ public final class PickupEntity extends Entity {
    entityData.set(PITCH,posePitch);entityData.set(ROLL,poseRoll);entityData.set(HEIGHT,poseHeight);
   }
   entityData.set(SPEED,physics.actualSpeed());entityData.set(BRAKE,powered&&(controls&2)!=0&&physics.actualSpeed()>=0);
-  if(anyLights())for(BlockPos p:lightPositions())if(level().hasChunkAt(p)&&level().getBlockState(p).isAir()){
+  // Match the exact snow surface used by the vehicle physics, including seasonal snow tags.
+  entityData.set(ON_SNOW,follow&&snow&&!water);
+  int shift=audioState.update(powered,physics.actualSpeed(),controls);
+  entityData.set(DRIVE_GEAR,audioState.direction());
+  if(shift!=0)level().playSound(null,getX(),getY()+1,getZ(),Skiing.PICKUP_SHIFT.get(),SoundSource.NEUTRAL,.78f,1f);
+  if(advancedBulbs()){if(anyLights())VehicleLightRig.install(this,advancedLights.levels(this));else advancedLights.levels(this);}
+  else if(anyLights())for(BlockPos p:lightPositions())if(level().hasChunkAt(p)&&level().getBlockState(p).isAir()){
    int intensity=cabinLight()&&p.equals(cabinLampPos())?6:15;
    level().setBlock(p,Skiing.SNOWMOBILE_LIGHT.get().defaultBlockState().setValue(SnowmobileLightBlock.LEVEL,intensity),Block.UPDATE_ALL);
   }
@@ -208,7 +224,13 @@ public final class PickupEntity extends Entity {
    if(net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(level(),player.gameMode.getGameModeForPlayer(),player,pos)!=-1)level().destroyBlock(pos,false,player);
   }
  }
+ public int lightLevelAt(BlockPos pos){
+  if(!anyLights())return 0;
+  if(advancedBulbs())return advancedLights.levels(this).getOrDefault(pos,0);
+  return lightPositions().contains(pos)?(cabinLight()&&pos.equals(cabinLampPos())?6:15):0;
+ }
  public Set<BlockPos> lightPositions(){
+  if(advancedBulbs())return advancedLights.levels(this).keySet();
   Set<BlockPos> result=new HashSet<>();float yaw=(float)-Math.toRadians(getYRot());
   if(lights())for(double z:new double[]{2.1,4,6.1,8.3,10.2})for(double x:new double[]{-.7,.7})lightAt(result,new Vec3(x,.85+height(1),z),yaw);
   if(roofLights())for(double z:new double[]{2.5,5,7.5,10,12.5})for(double x:new double[]{-1.6,0,1.6})lightAt(result,new Vec3(x,1.85+height(1),z),yaw);
@@ -245,6 +267,7 @@ public final class PickupEntity extends Entity {
  @Override public ItemStack getPickResult(){return asItem();}
  public InteractionResult interactPart(Player p,int part){
   if(p.isSpectator())return InteractionResult.PASS;
+  InteractionResult workshop=VehicleWorkshop.interact(p,this);if(workshop!=InteractionResult.PASS)return workshop;
   // Occupants may interact with either real hinged door, including the open panel, from inside.
   if(p.getVehicle()==this&&PickupPicking.isInteriorDoor(part)){
    if(level().isClientSide)return InteractionResult.SUCCESS;
@@ -260,10 +283,12 @@ public final class PickupEntity extends Entity {
    if(level().isClientSide)return InteractionResult.SUCCESS;
    if(tickCount-lastCockpitUse<4)return InteractionResult.CONSUME;
    lastCockpitUse=tickCount;
+   if(part==PickupPicking.HORN){level().playSound(null,getX(),getY()+1.1,getZ(),Skiing.PICKUP_HORN.get(),SoundSource.NEUTRAL,1.35f,1f);return InteractionResult.CONSUME;}
    if(part==PickupPicking.TOW_BUTTON){towing.toggle(p);return InteractionResult.CONSUME;}
    if(part==PickupPicking.CABIN_LIGHT){entityData.set(SWITCHES,entityData.get(SWITCHES)^32);return InteractionResult.CONSUME;}
    if(part==PickupPicking.IGNITION){
     boolean on=!engine();entityData.set(ENGINE,on);
+    starterTicks=on?VehicleAudioState.START_TICKS:0;entityData.set(STARTING,on);audioState.reset();entityData.set(DRIVE_GEAR,0);
     level().playSound(null,blockPosition(),(on?Skiing.PICKUP_START:Skiing.PICKUP_STOP).get(),SoundSource.NEUTRAL,.8f,1f);
     p.displayClientMessage(Component.literal(on?"Engine started":"Engine stopped"),true);
    }else{
@@ -331,7 +356,7 @@ public final class PickupEntity extends Entity {
     }
    }
    if(p.isShiftKeyDown()&&p.getMainHandItem().isEmpty()&&!isVehicle()&&!towing.linked()&&cargo.isEmpty()&&roof.isEmpty()&&p.mayBuild()){
-    ItemStack s=asItem();if(!p.addItem(s))p.drop(s,false);for(PickupEquipment installed:PickupEquipment.values())if(installed.optional()&&hasEquipment(installed)){ItemStack item=new ItemStack(installed.item());if(!p.addItem(item))p.drop(item,false);}discard();return InteractionResult.CONSUME;
+    upgrades.returnTo(p);ItemStack s=asItem();if(!p.addItem(s))p.drop(s,false);for(PickupEquipment installed:PickupEquipment.values())if(installed.optional()&&hasEquipment(installed)){ItemStack item=new ItemStack(installed.item());if(!p.addItem(item))p.drop(item,false);}discard();return InteractionResult.CONSUME;
    }
    if(!open(LEFT)&&!open(RIGHT)){p.displayClientMessage(Component.literal("Open a door first, then click inside the cabin."),true);return InteractionResult.CONSUME;}
    if(getPassengers().size()<2&&p.startRiding(this)){setOpen(GATE,false);p.displayClientMessage(Component.literal("Right-click ignition / door handles • W/S: drive/reverse • A/D: steer • Shift: exit"),true);}
@@ -352,7 +377,7 @@ public final class PickupEntity extends Entity {
   if(s.getEntity() instanceof Player p&&!p.mayBuild())return false;
   damage+=amount;if(damage>=30||s.getEntity() instanceof Player p&&p.getAbilities().instabuild){
    ejectPassengers();towing.detach();Containers.dropContents(level(),this,cargo);Containers.dropContents(level(),this,roof);
-   if(level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)&&!(s.getEntity() instanceof Player p&&p.getAbilities().instabuild)){spawnAtLocation(asItem());for(PickupEquipment gear:PickupEquipment.values())if(gear.optional()&&hasEquipment(gear))spawnAtLocation(new ItemStack(gear.item()));}discard();
+   if(level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)&&!(s.getEntity() instanceof Player p&&p.getAbilities().instabuild)){upgrades.dropAt(this);spawnAtLocation(asItem());for(PickupEquipment gear:PickupEquipment.values())if(gear.optional()&&hasEquipment(gear))spawnAtLocation(new ItemStack(gear.item()));}discard();
   }return true;
  }
  private void clearUnavailableSwitches(){
@@ -363,7 +388,7 @@ public final class PickupEntity extends Entity {
   entityData.set(SWITCHES,entityData.get(SWITCHES)&(bits|32));
  }
  @Override protected void addAdditionalSaveData(CompoundTag t){
-  towing.save(t);t.putString("Decals",decals());t.putInt("Livery",livery());t.putInt("LiveryTint",liveryTint());t.putInt("SeatTint",seatTint());t.putInt("Grime",grime());
+  towing.save(t);upgrades.save(t);t.putString("Decals",decals());t.putInt("Livery",livery());t.putInt("LiveryTint",liveryTint());t.putInt("SeatTint",seatTint());t.putInt("Grime",grime());
   if(petPassenger!=null){t.putUUID("PetPassenger",petPassenger);if(petLoader!=null)t.putUUID("PetLoader",petLoader);t.putBoolean("PetWasOrdered",petWasOrdered);t.putBoolean("PetWasSitting",petWasSitting);}
   t.putInt("Equipment",entityData.get(EQUIPMENT));
   t.putBoolean("Engine",engine());t.putInt("Switches",entityData.get(SWITCHES));
@@ -371,7 +396,7 @@ public final class PickupEntity extends Entity {
   ListTag list=new ListTag();for(int i=0;i<CARGO_SIZE;i++)if(!cargo.getItem(i).isEmpty()){CompoundTag q=new CompoundTag();q.putInt("Slot",i);cargo.getItem(i).save(q);list.add(q);}t.put("Cargo",list);t.put("Roof",CargoMenu.save(roof));
  }
  @Override protected void readAdditionalSaveData(CompoundTag t){
-  towing.load(t);entityData.set(DECALS,t.contains("Decals")?LiveryDesign.valid(t.getString("Decals")):LiveryDesign.migrate(t.getInt("Livery"),t.getInt("LiveryTint")));entityData.set(LIVERY,Mth.clamp(t.getInt("Livery"),0,LiveryTool.PATTERNS.length-1));entityData.set(LIVERY_TINT,t.getInt("LiveryTint")&15);entityData.set(SEAT_TINT,t.contains("SeatTint")?Mth.clamp(t.getInt("SeatTint"),-1,15):-1);entityData.set(GRIME,t.getInt("Grime")&0xffffff);
+  towing.load(t);upgrades.load(t);entityData.set(DECALS,t.contains("Decals")?LiveryDesign.valid(t.getString("Decals")):LiveryDesign.migrate(t.getInt("Livery"),t.getInt("LiveryTint")));entityData.set(LIVERY,Mth.clamp(t.getInt("Livery"),0,LiveryTool.PATTERNS.length-1));entityData.set(LIVERY_TINT,t.getInt("LiveryTint")&15);entityData.set(SEAT_TINT,t.contains("SeatTint")?Mth.clamp(t.getInt("SeatTint"),-1,15):-1);entityData.set(GRIME,t.getInt("Grime")&0xffffff);
   if(t.hasUUID("PetPassenger")){petPassenger=t.getUUID("PetPassenger");petLoader=t.hasUUID("PetLoader")?t.getUUID("PetLoader"):null;petWasOrdered=t.getBoolean("PetWasOrdered");petWasSitting=t.getBoolean("PetWasSitting");}
   // Previously placed 0.1.14 trucks already owned all of these visible parts.
   entityData.set(EQUIPMENT,t.contains("Equipment")?t.getInt("Equipment")&PickupEquipment.OPTIONAL:PickupEquipment.OPTIONAL&~PickupEquipment.RACK.bit);

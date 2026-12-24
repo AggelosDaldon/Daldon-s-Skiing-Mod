@@ -23,6 +23,8 @@ jobs:
           java -cp /tmp/ski-test com.daldon.skiing.PickupRulesTest
           java -cp /tmp/ski-test com.daldon.skiing.VintageRulesTest
           java -cp /tmp/ski-test com.daldon.skiing.LiveryDesignTest
+          javac -d /tmp/ski-test src/main/java/com/daldon/skiing/VehicleAudioState.java tools/VehicleAudioStateTest.java
+          java -cp /tmp/ski-test VehicleAudioStateTest
       - run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:

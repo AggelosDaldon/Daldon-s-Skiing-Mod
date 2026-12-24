@@ -5,9 +5,9 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 public final class VintagePicking {
  private VintagePicking(){}
- public static final int CABIN=8,BODY=9,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36,SWITCH_5=37,TOW_BUTTON=38,CABIN_LIGHT=39;
+ public static final int CABIN=8,BODY=9,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36,SWITCH_5=37,TOW_BUTTON=38,CABIN_LIGHT=39,HORN=46;
  public static boolean isInteriorDoor(int part){return part==VintageEntity.LEFT||part==VintageEntity.RIGHT;}
- public static boolean isCockpit(int part){return part>=IGNITION&&part<=CABIN_LIGHT;}
+ public static boolean isCockpit(int part){return part>=IGNITION&&part<=CABIN_LIGHT||part==HORN;}
  public record Selection(VintageEntity entity,int part,double distance){}
  /** Exact local four-times model grid, including the chassis inclination. */
  private static Vec3 model(VintageEntity e,Vec3 p){
@@ -33,6 +33,7 @@ public final class VintagePicking {
    double reach=3.35;Vec3 eye=p.getEyePosition(),end=eye.add(p.getViewVector(1).scale(reach));
    Vec3 a=model(truck,eye),b=model(truck,end);Selection best=null;
    if(truck.driver()==p){
+    best=volume(best,truck,HORN,a,b,new AABB(-7.5,19.5,-6.2,-5.5,21.5,-5.0),reach);
     best=volume(best,truck,IGNITION,a,b,new AABB(-3.25,18.7,-8,-1,21,-4.8),reach);
     for(int i=0;i<5;i++){double x=-4.5+i*3;
      best=volume(best,truck,SWITCH_1+i,a,b,new AABB(x-1,38.0,-10,x+1,42,-7),reach);

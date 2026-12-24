@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.daldon.skiing.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "daldonsskiing.refmap.json",
+  "client": [
+    "FlashierVehicleLightMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

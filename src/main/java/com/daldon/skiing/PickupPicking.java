@@ -5,9 +5,9 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 public final class PickupPicking {
  private PickupPicking(){}
- public static final int CABIN=8,BODY=9,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36,TOW_BUTTON=37,CABIN_LIGHT=38;
+ public static final int CABIN=8,BODY=9,BED=16,IGNITION=32,SWITCH_1=33,SWITCH_2=34,SWITCH_3=35,SWITCH_4=36,TOW_BUTTON=37,CABIN_LIGHT=38,HORN=46;
  public static boolean isInteriorDoor(int part){return part==PickupEntity.LEFT||part==PickupEntity.RIGHT;}
- public static boolean isCockpit(int part){return part>=IGNITION&&part<=CABIN_LIGHT;}
+ public static boolean isCockpit(int part){return part>=IGNITION&&part<=CABIN_LIGHT||part==HORN;}
  public record Selection(PickupEntity entity,int part,double distance){}
  /** Exact local four-times model grid, including the chassis inclination. */
  private static Vec3 model(PickupEntity e,Vec3 p){
@@ -33,6 +33,7 @@ public final class PickupPicking {
    double reach=3.35;Vec3 eye=p.getEyePosition(),end=eye.add(p.getViewVector(1).scale(reach));
    Vec3 a=model(truck,eye),b=model(truck,end);Selection best=null;
    if(truck.driver()==p){
+    best=volume(best,truck,HORN,a,b,new AABB(-33,-90,-27,-25,-82,-23),reach);
     best=volume(best,truck,IGNITION,a,b,new AABB(-18,-83,-37,-9,-74,-25),reach);
     for(int i=0;i<4;i++){double x=-18+i*12;
      best=volume(best,truck,SWITCH_1+i,a,b,new AABB(x-4,-147,-39,x+4,-137,-27),reach);

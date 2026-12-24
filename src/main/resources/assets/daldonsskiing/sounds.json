@@ -141,5 +141,95 @@
         "attenuation_distance": 32
       }
     ]
+  },
+  "pickup_idle": {
+    "subtitle": "subtitles.daldonsskiing.pickup_idle",
+    "sounds": [
+      {
+        "name": "daldonsskiing:pickup/idle",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "pickup_running": {
+    "subtitle": "subtitles.daldonsskiing.pickup_running",
+    "sounds": [
+      {
+        "name": "daldonsskiing:pickup/running",
+        "stream": false,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "pickup_accel": {
+    "subtitle": "subtitles.daldonsskiing.pickup_accel",
+    "sounds": [
+      {
+        "name": "daldonsskiing:pickup/accel",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "pickup_shift": {
+    "subtitle": "subtitles.daldonsskiing.pickup_shift",
+    "sounds": [
+      {
+        "name": "daldonsskiing:pickup/shift",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "pickup_reverse": {
+    "subtitle": "subtitles.daldonsskiing.pickup_reverse",
+    "sounds": [
+      {
+        "name": "daldonsskiing:pickup/reverse",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "pickup_snow": {
+    "subtitle": "subtitles.daldonsskiing.pickup_snow",
+    "sounds": [
+      {
+        "name": "daldonsskiing:pickup/snow",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "pickup_interior": {
+    "subtitle": "subtitles.daldonsskiing.pickup_interior",
+    "sounds": [
+      {
+        "name": "daldonsskiing:pickup/interior",
+        "stream": false,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "pickup_falling_snow": {
+    "subtitle": "subtitles.daldonsskiing.pickup_falling_snow",
+    "sounds": [
+      {
+        "name": "daldonsskiing:pickup/falling_snow",
+        "stream": false,
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "pickup_horn": {
+    "subtitle": "subtitles.daldonsskiing.pickup_horn",
+    "sounds": [
+      {
+        "name": "daldonsskiing:pickup/horn",
+        "stream": false,
+        "attenuation_distance": 48
+      }
+    ]
   }
 }

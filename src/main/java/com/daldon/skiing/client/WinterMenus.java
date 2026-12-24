@@ -13,7 +13,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import java.util.*;
 @Mod.EventBusSubscriber(modid=Skiing.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class WinterMenus {
- @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){e.enqueueWork(()->{net.minecraft.client.gui.screens.MenuScreens.register(Skiing.VINTAGE_MENU.get(),VintageCargoScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.PICKUP_MENU.get(),PickupScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.CARGO_MENU.get(),CargoScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.VENDOR_MENU.get(),Vendor::new);});}
+ @SubscribeEvent public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e){e.enqueueWork(()->{net.minecraft.client.gui.screens.MenuScreens.register(Skiing.VINTAGE_MENU.get(),VintageCargoScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.PICKUP_MENU.get(),PickupScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.CARGO_MENU.get(),CargoScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.VENDOR_MENU.get(),Vendor::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.RESPRAY_MENU.get(),ResprayScreen::new);net.minecraft.client.gui.screens.MenuScreens.register(Skiing.MECHANICS_MENU.get(),MechanicsScreen::new);});}
  static final class Vendor extends AbstractContainerScreen<VendorMenu>{
   private EditBox search;int page=0,category=0;List<Integer> filtered=new ArrayList<>();final List<Button> buys=new ArrayList<>();
   Vendor(VendorMenu m,Inventory i,Component c){super(m,i,c);imageWidth=260;imageHeight=240;}

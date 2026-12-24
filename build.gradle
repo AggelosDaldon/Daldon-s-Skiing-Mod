@@ -7,9 +7,9 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 apply plugin: 'org.spongepowered.mixin'
-mixin { add sourceSets.main, 'daldonsskiing.refmap.json'; config 'daldonsskiing.mixins.json' }
+mixin { add sourceSets.main, 'daldonsskiing.refmap.json'; config 'daldonsskiing.mixins.json'; config 'daldonsskiing.flashier.mixins.json' }
 group = 'com.daldon.skiing'
-version = '0.1.24'
+version = '0.1.25'
 base { archivesName = 'Daldons-Skiing-1.20.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft {
@@ -24,7 +24,7 @@ dependencies { minecraft 'net.minecraftforge:forge:1.20.1-47.4.0'; annotationPro
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 jar.finalizedBy('reobfJar')
 
-jar { manifest { attributes 'MixinConfigs': 'daldonsskiing.mixins.json' } }
+jar { manifest { attributes 'MixinConfigs': 'daldonsskiing.mixins.json,daldonsskiing.flashier.mixins.json' } }
 
 
 
