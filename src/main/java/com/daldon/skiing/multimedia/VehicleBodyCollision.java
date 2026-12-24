@@ -13,7 +13,14 @@ public final class VehicleBodyCollision {
  private static final List<VoxelShape> SLED=List.of(Shapes.box(-.56,.04,-1.64,.56,.67,1.63),Shapes.box(-.44,.65,-.3,.44,1.03,1.21),Shapes.box(-.69,.035,.43,-.37,.28,1.78),Shapes.box(.37,.035,.43,.69,.28,1.78));
  private static final List<VoxelShape> CARRIER=List.of(Shapes.box(-.84,.12,-1.79,.84,.59,2.30));
  private static final List<VoxelShape> TRAILER=List.of(Shapes.box(-.82,.12,-1.1,.82,.62,1.27));
- private static List<VoxelShape> body(Entity v){return v instanceof PickupEntity?PICKUP:v instanceof VintageEntity?JEEP:v instanceof SnowmobileEntity?SLED:v instanceof SnowTrailer t?t.carrier()?CARRIER:TRAILER:List.of();}
+ // The cab roof, glass and closed doors are separate physical panels, allowing normal seat access.
+ private static List<VoxelShape> body(Entity v){
+  if(v instanceof PickupEntity p){List<VoxelShape> shapes=new ArrayList<>(PICKUP);shapes.add(Shapes.box(-.92,2.32,-.61,.92,2.47,.84));shapes.add(Shapes.box(-.88,1.39,.76,.88,2.32,.83));shapes.add(Shapes.box(-.88,1.40,-.62,.88,2.32,-.54));
+   if(!p.open(1))shapes.add(Shapes.box(.86,.87,-.50,1.01,2.33,.74));if(!p.open(2))shapes.add(Shapes.box(-1.01,.87,-.50,-.86,2.33,.74));
+   if(!MultimediaState.of(p).installed(MultimediaState.Feature.CAMPER)){shapes.add(Shapes.box(-.99,1.04,-2.05,-.82,1.40,-.60));shapes.add(Shapes.box(.82,1.04,-2.05,.99,1.40,-.60));if(!p.open(4))shapes.add(Shapes.box(-.84,1.04,-2.13,.84,1.42,-2.02));}return shapes;}
+  if(v instanceof VintageEntity p){List<VoxelShape> shapes=new ArrayList<>(JEEP);shapes.add(Shapes.box(-.92,2.55,-1.62,.92,2.73,.79));shapes.add(Shapes.box(-.84,1.45,.66,.84,2.57,.79));shapes.add(Shapes.box(-.93,1.0,-1.57,-.82,2.54,-.48));shapes.add(Shapes.box(.82,1.0,-1.57,.93,2.54,-.48));
+   if(!p.open(1))shapes.add(Shapes.box(.83,1.0,-.47,.96,2.60,.65));if(!p.open(2))shapes.add(Shapes.box(-.96,1.0,-.47,-.83,2.60,.65));if(!p.open(4))shapes.add(Shapes.box(-.82,1.02,-1.71,.82,2.45,-1.6));return shapes;}
+  return v instanceof SnowmobileEntity?SLED:v instanceof SnowTrailer t?t.carrier()?CARRIER:TRAILER:List.of();}
  private static boolean vehicle(Entity e){return e instanceof PickupEntity||e instanceof VintageEntity||e instanceof SnowmobileEntity||e instanceof SnowTrailer;}
  private static double height(Entity e){return e instanceof PickupEntity p?p.height(1):e instanceof VintageEntity v?v.height(1):e instanceof SnowmobileEntity s?s.terrainHeight(1):0;}
  public static Vec3 move(LivingEntity p,Vec3 motion){if(p.isPassenger()||p.isSpectator()||p instanceof Player player&&player.getAbilities().flying)return motion;
@@ -27,6 +34,8 @@ public final class VehicleBodyCollision {
    if(speed>.11){float damage=(float)Math.min(14,2+speed*10);if(mob.hurt(driver==null?car.damageSources().generic():car.damageSources().playerAttack(driver),damage))mob.setDeltaMovement(mob.getDeltaMovement().add(outward.scale(Math.min(1.05,.28+speed))).add(0,.18,0));}
    // Push even at crawling speed rather than leave a mob embedded in the chassis.
    mob.setDeltaMovement(mob.getDeltaMovement().add(outward.scale(Math.min(.56,.12+speed))).add(0,.08,0));mob.hasImpulse=true;
+   // Resolve any remaining overlap before the next tick, without pushing through world blocks.
+   double sideGap=half+r-Math.abs(local.x),foreGap=front+r-local.z,aftGap=local.z+back+r;if(sideGap>0&&foreGap>0&&aftGap>0){Vec3 exit=sideGap<=Math.min(foreGap,aftGap)?new Vec3(Math.copySign(sideGap+.03,local.x==0?1:local.x),0,0):foreGap<aftGap?new Vec3(0,0,foreGap+.03):new Vec3(0,0,-aftGap-.03);mob.move(MoverType.SELF,exit.yRot((float)-Math.toRadians(car.getYRot())));}
   }
  }
  private VehicleBodyCollision(){}

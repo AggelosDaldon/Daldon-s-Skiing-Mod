@@ -17,9 +17,13 @@ public final class MultimediaScreen extends AbstractContainerScreen<MultimediaMe
  private void click(){net.minecraft.client.Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK,1.25f));}
  private void page(MultimediaState.Page p){if(p==MultimediaState.Page.WEATHER&&!s().installed(MultimediaState.Feature.ANTENNA))return;if(p!=MultimediaState.Page.GPS){editing=false;library=false;draft.clear();}command(0,p.ordinal(),null);}
  private boolean gps(){return s()!=null&&s().displayedPage()==MultimediaState.Page.GPS;}
- @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){if(s()==null)return;g.pose().pushPose();g.pose().translate(leftPos,topPos,0);MultimediaView.render(g,s(),viewport,draft,editing);g.fill(0,216,360,242,0xff10191a);
-  if(gps()){
+ public boolean displays(net.minecraft.world.entity.Entity car){return s()!=null&&s().vehicle()==car;}
+ /** Render the same logical display, including the driver's current map viewport and route draft. */
+ public void renderDashboard(GuiGraphics g){if(s()==null)return;MultimediaView.render(g,s(),viewport,draft,editing);if(gps()){
    if(library){var routes=s().routes();g.fill(14,32,346,164,0xff122121);g.drawString(font,"SAVED ROUTES",22,39,0xffecf2e8,false);for(int i=0;i<Math.min(routes.size(),6);i++){int first=Math.max(0,Math.min(selected-5,routes.size()-6));var r=routes.get(first+i);g.fill(20,54+i*16,338,69+i*16,first+i==selected?0xff49625b:0xff243733);g.drawString(font,font.plainSubstrByWidth(r.name(),175),25,58+i*16,0xffedf1ea,false);g.drawString(font,first+i==s().activeIndex()?"ACTIVE":"",273,58+i*16,0xffffbf56,false);}}
+  }}
+ @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){if(s()==null)return;g.pose().pushPose();g.pose().translate(leftPos,topPos,0);renderDashboard(g);g.fill(0,216,360,242,0xff10191a);
+  if(gps()){
    String[] toolbar=library?new String[]{"Close","Activate","Delete","Stop"}:editing?new String[]{"","Undo","Save","Cancel"}:new String[]{"New route","Saved routes","Center","Stop"};int[] xs={8,145,218,292};for(int i=0;i<4;i++){if(toolbar[i].isEmpty())continue;g.fillGradient(xs[i],220,i==0?137:xs[i]+63,237,0xff3c5355,0xff243538);g.renderOutline(xs[i],220,(i==0?137:xs[i]+63)-xs[i],17,0xff57706d);g.drawString(font,toolbar[i],xs[i]+5,225,i==0&&!editing&&!library&&!MapSources.ready()?0xff71817a:0xffdce7df,false);}
   }g.pose().popPose();name.setVisible(gps()&&editing&&!library);
  }

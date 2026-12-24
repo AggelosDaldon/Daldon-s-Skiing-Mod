@@ -40,7 +40,7 @@ public final class DashboardTexture {
    var model=RenderSystem.getModelViewStack();model.pushPose();pushed=true;model.setIdentity();model.translate(0,0,-2000);RenderSystem.applyModelViewMatrix();
    target.clear(Minecraft.ON_OSX);target.bindWrite(true);RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0,MultimediaView.WIDTH,MultimediaView.HEIGHT,0,1000,3000),VertexSorting.ORTHOGRAPHIC_Z);
    RenderSystem.disableDepthTest();RenderSystem.disableScissor();drawing=true;GuiGraphics g=new GuiGraphics(mc,MultiBufferSource.immediate(new BufferBuilder(2048)));
-   MultimediaView.render(g,s,new MultimediaView.Viewport(car.getX(),car.getZ(),.65),List.of(),false);g.flush();drawing=false;
+   if(mc.screen instanceof MultimediaScreen screen&&screen.displays(car))screen.renderDashboard(g);else MultimediaView.render(g,s,new MultimediaView.Viewport(car.getX(),car.getZ(),.65),List.of(),false);g.flush();drawing=false;
    RenderSystem.bindTexture(texture.getId());GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D,0,0,0,0,0,MultimediaView.WIDTH,MultimediaView.HEIGHT);displayed=car;
   }catch(RuntimeException|LinkageError failure){disabled=true;displayed=null;com.mojang.logging.LogUtils.getLogger().warn("Dashboard render disabled for this world",failure);}
   finally{drawing=false;RenderSystem.disableScissor();if(pushed){RenderSystem.getModelViewStack().popPose();RenderSystem.applyModelViewMatrix();}if(saved)RenderSystem.restoreProjectionMatrix();mc.getMainRenderTarget().bindWrite(true);RenderSystem.enableDepthTest();RenderSystem.setShaderColor(1,1,1,1);}
