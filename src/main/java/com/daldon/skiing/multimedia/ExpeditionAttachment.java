@@ -24,8 +24,8 @@ public final class ExpeditionAttachment extends Item {
  }
  public static boolean remove(Player p,Entity car,MultimediaState.Feature feature){MultimediaState s=MultimediaState.of(car);if(s==null||!s.installed(feature)||p.isPassenger()||!p.mayBuild()||Math.abs(VehicleWorkshop.speed(car))>.05||!p.getMainHandItem().is(Skiing.ATTACHMENT_TOOL.get()))return false;
   // Final model-specific terminal/storage/occupant checks are deliberately mandatory before removal of living modules.
-  if(feature==MultimediaState.Feature.CAMPER||feature==MultimediaState.Feature.ROOF_TENT){if(!s.modules.empty(feature)||s.tentDeployed()||car.isVehicle()||car instanceof PickupEntity truck&&truck.towing.linked())return false;}
-  ItemStack result=new ItemStack(Skiing.EXPEDITION_ATTACHMENTS.get(feature).get());if(!p.addItem(result)){message(p,"Make room in your inventory first.");return false;}return s.setInstalled(feature,false);
+  if(feature==MultimediaState.Feature.CAMPER||feature==MultimediaState.Feature.ROOF_TENT){if(!s.modules.empty(feature)||s.tentDeployed()||ModuleCollision.anyInside(car,feature==MultimediaState.Feature.ROOF_TENT)||ModuleSleep.occupied(car)||car.isVehicle()||car instanceof PickupEntity truck&&truck.towing.linked())return false;}
+  ItemStack result=new ItemStack(Skiing.EXPEDITION_ATTACHMENTS.get(feature).get());if(!p.addItem(result)){message(p,"Make room in your inventory first.");return false;}boolean removed=s.setInstalled(feature,false);if(removed&&(feature==MultimediaState.Feature.CAMPER||feature==MultimediaState.Feature.ROOF_TENT))s.terminals.unlink(feature==MultimediaState.Feature.CAMPER?VehicleTerminals.Slot.CAMPER:VehicleTerminals.Slot.ROOF_TENT);return removed;
  }
  private static void message(Player p,String message){p.displayClientMessage(Component.literal(message),true);}
 }

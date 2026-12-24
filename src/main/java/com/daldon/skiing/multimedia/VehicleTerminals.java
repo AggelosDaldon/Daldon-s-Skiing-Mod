@@ -25,6 +25,7 @@ public final class VehicleTerminals {
   }catch(ReflectiveOperationException|RuntimeException|LinkageError e){message(player,"Storage bridge unavailable.");}
  }
  private static void message(ServerPlayer p,String s){p.displayClientMessage(Component.literal(s),true);}
+ public void unlink(Slot slot){if(!car.level().isClientSide)links.remove(slot.name());}
  public void save(CompoundTag t){t.put("VehicleTerminals",links.copy());}
  public void load(CompoundTag t){links=t.getCompound("VehicleTerminals").copy();}
 }

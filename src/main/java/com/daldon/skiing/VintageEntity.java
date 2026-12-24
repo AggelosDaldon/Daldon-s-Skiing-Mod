@@ -231,14 +231,16 @@ public final class VintageEntity extends Entity {
   if(!anyLights())return 0;
   return lightPositions().contains(pos)?15:0;
  }
+ private int lightCacheTick=-1;private Vec3 lightCachePosition;private float lightCacheYaw;private int lightCacheMask;private Set<BlockPos> lightCache=Set.of();
  public Set<BlockPos> lightPositions(){
+  int mask=(lights()?1:0)|(roofLights()?2:0)|(multimedia.flag(com.daldon.skiing.multimedia.MultimediaState.EXTERIOR_LIGHT)?4:0);if(lightCacheTick==tickCount&&position().equals(lightCachePosition)&&getYRot()==lightCacheYaw&&mask==lightCacheMask)return lightCache;
   Set<BlockPos> result=new HashSet<>();float yaw=(float)-Math.toRadians(getYRot());
   if(lights())for(double z:new double[]{2.1,4,6.1,8.3,10.2})for(double x:new double[]{-.7,.7})lightAt(result,new Vec3(x,.85+height(1),z),yaw);
   if(roofLights())for(double z:new double[]{2.5,5,7.5,10,12.5})for(double x:new double[]{-1.6,0,1.6})lightAt(result,new Vec3(x,1.85+height(1),z),yaw);
   if(beacon())for(double z:new double[]{-2.6,-4.8,-7.0,-9.5,-11.5})for(double x:new double[]{-1.25,0,1.25})lightAt(result,new Vec3(x,1.7+height(1),z),yaw);
   
 
-  return result;
+  lightCacheTick=tickCount;lightCachePosition=position();lightCacheYaw=getYRot();lightCacheMask=mask;lightCache=Set.copyOf(result);return lightCache;
  }
  private void lightAt(Set<BlockPos> result,Vec3 local,float yaw){
   BlockPos base=BlockPos.containing(position().add(local.yRot(yaw)));

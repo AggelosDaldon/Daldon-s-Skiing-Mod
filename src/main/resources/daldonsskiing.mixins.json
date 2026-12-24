@@ -12,7 +12,8 @@
   "client": [
     "SnowmobileRiderMixin",
     "ParticleEngineMixin",
-    "CabinWeatherMixin"
+    "CabinWeatherMixin",
+    "InteriorLightMixin"
   ],
   "injectors": {
     "defaultRequire": 1

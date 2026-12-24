@@ -30,3 +30,6 @@ jobs:
         with:
           name: Daldons-Skiing-1.20.1
           path: build/libs/*.jar
+      - name: Forge server integration tests
+        timeout-minutes: 8
+        run: gradle runGameTestServer --no-daemon

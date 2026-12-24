@@ -89,3 +89,25 @@ if (!project.hasProperty('skipJourneyMapApis') && !project.hasProperty('journeyM
         compileOnly('info.journeymap:journeymap-api:1.20-1.9-SNAPSHOT') { changing = true }
     }
 }
+
+minecraft.runs {
+    gameTestServer {
+        workingDirectory project.file('run-gametest')
+        property 'forge.enabledGameTestNamespaces', 'daldonsskiing'
+        mods { daldonsskiing { source sourceSets.main } }
+    }
+}
+def compatTestStructure = layout.buildDirectory.file('generated/gametest/compat_empty.nbt')
+tasks.register('decodeCompatTestStructure') {
+    inputs.file('tools/compat_empty.nbt.b64')
+    outputs.file(compatTestStructure)
+    doLast {
+        def f = compatTestStructure.get().asFile
+        f.parentFile.mkdirs()
+        f.bytes = Base64.decoder.decode(file('tools/compat_empty.nbt.b64').text.trim())
+    }
+}
+tasks.named('processResources') {
+    dependsOn 'decodeCompatTestStructure'
+    from(compatTestStructure) { into 'data/daldonsskiing/structures' }
+}
