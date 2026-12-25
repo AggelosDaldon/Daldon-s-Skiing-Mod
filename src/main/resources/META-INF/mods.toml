@@ -3,7 +3,7 @@ loaderVersion="[47,48)"
 license="All Rights Reserved"
 [[mods]]
 modId="daldonsskiing"
-version="0.1.35-dev"
+version="0.1.36-dev"
 displayName="Daldon's Skiing"
 authors="AggelosDaldon"
 description='''Winter transport and mountain sports.'''

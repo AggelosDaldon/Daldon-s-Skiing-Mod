@@ -32,6 +32,11 @@ public final class CableControlMenu extends AbstractContainerMenu {
  public int car(int index,int field){return data.get(3+nodes.size()*3+index*CAR_FIELDS+field);}
  @Override public boolean stillValid(Player p){return p.distanceToSqr(pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5)<64&&(p.level().getBlockState(pos).is(Skiing.CONTROLLER.get())||p.level().getBlockState(pos).is(Skiing.DISPLAY.get()));}
  @Override public ItemStack quickMoveStack(Player p,int slot){return ItemStack.EMPTY;}
+ public boolean placeOnCable(Player p,int point,int fraction){
+  if(!(p.level() instanceof ServerLevel l)||line==null||controller==null||!writable||!controller.allowed(p)||!stillValid(p)||CableRoute.get(l).find(line.id)!=line||fraction<0||fraction>1000)return false;
+  if(!CableService.spawnAt(l,line,point,fraction/1000d)){CableLinkItem.msg(p,"No free cabin space at that point.");return false;}
+  return true;
+ }
  @Override public boolean clickMenuButton(Player p,int button){
   if(!(p.level() instanceof ServerLevel l)||line==null||controller==null||!writable||!controller.allowed(p)||!stillValid(p)||CableRoute.get(l).find(line.id)!=line)return false;
   if(button>=10&&button<10+nodes.size()){selected=button-10;return true;}
@@ -43,7 +48,8 @@ public final class CableControlMenu extends AbstractContainerMenu {
   else if(button==5)line.wait[selected]=Math.min(120,line.wait[selected]+1);
   else if(button==8){if(!line.running&&line.cars.stream().noneMatch(c->l.getEntity(c.id) instanceof CableCabin cabin&&cabin.isVehicle()))line.chair=!line.chair;}
   else if(button==7)line.door[selected]=(line.door[selected]+1)%4;
-  else if(button==6){if(!CableService.spawn(l,line,selected))CableLinkItem.msg(p,"Station occupied, disabled, or cabin limit reached.");}
+  else if(button==6){if(!CableService.spawn(l,line,selected))CableLinkItem.msg(p,"No free cabin space at this anchor.");}
+  else if(button==9){if(!CableService.spawnSpaced(l,line))CableLinkItem.msg(p,"No safe gap available, or cabin limit reached.");}
   else return false;
   CableRoute.get(l).setDirty();return true;
  }

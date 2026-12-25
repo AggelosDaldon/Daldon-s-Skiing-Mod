@@ -12,7 +12,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid=Skiing.ID,value=Dist.CLIENT,bus=Mod.EventBusSubscriber.Bus.FORGE)
 public final class CablePreviewClient {
  @SubscribeEvent public static void render(RenderLevelStageEvent e){
-  if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
+  if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES)return;
   Minecraft mc=Minecraft.getInstance();if(mc.level==null||mc.player==null||!(mc.hitResult instanceof BlockHitResult hit))return;
   var stack=mc.player.getMainHandItem();if(!(stack.getItem() instanceof CableLinkItem)||!stack.hasTag())stack=mc.player.getOffhandItem();if(!(stack.getItem() instanceof CableLinkItem)||!stack.hasTag())return;
   CompoundTag tag=stack.getTag();if(!mc.level.dimension().location().toString().equals(tag.getString("Dimension")))return;var nodes=CableRoute.decode(tag.getList("Nodes",10));if(nodes.isEmpty())return;
@@ -27,8 +27,8 @@ public final class CablePreviewClient {
   // Green only when both lanes have verified clearance in loaded client chunks.
 
   Vec3 cam=e.getCamera().getPosition();var pose=e.getPoseStack();pose.pushPose();pose.translate(-cam.x,-cam.y,-cam.z);
-  var buffers=mc.renderBuffers().bufferSource();var v=buffers.getBuffer(RenderType.entityCutoutNoCull(new net.minecraft.resources.ResourceLocation("minecraft","textures/block/white_concrete.png")));
+  var buffers=mc.renderBuffers().bufferSource();var v=buffers.getBuffer(CableAnchorRenderer.TYPE);
   for(int side:new int[]{-1,1})CableAnchorRenderer.beam(v,pose.last(),CableRoute.lane(prev,start,end,side),CableRoute.lane(start,end,null,side),.054,ok?40:245,ok?225:38,ok?108:38,15728880);
-  buffers.endBatch();pose.popPose();
+  buffers.endBatch(CableAnchorRenderer.TYPE);pose.popPose();
  }
 }

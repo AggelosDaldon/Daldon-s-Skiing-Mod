@@ -21,7 +21,7 @@ public final class DistantCabins {
  private static CableVisualData.CarSnapshot previous;
  private static net.minecraft.client.multiplayer.ClientLevel world;
  @SubscribeEvent public static void render(RenderLevelStageEvent e){
-  if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES)return;
+  if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_ENTITIES)return;
   var rendered=Set.copyOf(CableCabinRenderer.RENDERED);CableCabinRenderer.RENDERED.clear();
   var mc=Minecraft.getInstance();if(mc.level!=world){active.clear();previous=null;world=mc.level;}
   var snapshot=CableVisualData.carSnapshot;if(world==null||!snapshot.dimension().equals(world.dimension().location().toString()))return;

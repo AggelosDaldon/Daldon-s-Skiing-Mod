@@ -84,14 +84,36 @@ public final class CableService {
   for(int i=0;i<nodes.size();i++){var a=(CableAnchorEntity)l.getBlockEntity(nodes.get(i).pos());a.link(id,i,i>0?nodes.get(i-1).pos():null,i+1<nodes.size()?nodes.get(i+1).pos():null,i+2<nodes.size()?nodes.get(i+2).pos():null);}
   return null;
  }
- static boolean spawn(ServerLevel l,CableRoute.Line line,int station){
-  if(line.cars.size()>=CableRoute.MAX_CABINS||station<0||station>=line.nodes.size()||!line.stops[station])return false;
-  int point=station==line.nodes.size()-1?line.nodes.size()+11:station;Vec3 p=line.floorAt(point,0);
-  for(var c:line.cars)if(Vec3.atCenterOf(c.last).distanceTo(p)<2.8)return false;
-  // Allow the line to be built even before the corridor is cleared.
+ static boolean spawn(ServerLevel l,CableRoute.Line line,int node){
+  if(node<0||node>=line.nodes.size())return false;
+  int reverse=2*line.nodes.size()+10-node;
+  int preferred=node==line.nodes.size()-1?reverse:node,other=preferred==node?reverse:node;
+  return spawnAt(l,line,preferred,0)||spawnAt(l,line,other,0);
+ }
+ static boolean spawnSpaced(ServerLevel l,CableRoute.Line line){
+  var p=line.spacedPlacement(candidate->{Vec3 pos=line.floorAt(candidate.point(),candidate.fraction());loadFootprint(l,pos);return clear(l,pos);});return p!=null&&spawnAt(l,line,p.point(),p.fraction());
+ }
+ static boolean spawnAt(ServerLevel l,CableRoute.Line line,int point,double fraction){
+  if(!line.canPlace(point,fraction))return false;
+  // Canonicalize a segment endpoint; the stop state belongs to the point reached.
+  if(fraction>=.999999){point=(point+1)%line.path.size();fraction=0;}
+  Vec3 p=line.floorAt(point,fraction);
+  boolean atStop=fraction<.000001&&line.stopAt(point);
+  // A new route still creates its first station cabin before the corridor is cleared;
+  // other placements must have space for the actual cabin, not just its hanger.
+  loadFootprint(l,p);
+  if(!line.cars.isEmpty()&&!clear(l,p))return false;
   CableCabin cabin=Skiing.CABLE_CABIN.get().create(l);if(cabin==null)return false;
-  cabin.configure(line,point);if(!l.addFreshEntity(cabin))return false;
-  var car=new CableRoute.Car(cabin.getUUID(),cabin.blockPosition(),point);car.location=station;line.cars.add(car);prepare(line,car,cabin);CableRoute.get(l).setDirty();return true;
+  cabin.configure(line,point);
+  var car=new CableRoute.Car(cabin.getUUID(),BlockPos.containing(p),point);
+  car.location=line.path.get(point).node();car.progress=(int)Math.round(fraction*1000);
+  car.canonical=true;car.parked=!line.running&&!atStop;
+  var m=car.motion;m.point=point;m.distance=line.length(point)*fraction;m.yaw=line.yaw(point);
+  m.side=line.door[car.location];m.dwell=atStop?line.wait[car.location]*20:0;
+  m.stopped=atStop||car.parked;m.door=atStop?20:0;car.inTransit=!m.stopped;
+  line.cars.add(car);cabin.applyRoutePose(line,car,true);
+  if(!l.addFreshEntity(cabin)){line.cars.remove(car);return false;}
+  car.entityLast=cabin.blockPosition();CableRoute.get(l).setDirty();return true;
  }
  static void prepare(CableRoute.Line line,CableRoute.Car car,CableCabin cabin){
   if(car.canonical)return;
@@ -104,14 +126,10 @@ public final class CableService {
  }
  static void start(ServerLevel l,CableRoute.Line line){
   line.running=true;
-  for(var car:line.cars){prepare(line,car,l.getEntity(car.id) instanceof CableCabin c?c:null);if(car.motion.stopped)car.motion.dwell=20;keepCabinChunks(l,line,car,true);}
+  for(var car:line.cars){prepare(line,car,l.getEntity(car.id) instanceof CableCabin c?c:null);if(car.parked){car.parked=false;car.motion.stopped=false;car.motion.door=0;car.inTransit=true;}else if(car.motion.stopped)car.motion.dwell=20;keepCabinChunks(l,line,car,true);}
  }
  static double gap(CableRoute.Line line,CableRoute.Car car,CableRoute.Car other){
-  var a=car.motion;var b=other.motion;
-  double g=b.distance-a.distance;
-  if(a.point==b.point&&g>0)return g;
-  int i=a.point;do{g+=line.length(i);i=(i+1)%line.path.size();}while(i!=b.point);
-  return g;
+  double g=line.offset(other)-line.offset(car);return g<0?g+line.loopLength():g;
  }
  // Terrain queries are independent of whether the car entity is loaded.
  static void loadFootprint(ServerLevel l,Vec3 p){
@@ -129,7 +147,7 @@ public final class CableService {
   double len=line.length(i);
   if(m.stopped)m.side=line.door[a.node()];
   Vec3 old=line.position(car);
-  var step=CableMotion.advance(m,new CableMotion.Segment(len,a.node()==b.node(),stop,line.wait[b.node()]*20,line.door[b.node()],line.yaw(i),line.yaw(next)),line.path.size(),line.running,line.speed,line.blocked&&!car.error,np->{
+  var step=car.parked&&!line.running?new CableMotion.Result(false,false,false):CableMotion.advance(m,new CableMotion.Segment(len,a.node()==b.node(),stop,line.wait[b.node()]*20,line.door[b.node()],line.yaw(i),line.yaw(next)),line.path.size(),line.running,line.speed,line.blocked&&!car.error,np->{
    for(var other:line.cars)if(other!=car&&gap(line,car,other)<3.05+Math.max(0,np-m.distance))return false;
    Vec3 target=line.floorAt(i,np/Math.max(.000001,len));loadFootprint(l,target);
    BlockPos hit=obstacle(l,old,target);
@@ -190,14 +208,9 @@ public final class CableService {
   if(l.getGameTime()%20==0){
    var all=new ArrayList<CableVisualData.Span>();
    for(var line:CableRoute.get(l).lines.values()){
-    for(int i=0;i<line.path.size();i++)all.add(new CableVisualData.Span(line.path.get(i).anchor(),line.path.get((i+1)%line.path.size()).anchor()));
     for(int i=0;i<line.nodes.size();i++){
-      var pos=line.nodes.get(i).pos();var prev=i==0?null:line.nodes.get(i-1).pos();var next=i+1==line.nodes.size()?null:line.nodes.get(i+1).pos();
-      Vec3 center=Vec3.atCenterOf(pos);
-      for(int side:new int[]{-1,1}){Vec3 end=CableRoute.lane(prev,pos,next,side);
-       all.add(new CableVisualData.Span(center.add(0,.35,0),end.add(0,.35,0),1));
-       all.add(new CableVisualData.Span(end.add(0,.35,0),end,2));
-      }
+     var pos=line.nodes.get(i).pos();var prev=i==0?null:line.nodes.get(i-1).pos();var next=i+1==line.nodes.size()?null:line.nodes.get(i+1).pos();var after=i+2>=line.nodes.size()?null:line.nodes.get(i+2).pos();
+     all.addAll(CableRoute.anchorSpans(prev,pos,next,after));
     }
    }
    for(ServerPlayer player:l.players()){

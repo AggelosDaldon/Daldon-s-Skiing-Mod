@@ -4,7 +4,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.*;
 import net.minecraftforge.network.simple.SimpleChannel;
 public final class SnowmobileNetwork {
-    private static final String VERSION="22";
+    private static final String VERSION="23";
     public static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(new ResourceLocation(Skiing.ID,"snowmobile"),()->VERSION,VERSION::equals,VERSION::equals);
     public record Input(int keys){}
     public record PickupAction(int entity,int part){}
@@ -15,7 +15,9 @@ public final class SnowmobileNetwork {
     public record LiverySelection(int entity,String design,int seat){}
     public record ModuleAction(int entity,int part){}
     public record MultimediaCommand(int entity,int revision,int operation,int value,net.minecraft.nbt.CompoundTag route){}
+    public record CablePlacement(int menu,int point,int fraction){}
     public static void init(){
+        CHANNEL.registerMessage(11,CablePlacement.class,(p,b)->{b.writeVarInt(p.menu());b.writeVarInt(p.point());b.writeVarInt(p.fraction());},b->new CablePlacement(b.readVarInt(),b.readVarInt(),b.readVarInt()),(p,s)->{var c=s.get();c.enqueueWork(()->{var user=c.getSender();if(user!=null&&user.containerMenu instanceof CableControlMenu m&&m.containerId==p.menu())m.placeOnCable(user,p.point(),p.fraction());});c.setPacketHandled(true);},Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(10,ModuleAction.class,(p,b)->{b.writeVarInt(p.entity());b.writeByte(p.part());},b->new ModuleAction(b.readVarInt(),b.readUnsignedByte()),(p,s)->{var c=s.get();c.enqueueWork(()->{var user=c.getSender();if(user==null)return;var selected=com.daldon.skiing.multimedia.ModulePicking.select(user);if(selected!=null&&selected.car().getId()==p.entity()&&selected.part()==p.part())com.daldon.skiing.multimedia.ModulePicking.interact(user,selected);});c.setPacketHandled(true);},Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(9,MultimediaCommand.class,(p,b)->{b.writeVarInt(p.entity());b.writeVarInt(p.revision());b.writeByte(p.operation());b.writeVarInt(p.value());b.writeNbt(p.route());},b->new MultimediaCommand(b.readVarInt(),b.readVarInt(),b.readUnsignedByte(),b.readVarInt(),b.readNbt()),(p,s)->{var c=s.get();c.enqueueWork(()->{var user=c.getSender();if(user==null)return;var state=com.daldon.skiing.multimedia.MultimediaState.of(user.level().getEntity(p.entity()));if(state!=null){if(p.operation()==7)state.updateMapView(user,p.route());else if(!state.command(user,p.revision(),p.operation(),p.value(),p.route()==null?null:com.daldon.skiing.multimedia.RoutePlan.read(p.route())))user.displayClientMessage(net.minecraft.network.chat.Component.literal("Multimedia: update rejected; check the current settings or route list."),true);}});c.setPacketHandled(true);},Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(8,PetSeatSync.class,(p,b)->{b.writeVarInt(p.vehicle());b.writeVarInt(p.dog());b.writeUUID(p.uuid());},
