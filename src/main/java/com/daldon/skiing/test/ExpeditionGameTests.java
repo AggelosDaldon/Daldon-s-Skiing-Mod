@@ -75,4 +75,20 @@ public final class ExpeditionGameTests{
   }
   h.succeed();
  }
+ @GameTest(template="compat_empty",timeoutTicks=40)
+ public static void shelterAndChanger(GameTestHelper h){
+  var truck=Skiing.PICKUP_ENTITY.get().create(h.getLevel());var s=truck.multimedia;
+  s.setInstalled(MultimediaState.Feature.ROOF_TENT,true);s.setAttachmentColor(MultimediaState.Feature.ROOF_TENT,net.minecraft.world.item.DyeColor.ORANGE.getId());
+  h.assertTrue(s.attachmentItem(MultimediaState.Feature.ROOF_TENT).getItem() instanceof ExpeditionAttachment a&&a.color==net.minecraft.world.item.DyeColor.ORANGE.getId(),"Independent tent dye");
+  var bounds=TentAccess.of(true);var q=new Vec3(0,bounds.floor()/16+.1,-.4);var d=ModuleCollision.confineTent(truck,q,new Vec3(0,0,-1),.3,1.8,false);
+  h.assertTrue(q.z+d.z>=-9.25/16+.3-1e-6,"Thin wall remains solid");
+  h.assertTrue(!s.modules.get(ModuleInventory.Compartment.SKI_RACK).canPlaceItem(0,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE)),"Rack rejects unrelated items");
+  var player=net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"ChangerTest"));player.startRiding(truck,true);
+  player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MUSIC_DISC_13));truck.cabin.clickRadio(player);
+  player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MUSIC_DISC_CAT));truck.cabin.clickRadio(player);
+  h.assertTrue(truck.cabin.discCount()==2&&truck.cabin.changeDisc(1)&&truck.cabin.disc().is(net.minecraft.world.item.Items.MUSIC_DISC_CAT),"Changer next disc");
+  var saved=new CompoundTag();s.save(saved);truck.cabin.save(saved);var clone=Skiing.PICKUP_ENTITY.get().create(h.getLevel());clone.multimedia.load(saved);clone.cabin.load(saved);
+  h.assertTrue(clone.cabin.discCount()==2&&clone.cabin.discIndex()==1&&clone.multimedia.attachmentColor(MultimediaState.Feature.ROOF_TENT)==net.minecraft.world.item.DyeColor.ORANGE.getId(),"Changer and color persist");
+  player.stopRiding();truck.discard();clone.discard();h.succeed();
+ }
 }

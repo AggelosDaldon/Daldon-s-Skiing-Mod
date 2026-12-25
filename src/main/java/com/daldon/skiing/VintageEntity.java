@@ -381,10 +381,14 @@ public final class VintageEntity extends Entity {
   fallDistance=0;for(Entity rider:getPassengers())rider.fallDistance=0;return false;
  }
  @Override public boolean hurt(DamageSource s,float amount){
+  if(s.getEntity() instanceof Player p&&p.getMainHandItem().is(Skiing.ATTACHMENT_TOOL.get())){
+   if(!level().isClientSide&&p instanceof ServerPlayer sp){var selection=com.daldon.skiing.multimedia.ModulePicking.select(p);if(selection!=null&&selection.car()==this&&selection.part()>=com.daldon.skiing.multimedia.MultimediaParts.DISPLAY&&selection.part()<=com.daldon.skiing.multimedia.MultimediaParts.CAMPER)com.daldon.skiing.multimedia.ModulePicking.interact(sp,selection);}
+   return false;
+  }
   if(WinterSafety.isFall(s)||isInvulnerableTo(s)||isRemoved())return false;if(level().isClientSide)return true;
   if(s.getEntity() instanceof Player p&&!p.mayBuild())return false;
   damage+=amount;if(damage>=30||s.getEntity() instanceof Player p&&p.getAbilities().instabuild){
-   ejectPassengers();towing.detach();cabin.drop();multimedia.modules.drop();for(var a:com.daldon.skiing.multimedia.MultimediaState.Feature.values())if(multimedia.installed(a))spawnAtLocation(Skiing.EXPEDITION_ATTACHMENTS.get(a).get());Containers.dropContents(level(),this,cargo);Containers.dropContents(level(),this,roof);Containers.dropContents(level(),this,trailer);
+   ejectPassengers();towing.detach();cabin.drop();multimedia.modules.drop();for(var a:com.daldon.skiing.multimedia.MultimediaState.Feature.values())if(multimedia.installed(a))spawnAtLocation(multimedia.attachmentItem(a));Containers.dropContents(level(),this,cargo);Containers.dropContents(level(),this,roof);Containers.dropContents(level(),this,trailer);
    if(level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)&&!(s.getEntity() instanceof Player p&&p.getAbilities().instabuild)){spawnAtLocation(asItem());for(VintageEquipment gear:VintageEquipment.values())if(gear.optional()&&hasEquipment(gear))spawnAtLocation(new ItemStack(gear.item()));}discard();
   }return true;
  }
@@ -404,7 +408,7 @@ public final class VintageEntity extends Entity {
   ListTag list=new ListTag();for(int i=0;i<CARGO_SIZE;i++)if(!cargo.getItem(i).isEmpty()){CompoundTag q=new CompoundTag();q.putInt("Slot",i);cargo.getItem(i).save(q);list.add(q);}t.put("Cargo",list);t.put("Roof",saveCargo(roof));t.put("Trailer",saveCargo(trailer));t.putFloat("Tow",tow(1));
  }
  @Override protected void readAdditionalSaveData(CompoundTag t){
-  towing.load(t);cabin.load(t);multimedia.load(t);entityData.set(DECALS,t.contains("Decals")?LiveryDesign.valid(t.getString("Decals")):LiveryDesign.migrate(t.getInt("Livery"),t.getInt("LiveryTint")));entityData.set(LIVERY,Mth.clamp(t.getInt("Livery"),0,LiveryTool.PATTERNS.length-1));entityData.set(LIVERY_TINT,t.getInt("LiveryTint")&15);entityData.set(SEAT_TINT,t.contains("SeatTint")?Mth.clamp(t.getInt("SeatTint"),-1,15):-1);entityData.set(GRIME,t.getInt("Grime")&0xffffff);
+  towing.load(t);multimedia.load(t);cabin.load(t);entityData.set(DECALS,t.contains("Decals")?LiveryDesign.valid(t.getString("Decals")):LiveryDesign.migrate(t.getInt("Livery"),t.getInt("LiveryTint")));entityData.set(LIVERY,Mth.clamp(t.getInt("Livery"),0,LiveryTool.PATTERNS.length-1));entityData.set(LIVERY_TINT,t.getInt("LiveryTint")&15);entityData.set(SEAT_TINT,t.contains("SeatTint")?Mth.clamp(t.getInt("SeatTint"),-1,15):-1);entityData.set(GRIME,t.getInt("Grime")&0xffffff);
   // Previously placed 0.1.14 trucks already owned all of these visible parts.
   entityData.set(EQUIPMENT,t.getInt("Equipment")&VintageEquipment.OPTIONAL);
   entityData.set(ENGINE,t.getBoolean("Engine"));entityData.set(SWITCHES,t.getInt("Switches")&63);clearUnavailableSwitches();

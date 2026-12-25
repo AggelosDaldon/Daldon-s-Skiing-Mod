@@ -22,7 +22,7 @@ public final class CargoMenu extends AbstractContainerMenu {
   for(int i=0;i<size;i++){int index=i,n=i%54;
    addSlot(new Slot(cargo,i,8+n%9*18,53+n/9*18){
     @Override public boolean isActive(){return index/54==page()&&(index<limit||hasItem())&&(query.isBlank()||VintageMenu.matches(getItem(),query));}
-    @Override public boolean mayPlace(ItemStack s){return index<limit;}
+    @Override public boolean mayPlace(ItemStack s){return index<limit&&cargo.canPlaceItem(index,s);}
    });
   }
   for(int r=0;r<3;r++)for(int c=0;c<9;c++)addSlot(new Slot(inv,9+r*9+c,8+c*18,177+r*18));
@@ -41,5 +41,5 @@ public final class CargoMenu extends AbstractContainerMenu {
  public static void load(Container c,ListTag list){for(int i=0;i<list.size();i++){CompoundTag q=list.getCompound(i);int slot=q.getInt("Slot");if(slot>=0&&slot<c.getContainerSize())c.setItem(slot,ItemStack.of(q));}}
  @Override public boolean clickMenuButton(Player p,int id){if(!stillValid(p)||id<0||id>=pages())return false;page.set(id);broadcastChanges();return true;}
  @Override public boolean stillValid(Player p){return valid.getAsBoolean();}
- @Override public ItemStack quickMoveStack(Player p,int i){if(i<0||i>=slots.size())return ItemStack.EMPTY;Slot s=slots.get(i);if(!s.hasItem())return ItemStack.EMPTY;ItemStack item=s.getItem(),copy=item.copy();if(!moveItemStackTo(item,i<size?size:0,i<size?slots.size():limit,i<size))return ItemStack.EMPTY;if(item.isEmpty())s.set(ItemStack.EMPTY);else s.setChanged();s.onTake(p,item);return copy;}
+ @Override public ItemStack quickMoveStack(Player p,int i){if(i<0||i>=slots.size())return ItemStack.EMPTY;Slot s=slots.get(i);if(!s.hasItem())return ItemStack.EMPTY;ItemStack item=s.getItem(),copy=item.copy();if(i>=size&&limit==1&&!getSlot(0).mayPlace(item))return ItemStack.EMPTY;if(!moveItemStackTo(item,i<size?size:0,i<size?slots.size():limit,i<size))return ItemStack.EMPTY;if(item.isEmpty())s.set(ItemStack.EMPTY);else s.setChanged();s.onTake(p,item);return copy;}
 }

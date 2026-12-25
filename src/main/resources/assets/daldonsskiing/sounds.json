@@ -231,5 +231,13 @@
         "attenuation_distance": 48
       }
     ]
+  },
+  "tent_warning": {
+    "sounds": [
+      {
+        "name": "daldonsskiing:tent_warning",
+        "stream": false
+      }
+    ]
   }
 }

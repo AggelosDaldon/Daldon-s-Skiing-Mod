@@ -25,6 +25,7 @@ public final class VehicleCabin {
  private final EntityDataAccessor<Integer> serialData;
  private final EntityDataAccessor<Boolean> gloveOpenData;
  public final SimpleContainer glove=new SimpleContainer(9);
+ private final java.util.ArrayList<ItemStack> discs=new java.util.ArrayList<>();private int selectedDisc;
  private UUID reserved;private int requested=-1,openers;
  private float previousLid,visualLid;
  public VehicleCabin(Entity car,int count,EntityDataAccessor<CompoundTag> seats,EntityDataAccessor<ItemStack> disc,EntityDataAccessor<Integer> serial,EntityDataAccessor<Boolean> open){
@@ -85,20 +86,29 @@ public final class VehicleCabin {
  private void setDisc(ItemStack stack){
   car.getEntityData().set(discData,stack.copy());car.getEntityData().set(serialData,serial()+1);
  }
+ public int discCount(){return (car.level().isClientSide?com.daldon.skiing.multimedia.MultimediaState.of(car).data().getInt("RadioCount"):discs.size());}
+ public int discIndex(){return car.level().isClientSide?com.daldon.skiing.multimedia.MultimediaState.of(car).data().getInt("RadioIndex"):selectedDisc;}
+ private void syncDiscs(){if(car.level().isClientSide)return;com.daldon.skiing.multimedia.MultimediaState.of(car).setRadioCount(discs.size(),selectedDisc);setDisc(discs.isEmpty()?ItemStack.EMPTY:discs.get(selectedDisc));}
+ public boolean changeDisc(int step){if(car.level().isClientSide||discs.isEmpty())return false;selectedDisc=Math.floorMod(selectedDisc+step,discs.size());syncDiscs();return true;}
  public void clickRadio(Player p){
   if(!access(p))return;
+  ItemStack held=p.getMainHandItem();
+  if(VehicleRadio.isDisc(held)&&!p.isShiftKeyDown()){
+   if(discs.size()>=8){p.displayClientMessage(Component.literal("CD changer full (8 discs). Eject one first."),true);return;}
+   ItemStack single=held.copy();single.setCount(1);held.shrink(1);discs.add(single);if(discs.size()==1){selectedDisc=0;syncDiscs();}else com.daldon.skiing.multimedia.MultimediaState.of(car).setRadioCount(discs.size(),selectedDisc);
+   car.level().playSound(null,car.blockPosition(),SoundEvents.LEVER_CLICK,SoundSource.BLOCKS,.55f,1.1f);return;
+  }
   ItemStack existing=disc();
   if(!existing.isEmpty()){
    ItemStack returned=existing.copy();
    if(p.getMainHandItem().isEmpty())p.setItemInHand(InteractionHand.MAIN_HAND,returned);
    else if(!room(p,returned)||!p.addItem(returned)){p.displayClientMessage(Component.literal("Make room in your inventory to eject the disc."),true);return;}
-   setDisc(ItemStack.EMPTY);
+   discs.remove(selectedDisc);selectedDisc=Math.min(selectedDisc,Math.max(0,discs.size()-1));syncDiscs();
    car.level().playSound(null,car.blockPosition(),SoundEvents.LEVER_CLICK,SoundSource.BLOCKS,.55f,.9f);
    return;
   }
-  ItemStack held=p.getMainHandItem();
   if(!VehicleRadio.isDisc(held)){p.displayClientMessage(Component.literal("Hold a music disc and right-click the CD player."),true);return;}
-  ItemStack single=held.copy();single.setCount(1);held.shrink(1);setDisc(single);
+  ItemStack single=held.copy();single.setCount(1);held.shrink(1);discs.add(single);selectedDisc=0;syncDiscs();
   car.level().playSound(null,car.blockPosition(),SoundEvents.LEVER_CLICK,SoundSource.BLOCKS,.55f,1.1f);
   p.displayClientMessage(single.getHoverName(),true);
  }
@@ -111,10 +121,10 @@ public final class VehicleCabin {
  public boolean empty(){return glove.isEmpty()&&disc().isEmpty();}
  public void drop(){
   Containers.dropContents(car.level(),car,glove);
-  if(!disc().isEmpty()){car.spawnAtLocation(disc().copy());setDisc(ItemStack.EMPTY);}
+  for(ItemStack stack:discs)car.spawnAtLocation(stack.copy());discs.clear();selectedDisc=0;syncDiscs();
  }
- public void save(CompoundTag t){t.put("VehicleSeats",car.getEntityData().get(seatData).copy());t.put("GloveItems",CargoMenu.save(glove));if(!disc().isEmpty())t.put("RadioDisc",disc().save(new CompoundTag()));}
- public void load(CompoundTag t){if(t.contains("VehicleSeats",10))car.getEntityData().set(seatData,t.getCompound("VehicleSeats").copy());CargoMenu.load(glove,t.getList("GloveItems",10));if(t.contains("RadioDisc",10))setDisc(ItemStack.of(t.getCompound("RadioDisc")));}
+ public void save(CompoundTag t){t.put("VehicleSeats",car.getEntityData().get(seatData).copy());t.put("GloveItems",CargoMenu.save(glove));var list=new net.minecraft.nbt.ListTag();for(ItemStack stack:discs)list.add(stack.save(new CompoundTag()));t.put("RadioDiscs",list);t.putInt("RadioSelected",selectedDisc);}
+ public void load(CompoundTag t){if(t.contains("VehicleSeats",10))car.getEntityData().set(seatData,t.getCompound("VehicleSeats").copy());CargoMenu.load(glove,t.getList("GloveItems",10));discs.clear();var list=t.getList("RadioDiscs",10);for(int i=0;i<Math.min(8,list.size());i++){ItemStack stack=ItemStack.of(list.getCompound(i));if(!stack.isEmpty())discs.add(stack);}if(discs.isEmpty()&&!t.contains("RadioDiscs")&&t.contains("RadioDisc",10)){ItemStack old=ItemStack.of(t.getCompound("RadioDisc"));if(!old.isEmpty())discs.add(old);}selectedDisc=Math.max(0,Math.min(discs.size()-1,t.getInt("RadioSelected")));syncDiscs();}
  /** Same-side door exit; find an actual nearby floor and never cross the cabin. */
  public Vec3 exit(LivingEntity passenger){
   int i=seat(passenger);double side=(Math.max(0,i)&1)==0?1:-1;

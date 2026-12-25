@@ -32,6 +32,11 @@ public final class WinterSafety {
  private static boolean protectedDamage(LivingEntity entity,DamageSource source){
   // Keep the void and administrative kill functional; never protect a player on foot.
   if(source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))return false;
+  if(entity instanceof Player p){
+   String id=source.typeHolder().unwrapKey().map(k->k.location().toString()).orElse("");
+   boolean hail=id.contains("hail")||id.equals("minecraft:freeze")||id.startsWith("daldonweather:")||source.getDirectEntity()!=null&&source.getDirectEntity().getClass().getName().toLowerCase(java.util.Locale.ROOT).contains("hail");
+   if(hail&&!p.level().getEntities(p,p.getBoundingBox().inflate(6),v->com.daldon.skiing.multimedia.ModuleCollision.sheltered(v,p.position())||com.daldon.skiing.multimedia.ModuleCollision.sheltered(v,p.getEyePosition())).isEmpty())return true;
+  }
   return (isFall(source)||entity instanceof Player)&&protectedRider(entity);
  }
  @SubscribeEvent public static void onDamage(LivingAttackEvent e){

@@ -13,9 +13,10 @@ import java.util.*;
 import java.util.function.Predicate;
 /** Persist separate storage for future camper and roof-tent doors. Capacities are provisional pending models. */
 public final class ModuleInventory {
- public enum Compartment { CAMPER_LEFT(9),CAMPER_RIGHT(9),CAMPER_INTERIOR(54),CAMPER_ROOF(27),TENT_STORAGE(9);public final int slots;Compartment(int slots){this.slots=slots;}}
+ public enum Compartment { CAMPER_LEFT(9),CAMPER_RIGHT(9),CAMPER_INTERIOR(54),CAMPER_ROOF(27),TENT_STORAGE(9),SKI_RACK(1);public final int slots;Compartment(int slots){this.slots=slots;}}
  private final Entity car;private final MultimediaState state;private final EnumMap<Compartment,SimpleContainer> storage=new EnumMap<>(Compartment.class);
- public ModuleInventory(Entity car,MultimediaState state){this.car=car;this.state=state;for(var c:Compartment.values()){SimpleContainer box=new SimpleContainer(c.slots);storage.put(c,box);box.addListener(v->state.setStage(c,stage(c)));}}
+ public ModuleInventory(Entity car,MultimediaState state){this.car=car;this.state=state;for(var c:Compartment.values()){SimpleContainer box=c==Compartment.SKI_RACK?new SimpleContainer(1){@Override public boolean canPlaceItem(int slot,net.minecraft.world.item.ItemStack stack){return isSkiGear(stack);}}:new SimpleContainer(c.slots);storage.put(c,box);box.addListener(v->{state.setStage(c,stage(c));if(c==Compartment.SKI_RACK)state.setRackItem(box.getItem(0));});}}
+ public static boolean isSkiGear(net.minecraft.world.item.ItemStack stack){var id=net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());return id!=null&&id.getNamespace().equals(com.daldon.skiing.Skiing.ID)&&(id.getPath().endsWith("skis")||id.getPath().endsWith("snowboard"));}
  public SimpleContainer get(Compartment c){return storage.get(c);}
  public boolean empty(MultimediaState.Feature feature){for(var c:Compartment.values())if((c==Compartment.TENT_STORAGE)==(feature==MultimediaState.Feature.ROOF_TENT)&&!get(c).isEmpty())return false;return true;}
  private boolean installed(Compartment c){return state.installed(c==Compartment.TENT_STORAGE?MultimediaState.Feature.ROOF_TENT:MultimediaState.Feature.CAMPER);}
