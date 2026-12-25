@@ -72,10 +72,10 @@ public final class PickupSounds {
    layer(mc,Layer.RUN,ready?(.35f+.39f*rpm)*drive*motor*(reverse?.48f:1f):0,.74f+rpm*.68f);
    layer(mc,Layer.REVERSE,reverse?(.40f+.19f*clamp(absolute/.32f))*motor*movement:0,.86f+clamp(absolute/.33f)*.16f);
    layer(mc,Layer.SNOW,snow(truck)&&!truck.isInWater()?movement*(.44f+.35f*rpm)*(cabin?.36f:1f):0,.86f+rpm*.20f);
-   layer(mc,Layer.INTERIOR,cabin?movement*(.24f+.23f*rpm):0,.94f+rpm*.08f);
-   if(cabin){if(weatherCheck--<=0){snowfall=VehicleSnowWeather.snowing(truck);weatherCheck=7;}}
+   layer(mc,Layer.INTERIOR,cabin&&ready?movement*(.24f+.23f*rpm):0,.94f+rpm*.08f);
+   if(cabin&&ready&&movement>.01f){if(weatherCheck--<=0){snowfall=VehicleSnowWeather.snowing(truck);weatherCheck=7;}}
    else{snowfall=false;weatherCheck=0;}
-   layer(mc,Layer.FALLING,cabin&&snowfall?.43f:0,1f);
+   layer(mc,Layer.FALLING,cabin&&ready&&snowfall&&movement>.01f?.43f*movement:0,1f);
    // One natural acceleration transient after a forward launch, behind the shift click.
    // RPM and load continue to control the sustained engine even when the transient finishes.
    if(direction!=lastGear){accelDelay=direction==1&&ready?8:-1;lastGear=direction;}
@@ -106,7 +106,7 @@ public final class PickupSounds {
   @Override public void tick(){
    if(truck.isRemoved()){stop();return;}
    if(!layer.privateCabin())place();
-   if(layer.privateCabin()&&!inside(Minecraft.getInstance(),truck)){stop();return;}
+   if(layer.privateCabin()&&(!inside(Minecraft.getInstance(),truck)||!engine(truck)||starting(truck)||Math.abs(speed(truck))<=.018f)){stop();return;}
    volume+=(target-volume)*.25f;pitch+=(wantedPitch-pitch)*.19f;
    if(target<=.001f&&volume<.004f)stop();
   }

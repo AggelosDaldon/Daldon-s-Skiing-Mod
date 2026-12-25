@@ -20,7 +20,10 @@ public final class MultimediaState {
  public static MultimediaState of(Entity car){return car instanceof PickupEntity p?p.multimedia:car instanceof VintageEntity v?v.multimedia:null;}
  public Entity vehicle(){return car;} public CompoundTag data(){return car.getEntityData().get(key);}
  private void replace(CompoundTag value){car.getEntityData().set(key,value.copy());}
- public boolean installed(Feature feature){return (data().getInt("Features")&(1<<feature.ordinal()))!=0;}
+ public static final boolean SHELTERS_ENABLED=false;
+ public static boolean available(Feature feature){return SHELTERS_ENABLED||(feature!=Feature.ROOF_TENT&&feature!=Feature.CAMPER);}
+ public boolean stored(Feature feature){return (data().getInt("Features")&(1<<feature.ordinal()))!=0;}
+ public boolean installed(Feature feature){return available(feature)&&stored(feature);}
  public boolean setInstalled(Feature f,boolean present){if(car.level().isClientSide)return false;CompoundTag t=data().copy();int mask=t.getInt("Features");t.putInt("Features",present?mask|(1<<f.ordinal()):mask&~(1<<f.ordinal()));replace(t);return true;}
  /** Cabin power follows actual direct human occupants, not engine state,
   * pets, camper seats or a saved flag. The passenger list is synchronized by vanilla. */
@@ -44,6 +47,7 @@ public final class MultimediaState {
  public int activeIndex(){return data().contains("Active")?data().getInt("Active"):-1;}
  public RoutePlan active(){List<RoutePlan> plans=routes();int i=activeIndex();return i>=0&&i<plans.size()&&dimension().equals(plans.get(i).dimension())?plans.get(i):null;}
  public int reached(){return data().getInt("Reached");}
+ public double routeProgress(){return data().contains("RouteProgress")?data().getDouble("RouteProgress"):Math.max(0,reached()-1);}
  public RoutePlan.Point position(){return new RoutePlan.Point(car.getX(),car.getZ());}
  public static final int TENT_DOOR=1,CAMPER_DOOR=2,CAMPER_STEPS=4,CAMPER_LADDER=8,LEFT_HATCH=16,RIGHT_HATCH=32,INTERIOR_LIGHT=64,EXTERIOR_LIGHT=128,HEATER=256;
  public boolean flag(int flag){return (data().getInt("ModuleFlags")&flag)!=0;}
@@ -51,11 +55,13 @@ public final class MultimediaState {
  private void sound(net.minecraft.sounds.SoundEvent sound,float volume,float pitch){car.level().playSound(null,car.getX(),car.getY()+1.5,car.getZ(),sound,net.minecraft.sounds.SoundSource.BLOCKS,volume,pitch);}
  public net.minecraft.world.item.ItemStack rackItem(){return net.minecraft.world.item.ItemStack.of(data().getCompound("RackItem"));}
  public void setRackItem(net.minecraft.world.item.ItemStack stack){if(car.level().isClientSide)return;CompoundTag t=data().copy();t.put("RackItem",stack.save(new CompoundTag()));replace(t);}
+ public boolean radioPlaying(){return !data().contains("RadioPlaying")||data().getBoolean("RadioPlaying");}
+ public void setRadioPlaying(boolean playing){if(car.level().isClientSide)return;CompoundTag t=data().copy();t.putBoolean("RadioPlaying",playing);replace(t);}
  public void setRadioCount(int size,int index){if(car.level().isClientSide)return;CompoundTag t=data().copy();t.putInt("RadioCount",size);t.putInt("RadioIndex",index);replace(t);}
  public int camperDecal(){return Math.max(0,Math.min(6,data().getInt("CamperDecal")));}
  public void setStage(ModuleInventory.Compartment c,int stage){if(car.level().isClientSide||data().getInt("Stage"+c.ordinal())==stage)return;CompoundTag t=data().copy();t.putInt("Stage"+c.ordinal(),stage);replace(t);}
  public int stage(ModuleInventory.Compartment c){return data().getInt("Stage"+c.ordinal());}
- public boolean tentDeployed(){return data().getBoolean("TentDeployed");}
+ public boolean tentDeployed(){return installed(Feature.ROOF_TENT)&&data().getBoolean("TentDeployed");}
  public boolean toggleTent(ServerPlayer p){if(p==null||p.isSpectator()||p.level()!=car.level()||p.distanceToSqr(car)>32||!installed(Feature.ROOF_TENT)||Math.abs(VehicleWorkshop.speed(car))>.035)return false;if(tentDeployed()&&ModuleCollision.anyInside(car,true))return false;CompoundTag t=data().copy();t.putBoolean("TentDeployed",!tentDeployed());t.putInt("TentPress",data().getInt("TentPress")+1);replace(t);sound(Skiing.PICKUP_SWITCH.get(),.7f,1);sound(net.minecraft.sounds.SoundEvents.WOOL_PLACE,.9f,.65f);sound(tentDeployed()?net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_OPEN:net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_CLOSE,.55f,.83f);return true;}
  public boolean mayUse(Player p){return p!=null&&!car.isRemoved()&&p.level()==car.level()&&!p.isSpectator()&&p.getVehicle()==car&&installed(Feature.DISPLAY);}
  public void open(ServerPlayer p){if(mayUse(p)){sound(Skiing.PICKUP_SWITCH.get(),.4f,1.3f);NetworkHooks.openScreen(p,new SimpleMenuProvider((id,inv,user)->new MultimediaMenu(id,inv,this),Component.literal("Expedition Multimedia")),b->b.writeVarInt(car.getId()));}}
@@ -66,12 +72,14 @@ public final class MultimediaState {
    case 0->{if(value<0||value>=Page.values().length)return false;Page wanted=Page.values()[value];if(wanted==Page.WEATHER&&!installed(Feature.ANTENNA))return false;t.putInt("Page",value);}
    case 1->{if(value<0||value>=THEMES.length)return false;t.putInt("Theme",value);}
    case 2->t.putBoolean("AutoReverse",value!=0);
-   case 3->{if(plan==null||!plan.valid()||!dimension().equals(plan.dimension())||r.size()>=RoutePlan.MAX_ROUTES)return false;if(r.contains(plan))return true;r.add(plan);writeRoutes(t,r);t.putInt("Active",r.size()-1);t.putInt("Reached",0);}
-   case 4->{if(value<-1||value>=r.size()||value>=0&&!dimension().equals(r.get(value).dimension()))return false;t.putInt("Active",value);t.putInt("Reached",0);}
+   case 3->{if(plan==null||!plan.valid()||!dimension().equals(plan.dimension())||r.size()>=RoutePlan.MAX_ROUTES)return false;if(r.contains(plan))return true;r.add(plan);writeRoutes(t,r);t.putInt("Active",r.size()-1);t.putInt("Reached",0);t.putDouble("RouteProgress",0);}
+   case 4->{if(value<-1||value>=r.size()||value>=0&&!dimension().equals(r.get(value).dimension()))return false;t.putInt("Active",value);t.putInt("Reached",0);t.putDouble("RouteProgress",0);}
    case 9->{return VehicleCabin.of(car).changeDisc(value<0?-1:1);}
+   case 10->{return VehicleCabin.of(car).playback(value!=0);}
+   case 11->{return VehicleCabin.of(car).ejectDisc(p);}
    case 8->{if(value<0||value>=r.size()||plan==null||!plan.valid())return false;RoutePlan old=r.get(value);r.set(value,new RoutePlan(plan.name(),old.dimension(),old.points()));writeRoutes(t,r);}
    case 6->{if(value<0||value>6||!installed(Feature.CAMPER))return false;t.putInt("CamperDecal",value);}
-   case 5->{if(value<0||value>=r.size())return false;r.remove(value);int active=activeIndex();if(active==value){active=-1;t.putInt("Reached",0);}else if(active>value)active--;t.putInt("Active",active);writeRoutes(t,r);}
+   case 5->{if(value<0||value>=r.size())return false;r.remove(value);int active=activeIndex();if(active==value){active=-1;t.putInt("Reached",0);t.putDouble("RouteProgress",0);}else if(active>value)active--;t.putInt("Active",active);writeRoutes(t,r);}
    default->{return false;}
   }t.putInt("Revision",revision()+1);replace(t);sound(Skiing.PICKUP_SWITCH.get(),.28f,1.5f);return true;
  }
@@ -81,7 +89,7 @@ public final class MultimediaState {
  public void carryWalking(java.util.Map<Player,net.minecraft.world.phys.Vec3> walk){for(var entry:walk.entrySet()){Player p=entry.getKey();var at=ModuleCollision.world(car,entry.getValue());var delta=at.subtract(p.position());if(delta.lengthSqr()>1e-9&&delta.lengthSqr()<16&&!car.level().getBlockCollisions(p,p.getBoundingBox().move(delta)).iterator().hasNext()){p.setPos(at.x,at.y,at.z);if(p instanceof ServerPlayer server&&server.connection!=null)server.connection.resetPosition();}p.fallDistance=0;}}
  private int lastWarn=-100,warnTicks,lastWarnSerial;public void warnDrive(){if(car.level().isClientSide||car.tickCount-lastWarn<18)return;lastWarn=car.tickCount;CompoundTag t=data().copy();t.putInt("WarningSerial",data().getInt("WarningSerial")+1);replace(t);sound(Skiing.TENT_WARNING.get(),.65f,1f);}
  public boolean warningFlash(){return warnTicks>0&&(warnTicks/3)%2==0;}
- public void tick(){if(car.level().isClientSide){animate();return;}if(Math.abs(VehicleWorkshop.speed(car))>.05){int flags=data().getInt("ModuleFlags"),closed=flags&~(CAMPER_DOOR|CAMPER_STEPS|CAMPER_LADDER|LEFT_HATCH|RIGHT_HATCH);if(closed!=flags){CompoundTag t=data().copy();t.putInt("ModuleFlags",closed);replace(t);}}if(car.tickCount%5!=0)return;RoutePlan p=active();if(p==null)return;int n=p.advance(position(),reached());if(n!=reached()){CompoundTag t=data().copy();t.putInt("Reached",n);replace(t);}}
+ public void tick(){if(car.level().isClientSide){animate();return;}if(Math.abs(VehicleWorkshop.speed(car))>.05){int flags=data().getInt("ModuleFlags"),closed=flags&~(CAMPER_DOOR|CAMPER_STEPS|CAMPER_LADDER|LEFT_HATCH|RIGHT_HATCH);if(closed!=flags){CompoundTag t=data().copy();t.putInt("ModuleFlags",closed);replace(t);}}if(car.tickCount%5!=0)return;RoutePlan p=active();if(p==null)return;int n=p.advance(position(),reached());double progress=p.progress(position(),n,routeProgress());if(n!=reached()||Math.abs(progress-routeProgress())>.003){CompoundTag t=data().copy();t.putInt("Reached",n);t.putDouble("RouteProgress",progress);replace(t);}}
  private final float[] animation=new float[9],previous=new float[9];private float tentVisual,prevTent,press,prevPress;private int lastPress;private boolean visualInit;
  private void animate(){if(lastWarnSerial!=data().getInt("WarningSerial")){lastWarnSerial=data().getInt("WarningSerial");warnTicks=20;}else if(warnTicks>0)warnTicks--;if(!visualInit){tentVisual=prevTent=tentDeployed()?1:0;lastPress=data().getInt("TentPress");visualInit=true;}prevTent=tentVisual;tentVisual=net.minecraft.util.Mth.approach(tentVisual,tentDeployed()?1:0,.055f);prevPress=press;if(lastPress!=data().getInt("TentPress")){lastPress=data().getInt("TentPress");press=1;}else press=net.minecraft.util.Mth.approach(press,0,.24f);for(int i=0;i<animation.length;i++){previous[i]=animation[i];animation[i]=net.minecraft.util.Mth.approach(animation[i],flag(1<<i)?1:0,.14f);}}
  public float tentVisual(float part){return visualInit?net.minecraft.util.Mth.lerp(part,prevTent,tentVisual):tentDeployed()?1:0;}

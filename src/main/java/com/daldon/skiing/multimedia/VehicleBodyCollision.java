@@ -24,7 +24,7 @@ public final class VehicleBodyCollision {
  private static boolean vehicle(Entity e){return e instanceof PickupEntity||e instanceof VintageEntity||e instanceof SnowmobileEntity||e instanceof SnowTrailer;}
  private static double height(Entity e){return e instanceof PickupEntity p?p.height(1):e instanceof VintageEntity v?v.height(1):e instanceof SnowmobileEntity s?s.terrainHeight(1):0;}
  public static Vec3 move(LivingEntity p,Vec3 motion){if(p.isPassenger()||p.isSpectator()||p instanceof Player player&&player.getAbilities().flying)return motion;
-  for(Entity e:p.level().getEntities(p,p.getBoundingBox().expandTowards(motion).inflate(3),VehicleBodyCollision::vehicle)){if(p==e||e.hasPassenger(p))continue;Vec3 a=p.position().subtract(e.position().add(0,height(e),0)).yRot((float)Math.toRadians(e.getYRot())),d=motion.yRot((float)Math.toRadians(e.getYRot()));double w=p.getBbWidth()/2;AABB box=new AABB(a.x-w,a.y,a.z-w,a.x+w,a.y+p.getBbHeight(),a.z+w);List<VoxelShape> shapes=body(e);double y=Shapes.collide(Direction.Axis.Y,box,shapes,d.y);box=box.move(0,y,0);double x=Shapes.collide(Direction.Axis.X,box,shapes,d.x);box=box.move(x,0,0);double z=Shapes.collide(Direction.Axis.Z,box,shapes,d.z);motion=new Vec3(x,y,z).yRot((float)-Math.toRadians(e.getYRot()));}
+  for(Entity e:p.level().getEntities(p,p.getBoundingBox().expandTowards(motion).inflate(3),VehicleBodyCollision::vehicle)){if(p==e||e.hasPassenger(p))continue;Vec3 a=p.position().subtract(e.position().add(0,height(e),0)).yRot((float)Math.toRadians(e.getYRot())),d=motion.yRot((float)Math.toRadians(e.getYRot()));double w=p.getBbWidth()/2;AABB box=new AABB(a.x-w,a.y,a.z-w,a.x+w,a.y+p.getBbHeight(),a.z+w);List<VoxelShape> shapes=body(e);double y=Shapes.collide(Direction.Axis.Y,box,shapes,d.y);box=box.move(0,y,0);double x=Shapes.collide(Direction.Axis.X,box,shapes,d.x);box=box.move(x,0,0);double z=Shapes.collide(Direction.Axis.Z,box,shapes,d.z);motion=resolved(motion,d,new Vec3(x,y,z),(float)-Math.toRadians(e.getYRot()));}
   return motion;
  }
  public static void impacts(Entity car,Vec3 before,Player driver){if(car.level().isClientSide||car.isPassenger())return;Vec3 delta=car.position().subtract(before);double speed=delta.horizontalDistance();if(speed<.035)return;double half=car instanceof SnowmobileEntity?.78:1.15,front=car instanceof SnowmobileEntity?1.8:2.18,back=car instanceof SnowmobileEntity?1.65:2.10;
@@ -37,6 +37,12 @@ public final class VehicleBodyCollision {
    // Resolve any remaining overlap before the next tick, without pushing through world blocks.
    double sideGap=half+r-Math.abs(local.x),foreGap=front+r-local.z,aftGap=local.z+back+r;if(sideGap>0&&foreGap>0&&aftGap>0){Vec3 exit=sideGap<=Math.min(foreGap,aftGap)?new Vec3(Math.copySign(sideGap+.03,local.x==0?1:local.x),0,0):foreGap<aftGap?new Vec3(0,0,foreGap+.03):new Vec3(0,0,-aftGap-.03);mob.move(MoverType.SELF,exit.yRot((float)-Math.toRadians(car.getYRot())));}
   }
+ }
+ /** Avoid floating point yaw-roundtrip drift being interpreted as horizontal collision. */
+ public static Vec3 resolved(Vec3 original,Vec3 local,Vec3 clipped,float inverseYaw){
+  boolean horizontal=Math.abs(local.x-clipped.x)>1e-7||Math.abs(local.z-clipped.z)>1e-7;
+  if(!horizontal)return Math.abs(local.y-clipped.y)<=1e-7?original:new Vec3(original.x,clipped.y,original.z);
+  return clipped.yRot(inverseYaw);
  }
  private VehicleBodyCollision(){}
 }

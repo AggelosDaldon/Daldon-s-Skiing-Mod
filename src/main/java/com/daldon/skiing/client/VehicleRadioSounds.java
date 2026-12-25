@@ -39,7 +39,7 @@ public final class VehicleRadioSounds {
   if(world==null||mc.player==null)return;
   Set<Integer> seen=new HashSet<>();
   for(Entity car:world.entitiesForRendering()){
-   VehicleCabin cabin=VehicleCabin.of(car);if(cabin==null||car.isRemoved()||cabin.disc().isEmpty())continue;
+   VehicleCabin cabin=VehicleCabin.of(car);if(cabin==null||car.isRemoved()||!cabin.radioPowered())continue;
    seen.add(car.getId());Playing old=PLAYING.get(car.getId());
    if(old==null||old.car!=car||old.serial!=cabin.serial()){if(old!=null)stop(mc,old);PLAYING.put(car.getId(),begin(mc,car,cabin));}else if(old.sound!=null&&++old.ticks>20&&!mc.getSoundManager().isActive(old.sound)){old.sound=null;old.title="Playback finished";next(mc,old);}
   }
@@ -49,6 +49,6 @@ public final class VehicleRadioSounds {
   final Entity car;
   VehicleRecord(SoundEvent event,Entity car){super(event,SoundSource.RECORDS,RandomSource.create());this.car=car;volume=1.55f;pitch=1;position();}
   private void position(){x=car.getX();y=car.getY()+1.2;z=car.getZ();}
-  @Override public void tick(){if(car.isRemoved()){stop();return;}position();volume=Minecraft.getInstance().player!=null&&Minecraft.getInstance().player.getVehicle()==car?1.55f:.85f;}
+  @Override public void tick(){if(car.isRemoved()||VehicleCabin.of(car)==null||!VehicleCabin.of(car).radioPowered()){stop();return;}position();volume=Minecraft.getInstance().player!=null&&Minecraft.getInstance().player.getVehicle()==car?1.55f:.85f;}
  }
 }

@@ -388,7 +388,7 @@ public final class VintageEntity extends Entity {
   if(WinterSafety.isFall(s)||isInvulnerableTo(s)||isRemoved())return false;if(level().isClientSide)return true;
   if(s.getEntity() instanceof Player p&&!p.mayBuild())return false;
   damage+=amount;if(damage>=30||s.getEntity() instanceof Player p&&p.getAbilities().instabuild){
-   ejectPassengers();towing.detach();cabin.drop();multimedia.modules.drop();for(var a:com.daldon.skiing.multimedia.MultimediaState.Feature.values())if(multimedia.installed(a))spawnAtLocation(multimedia.attachmentItem(a));Containers.dropContents(level(),this,cargo);Containers.dropContents(level(),this,roof);Containers.dropContents(level(),this,trailer);
+   ejectPassengers();towing.detach();cabin.drop();multimedia.modules.drop();for(var a:com.daldon.skiing.multimedia.MultimediaState.Feature.values())if(multimedia.stored(a))spawnAtLocation(multimedia.attachmentItem(a));Containers.dropContents(level(),this,cargo);Containers.dropContents(level(),this,roof);Containers.dropContents(level(),this,trailer);
    if(level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)&&!(s.getEntity() instanceof Player p&&p.getAbilities().instabuild)){spawnAtLocation(asItem());for(VintageEquipment gear:VintageEquipment.values())if(gear.optional()&&hasEquipment(gear))spawnAtLocation(new ItemStack(gear.item()));}discard();
   }return true;
  }

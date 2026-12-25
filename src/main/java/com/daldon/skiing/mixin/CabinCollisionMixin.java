@@ -45,7 +45,7 @@ public abstract class CabinCollisionMixin {
  double y=Shapes.collide(Direction.Axis.Y,a,walls,d.y);a=a.move(0,y,0);
  double x=Shapes.collide(Direction.Axis.X,a,walls,d.x);a=a.move(x,0,0);
  double z=Shapes.collide(Direction.Axis.Z,a,walls,d.z);
- motion=new Vec3(x,y,z).yRot(-angle);
+ motion=com.daldon.skiing.multimedia.VehicleBodyCollision.resolved(motion,d,new Vec3(x,y,z),-angle);
  }
  return motion;
  }

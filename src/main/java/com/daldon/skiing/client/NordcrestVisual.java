@@ -14,8 +14,8 @@ public final class NordcrestVisual {
  private static ResourceLocation dye(String model,int color){return ExpeditionMesh.texture(color<0?model+"_atlas":model+"_dye_"+DyeColor.byId(color).getName());}
  private static void draw(ExpeditionMesh.Group g,PoseStack pose,MultiBufferSource buffers,ResourceLocation tex,int light){if(g.material()==2)ExpeditionMesh.glass(g,pose,tex,light);else ExpeditionMesh.draw(g,pose,buffers.getBuffer(RenderType.entityCutoutNoCull(tex)),light,0xffffff);}
  public static void car(Entity car,boolean jeep,int color,PoseStack pose,MultiBufferSource buffers,int light,float part,float gate,float wheel){MultimediaState s=MultimediaState.of(car);if(s==null)return;String model=jeep?"jeep":"pickup",elect="nord_electronics_"+model;boolean camper=s.installed(MultimediaState.Feature.CAMPER);
-  for(var g:ExpeditionMesh.groups(elect)){String n=g.name();if(n.startsWith("multimedia_")&&!s.installed(MultimediaState.Feature.DISPLAY)||n.startsWith("radio_antenna_")&&!s.installed(MultimediaState.Feature.ANTENNA)||n.startsWith("reverse_camera")&&(!s.installed(MultimediaState.Feature.REAR_CAMERA)||camper)||n.startsWith("tent_deploy_button")&&!s.installed(MultimediaState.Feature.ROOF_TENT))continue;pose.pushPose();if(n.startsWith("multimedia_"))displayPose(jeep,pose);if(n.startsWith("reverse_camera")){float px=jeep?-13.25f/16:0,py=jeep?16f/16:16.25f/16,pz=jeep?-27.25f/16:-33.5f/16;pose.translate(px,py,pz);pose.mulPose(jeep?Axis.YP.rotationDegrees(95*gate):Axis.XP.rotationDegrees(-90*gate));pose.translate(-px,-py,-pz);}pose.translate(g.x(),g.y(),g.z());if(n.equals("tent_deploy_button"))pose.translate(0,-.12f/16*s.buttonPress(part),0);draw(g,pose,buffers,ExpeditionMesh.texture(elect+"_atlas"),n.equals("tent_deploy_button")&&s.warningFlash()?LightTexture.FULL_BRIGHT:light);pose.popPose();}
-  if(s.installed(MultimediaState.Feature.DISPLAY)){pose.pushPose();displayPose(jeep,pose);screen(car,jeep,pose,buffers);pose.popPose();}
+  for(var g:ExpeditionMesh.groups(elect)){String n=g.name();if(n.startsWith("multimedia_")&&!s.installed(MultimediaState.Feature.DISPLAY)||n.startsWith("radio_antenna_")&&!s.installed(MultimediaState.Feature.ANTENNA)||n.startsWith("reverse_camera")&&(!s.installed(MultimediaState.Feature.REAR_CAMERA)||camper)||n.startsWith("tent_deploy_button")&&!s.installed(MultimediaState.Feature.ROOF_TENT))continue;pose.pushPose();if(n.startsWith("reverse_camera")){float px=jeep?-13.25f/16:0,py=jeep?16f/16:16.25f/16,pz=jeep?-27.25f/16:-33.5f/16;pose.translate(px,py,pz);pose.mulPose(jeep?Axis.YP.rotationDegrees(95*gate):Axis.XP.rotationDegrees(-90*gate));pose.translate(-px,-py,-pz);}pose.translate(g.x(),g.y(),g.z());if(n.equals("tent_deploy_button"))pose.translate(0,-.12f/16*s.buttonPress(part),0);draw(g,pose,buffers,ExpeditionMesh.texture(elect+"_atlas"),n.equals("tent_deploy_button")&&s.warningFlash()?LightTexture.FULL_BRIGHT:light);pose.popPose();}
+  if(s.installed(MultimediaState.Feature.DISPLAY)){screen(car,jeep,pose,buffers);}
   if(s.installed(MultimediaState.Feature.ROOF_TENT)){String base="nord_tent_"+model,name=base+(s.tentVisual(part)>.02f?(s.flag(MultimediaState.TENT_DOOR)?"_open":"_closed"):"_travel");for(var g:ExpeditionMesh.groups(name)){String n=g.name();if(n.startsWith("tent_beacon_")&&(!n.equals("tent_beacon_pole")||!(car instanceof PickupEntity p)||!p.hasEquipment(PickupEquipment.BEACON)))continue;pose.pushPose();
    float open=s.tentVisual(part);boolean fixed=n.startsWith("tent_beacon_")||n.equals("tent_base")||n.equals("tent_roof_supports");if(!fixed&&open>.02f&&open<.999f){float roof=(jeep?44.64f:40.39f)/16;pose.translate(0,roof,0);pose.scale(Math.max(.12f,open),Math.max(.06f,open),Math.max(.3f,open));pose.translate(0,-roof,0);}
    pose.translate(g.x(),g.y(),g.z());if(n.equals("tent_beacon_rotor")&&car instanceof PickupEntity p&&p.beacon())pose.mulPose(Axis.YP.rotation(p.beaconAngle(part)));
@@ -39,18 +39,13 @@ public final class NordcrestVisual {
    if(hitch!=null&&(n.equals("snow_trailer_chassis")||n.startsWith("snow_trailer_support_")))ExpeditionMesh.drawCarrierHitch(g,pose,buffers.getBuffer(RenderType.entityCutoutNoCull(tex)),light,hitch);else draw(g,pose,buffers,tex,light);pose.popPose();}
   for(var g:ExpeditionMesh.groups("nord_carrier_closed"))if(g.name().equals("snow_trailer_rear_ramp")){pose.pushPose();pose.translate(g.x(),g.y(),g.z());pose.mulPose(Axis.XP.rotationDegrees(-118.8f*t.ramp(part)));draw(g,pose,buffers,tex,light);pose.popPose();}pose.popPose();
  }
- private static void screen(Entity car,boolean jeep,PoseStack pose,MultiBufferSource buffers){var tex=com.daldon.skiing.client.multimedia.DashboardTexture.texture(car);if(tex==null)return;var v=buffers.getBuffer(RenderType.entityCutoutNoCull(tex));var p=pose.last();float y=(jeep?22.69f:22.44f)/16,z=(jeep?7.58f:8.78f)/16-.001f,h=3.95f/16,w=4.8f/16;float x=-.6f/16;
-  // The widened glass now matches the logical display's 360:216 aspect ratio.
-  float[][] quad={{x,y,z,0,0},{x-w,y,z,1,0},{x-w,y+h,z,1,1},{x,y+h,z,0,1}};
-  for(float[] a:quad)v.vertex(p.pose(),a[0],a[1],a[2]).color(255,255,255,255).uv(a[3],a[4]).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(p.normal(),0,0,-1).endVertex();
- }
- private static void displayPose(boolean jeep,PoseStack pose){
-  var p=DisplayGeometry.pivot(jeep);
-  pose.translate(-DisplayGeometry.SHIFT_X/16,DisplayGeometry.SHIFT_Y/16,-DisplayGeometry.SHIFT_Z/16);
-  pose.translate(-p.x/16,p.y/16,-p.z/16);
-  pose.mulPose(Axis.XP.rotationDegrees(DisplayGeometry.TILT));
-  pose.scale(DisplayGeometry.WIDTH_SCALE,1,1);
-  pose.translate(p.x/16,-p.y/16,p.z/16);
+ private static void screen(Entity car,boolean jeep,PoseStack pose,MultiBufferSource buffers){
+  var tex=com.daldon.skiing.client.multimedia.DashboardTexture.texture(car);if(tex==null)return;
+  var v=buffers.getBuffer(RenderType.entityCutoutNoCull(tex));var p=pose.last();
+  var q=DisplayGeometry.quad(jeep);var n=DisplayGeometry.normal();
+  // Model-space quad and outward offset come from V4 integration.json.
+  float[][] uv={{0,0},{1,0},{1,1},{0,1}};
+  for(int i=0;i<4;i++){var a=q[i].add(n.scale(.01));v.vertex(p.pose(),(float)-a.x/16,(float)a.y/16,(float)-a.z/16).color(255,255,255,255).uv(uv[i][0],uv[i][1]).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(p.normal(),0,(float)n.y,(float)-n.z).endVertex();}
  }
  private static int stage(String n){return n.charAt(n.length()-1)-'0';}
  private NordcrestVisual(){}

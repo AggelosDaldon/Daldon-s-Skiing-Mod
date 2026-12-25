@@ -29,10 +29,10 @@ public final class XaeroMapProvider implements MapSources.Provider {
   session=ws.getMethod("getCurrentSession");processor=ws.getMethod("getMapProcessor");mapWorld=mp.getMethod("getMapWorld");dimension=mw.getMethod("getCurrentDimensionId");region=mp.getMethod("getLeafMapRegion",int.class,int.class,int.class,boolean.class);layer=mp.getMethod("getCurrentCaveLayer");texture=mr.getMethod("getTexture",int.class,int.class);uploaded=rt.getMethod("isUploaded");glTexture=rt.getMethod("getGlColorTexture");
  }
  public String name(){return "XAERO + LIVE TERRAIN";}
- public void request(int x,int z,Consumer<NativeImage> done){if(jobs.size()>=4){done.accept(null);return;}jobs.add(new Job(x*16,z*16,done));}
+ public void request(int x,int z,Consumer<NativeImage> done){if(jobs.size()>=8){done.accept(null);return;}jobs.add(new Job(x*16,z*16,done));}
  @SubscribeEvent public static void tick(TickEvent.ClientTickEvent e){if(e.phase!=TickEvent.Phase.END)return;var mc=Minecraft.getInstance();if(mc.level!=world){world=mc.level;if(adapter!=null){for(Job j:adapter.jobs){j.image.close();j.done.accept(null);}adapter.jobs.clear();}}
   if(mc.level==null)return;if(!checked){checked=true;if(ModList.get().isLoaded("xaeroworldmap"))try{adapter=new XaeroMapProvider();}catch(ReflectiveOperationException|LinkageError|RuntimeException ignored){}}
-  if(adapter==null)return;if(!MapSources.nativeReady())MapSources.register(adapter);if(!adapter.jobs.isEmpty())adapter.step();
+  if(adapter==null)return;if(!MapSources.nativeReady())MapSources.register(adapter);long deadline=System.nanoTime()+3_000_000L;for(int i=0;i<8&&!adapter.jobs.isEmpty()&&(i==0||System.nanoTime()<deadline);i++)adapter.step();
  }
  private void step(){var mc=Minecraft.getInstance();Job j=jobs.peek();try{
    Object s=session.invoke(null);Object proc=s==null?null:processor.invoke(s);Object mw=proc==null?null:mapWorld.invoke(proc);if(mw==null||!mc.level.dimension().equals(dimension.invoke(mw))){finish(j);return;}
@@ -41,6 +41,7 @@ public final class XaeroMapProvider implements MapSources.Provider {
    // Fill only missing pixels from client-loaded terrain; never fake unexplored or force chunks.
    var level=mc.level;var pos=new net.minecraft.core.BlockPos.MutableBlockPos();
    for(int y=0;y<64;y+=4)for(int x=0;x<64;x+=4){
+    if((j.image.getPixelRGBA((i%4)*64+x,(i/4)*64+y)>>>24)!=0)continue;
     int bx=xx+x,bz=zz+y;if(!level.hasChunk(bx>>4,bz>>4))continue;
     int by=level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,bx,bz)-1;pos.set(bx,by,bz);int rgb=level.getBlockState(pos).getMapColor(level,pos).col;
     int rgba=0xff000000|((rgb&255)<<16)|(rgb&0xff00)|((rgb>>16)&255);

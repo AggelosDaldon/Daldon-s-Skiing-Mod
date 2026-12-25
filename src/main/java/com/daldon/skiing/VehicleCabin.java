@@ -88,29 +88,33 @@ public final class VehicleCabin {
  }
  public int discCount(){return (car.level().isClientSide?com.daldon.skiing.multimedia.MultimediaState.of(car).data().getInt("RadioCount"):discs.size());}
  public int discIndex(){return car.level().isClientSide?com.daldon.skiing.multimedia.MultimediaState.of(car).data().getInt("RadioIndex"):selectedDisc;}
+ public int discCapacity(){return com.daldon.skiing.multimedia.MultimediaState.of(car).installed(com.daldon.skiing.multimedia.MultimediaState.Feature.DISPLAY)?8:1;}
+ public boolean wantsPlayback(){return com.daldon.skiing.multimedia.MultimediaState.of(car).radioPlaying();}
+ public boolean radioPowered(){return VehicleWorkshop.engine(car)&&wantsPlayback()&&!disc().isEmpty();}
+ public boolean playback(boolean play){if(car.level().isClientSide||play&&discs.isEmpty())return false;com.daldon.skiing.multimedia.MultimediaState.of(car).setRadioPlaying(play);if(play)car.getEntityData().set(serialData,serial()+1);return true;}
  private void syncDiscs(){if(car.level().isClientSide)return;com.daldon.skiing.multimedia.MultimediaState.of(car).setRadioCount(discs.size(),selectedDisc);setDisc(discs.isEmpty()?ItemStack.EMPTY:discs.get(selectedDisc));}
  public boolean changeDisc(int step){if(car.level().isClientSide||discs.isEmpty())return false;selectedDisc=Math.floorMod(selectedDisc+step,discs.size());syncDiscs();return true;}
  public void clickRadio(Player p){
   if(!access(p))return;
   ItemStack held=p.getMainHandItem();
   if(VehicleRadio.isDisc(held)&&!p.isShiftKeyDown()){
-   if(discs.size()>=8){p.displayClientMessage(Component.literal("CD changer full (8 discs). Eject one first."),true);return;}
-   ItemStack single=held.copy();single.setCount(1);held.shrink(1);discs.add(single);if(discs.size()==1){selectedDisc=0;syncDiscs();}else com.daldon.skiing.multimedia.MultimediaState.of(car).setRadioCount(discs.size(),selectedDisc);
+   if(discs.size()>=discCapacity()){p.displayClientMessage(Component.literal(discCapacity()==1?"Only one CD without a multimedia screen. Eject it first.":"CD changer full (8 discs). Eject one first."),true);return;}
+   ItemStack single=held.copy();single.setCount(1);held.shrink(1);discs.add(single);if(discs.size()==1){selectedDisc=0;syncDiscs();playback(true);}else com.daldon.skiing.multimedia.MultimediaState.of(car).setRadioCount(discs.size(),selectedDisc);
    car.level().playSound(null,car.blockPosition(),SoundEvents.LEVER_CLICK,SoundSource.BLOCKS,.55f,1.1f);return;
   }
-  ItemStack existing=disc();
-  if(!existing.isEmpty()){
-   ItemStack returned=existing.copy();
-   if(p.getMainHandItem().isEmpty())p.setItemInHand(InteractionHand.MAIN_HAND,returned);
-   else if(!room(p,returned)||!p.addItem(returned)){p.displayClientMessage(Component.literal("Make room in your inventory to eject the disc."),true);return;}
-   discs.remove(selectedDisc);selectedDisc=Math.min(selectedDisc,Math.max(0,discs.size()-1));syncDiscs();
-   car.level().playSound(null,car.blockPosition(),SoundEvents.LEVER_CLICK,SoundSource.BLOCKS,.55f,.9f);
-   return;
-  }
+  if(!disc().isEmpty()){ejectDisc(p);return;}
   if(!VehicleRadio.isDisc(held)){p.displayClientMessage(Component.literal("Hold a music disc and right-click the CD player."),true);return;}
-  ItemStack single=held.copy();single.setCount(1);held.shrink(1);discs.add(single);selectedDisc=0;syncDiscs();
+  ItemStack single=held.copy();single.setCount(1);held.shrink(1);discs.add(single);selectedDisc=0;syncDiscs();playback(true);
   car.level().playSound(null,car.blockPosition(),SoundEvents.LEVER_CLICK,SoundSource.BLOCKS,.55f,1.1f);
   p.displayClientMessage(single.getHoverName(),true);
+ }
+ public boolean ejectDisc(Player p){
+  if(car.level().isClientSide||!access(p)||discs.isEmpty())return false;
+  ItemStack returned=discs.get(selectedDisc).copy();
+  if(p.getMainHandItem().isEmpty())p.setItemInHand(InteractionHand.MAIN_HAND,returned);
+  else if(!room(p,returned)||!p.addItem(returned)){p.displayClientMessage(Component.literal("Make room in your inventory to eject the disc."),true);return false;}
+  discs.remove(selectedDisc);selectedDisc=Math.min(selectedDisc,Math.max(0,discs.size()-1));syncDiscs();if(discs.isEmpty())playback(false);
+  car.level().playSound(null,car.blockPosition(),SoundEvents.LEVER_CLICK,SoundSource.BLOCKS,.55f,.9f);return true;
  }
  public void openGlove(ServerPlayer p){
   if(!access(p))return;

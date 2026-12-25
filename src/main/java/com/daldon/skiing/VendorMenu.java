@@ -18,6 +18,7 @@ public final class VendorMenu extends AbstractContainerMenu {
  }
  static boolean belongs(VendorBlock.Kind kind,String n){
   if(n.equals("field_manual"))return true;
+  if(!com.daldon.skiing.multimedia.MultimediaState.SHELTERS_ENABLED&&(n.startsWith("expedition_attachment_roof_tent")||n.startsWith("expedition_attachment_camper")))return false;
   if(Set.of("pickup_bed_bar","vintage_roof_rack","vintage_roof_lights").contains(n))return false;
   return switch(kind){
    case SKI->n.endsWith("skis")||n.endsWith("snowboard")||Set.of("ski_pole","pole_rack","ski_rack","snowboard_rack").contains(n);

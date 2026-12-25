@@ -11,6 +11,7 @@ import net.minecraftforge.network.NetworkHooks;
 public final class VehicleWorkshop {
  private VehicleWorkshop(){}
  public static boolean car(Entity e){return e instanceof PickupEntity||e instanceof VintageEntity;}
+ public static boolean engine(Entity e){return e instanceof PickupEntity p?p.engine():e instanceof VintageEntity v&&v.engine();}
  public static float speed(Entity e){return e instanceof PickupEntity p?p.speed():e instanceof VintageEntity v?v.speed():1;}
  public static int color(Entity e){return e instanceof PickupEntity p?p.color():e instanceof VintageEntity v?v.color():-1;}
  public static void setColor(Entity e,int color){if(e instanceof PickupEntity p)p.setColor(color);else if(e instanceof VintageEntity v)v.setColor(color);}

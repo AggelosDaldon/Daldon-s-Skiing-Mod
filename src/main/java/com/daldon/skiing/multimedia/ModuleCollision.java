@@ -44,7 +44,7 @@ public final class ModuleCollision {
   return new AABB(19+(b.minZ-27.5),b.minY,27.5-(b.maxX-19),19+(b.maxZ-27.5),b.maxY,27.5-(b.minX-19));
  }
  private static Vec3 slide(AABB a,List<VoxelShape> walls,Vec3 d){double y=Shapes.collide(Direction.Axis.Y,a,walls,d.y);a=a.move(0,y,0);double x=Shapes.collide(Direction.Axis.X,a,walls,d.x);a=a.move(x,0,0);double z=Shapes.collide(Direction.Axis.Z,a,walls,d.z);return new Vec3(x,y,z);}
- public static Vec3 move(net.minecraft.world.entity.LivingEntity p,Vec3 motion){if(p.isPassenger()||p.isSpectator()||motion.lengthSqr()<1e-10)return motion;
+ public static Vec3 move(net.minecraft.world.entity.LivingEntity p,Vec3 motion){if(!MultimediaState.SHELTERS_ENABLED)return motion;if(p.isPassenger()||p.isSpectator()||motion.lengthSqr()<1e-10)return motion;
   for(Entity e:p.level().getEntities(p,p.getBoundingBox().expandTowards(motion).inflate(5),q->q instanceof PickupEntity||q instanceof VintageEntity)){
    if(parts(e).isEmpty())continue;Vec3 q=local(e,p.position()).scale(1/16.),t=motion.yRot((float)Math.toRadians(e.getYRot()));Vec3 d=new Vec3(-t.x,t.y,-t.z);double r=p.getBbWidth()/2,h=p.getBbHeight();var state=MultimediaState.of(e);if(p instanceof Player&&state.tentDeployed())d=TentAccess.of(e instanceof PickupEntity).assist(q.scale(16),d,r*16,state.flag(MultimediaState.TENT_DOOR));AABB a=new AABB(q.x-r,q.y,q.z-r,q.x+r,q.y+h,q.z+r);
    List<VoxelShape> walls=localShapes(e,a.expandTowards(d).inflate(.65));Vec3 v=slide(a,walls,d);
