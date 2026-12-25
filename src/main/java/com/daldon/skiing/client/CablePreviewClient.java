@@ -26,9 +26,9 @@ public final class CablePreviewClient {
   boolean ok=len>=8&&len<=CableRoute.MAX_SPAN&&straight&&(dx!=0||dz!=0);
   // Green only when both lanes have verified clearance in loaded client chunks.
 
-  Vec3 cam=e.getCamera().getPosition();var pose=e.getPoseStack();pose.pushPose();pose.translate(-cam.x,-cam.y,-cam.z);
+  Vec3 cam=e.getCamera().getPosition();var pose=e.getPoseStack();pose.pushPose();
   var buffers=mc.renderBuffers().bufferSource();var v=buffers.getBuffer(CableAnchorRenderer.TYPE);
-  for(int side:new int[]{-1,1})CableAnchorRenderer.beam(v,pose.last(),CableRoute.lane(prev,start,end,side),CableRoute.lane(start,end,null,side),.054,ok?40:245,ok?225:38,ok?108:38,15728880);
+  for(int side:new int[]{-1,1})CableAnchorRenderer.beam(v,pose.last(),CableRoute.lane(prev,start,end,side).subtract(cam),CableRoute.lane(start,end,null,side).subtract(cam),.054,ok?40:245,ok?225:38,ok?108:38,15728880);
   buffers.endBatch(CableAnchorRenderer.TYPE);pose.popPose();
  }
 }

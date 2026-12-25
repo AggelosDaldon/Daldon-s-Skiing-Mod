@@ -15,11 +15,17 @@ import java.util.UUID;
 public final class CableFleetGameTests {
  @GameTest(template="compat_empty",timeoutTicks=200)
  public static void fiveCabinsOnOneCable(GameTestHelper h){
-  var level=h.getLevel();BlockPos origin=h.absolutePos(new BlockPos(0,40,0));
+  var level=h.getLevel();BlockPos test=h.absolutePos(BlockPos.ZERO);
+  // The Forge test world may be generated with natural terrain above its templates.
+  // Place the test route high above ordinary terrain, not inside the ground.
+  BlockPos origin=new BlockPos(test.getX(),level.getMaxBuildHeight()-24,test.getZ());
   var nodes=List.of(new CableRoute.Node(origin,true),new CableRoute.Node(origin.offset(35,0,0),false),new CableRoute.Node(origin.offset(80,0,10),true));
   var data=CableRoute.get(level);var line=new CableRoute.Line(UUID.randomUUID(),nodes);data.add(line);
   try{
    h.assertTrue(CableService.spawn(level,line,0),"First station");
+   h.assertTrue(line.canPlace(1,0),"Support passes spacing check");
+   CableService.loadFootprint(level,line.floorAt(1,0));
+   h.assertTrue(CableService.clear(level,line.floorAt(1,0)),"Support cabin corridor clear at "+line.floorAt(1,0));
    h.assertTrue(CableService.spawn(level,line,1),"Support without configured stop");
    h.assertTrue(line.cars.get(1).parked&&line.cars.get(1).motion.door==0,"Parked support cabin keeps door closed");
    h.assertTrue(CableService.spawnAt(level,line,1,.45),"Mid-span location");

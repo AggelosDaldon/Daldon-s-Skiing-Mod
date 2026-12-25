@@ -14,11 +14,11 @@ public final class CableSpanRenderer {
   if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES)return;
   var rendered=CableAnchorRenderer.takeDrawn();
   var mc=Minecraft.getInstance();var data=CableVisualData.snapshot;if(mc.level==null||!data.dimension().equals(mc.level.dimension().location().toString()))return;
-  var cam=e.getCamera().getPosition();var pose=e.getPoseStack();pose.pushPose();pose.translate(-cam.x,-cam.y,-cam.z);
+  var cam=e.getCamera().getPosition();var pose=e.getPoseStack();pose.pushPose();
   var buffers=mc.renderBuffers().bufferSource();var v=buffers.getBuffer(TYPE);
   for(var span:data.spans())if(!rendered.contains(span)&&CableVisualData.distanceSquared(cam,span)<1024*1024){
    var pos=net.minecraft.core.BlockPos.containing(span.a().lerp(span.b(),.5));int light=mc.level.hasChunkAt(pos)?LevelRenderer.getLightColor(mc.level,pos):LightTexture.pack(5,15);
-   CableAnchorRenderer.draw(v,pose.last(),span,net.minecraft.world.phys.Vec3.ZERO,light);
+   CableAnchorRenderer.draw(v,pose.last(),span,cam,light);
   }
   buffers.endBatch(TYPE);pose.popPose();
  }
