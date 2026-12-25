@@ -56,4 +56,23 @@ public final class ExpeditionGameTests{
   truck.multimedia.setInstalled(MultimediaState.Feature.CAMPER,false);h.assertTrue(BeaconMount.position(truck).equals(original),"Removing module restores original beacon");
   h.succeed();
  }
+ @GameTest(template="compat_empty",timeoutTicks=40)
+ public static void cabinDisplayPower(GameTestHelper h){
+  for(var car:List.of(Skiing.PICKUP_ENTITY.get().create(h.getLevel()),Skiing.VINTAGE_ENTITY.get().create(h.getLevel()))){
+   var s=MultimediaState.of(car);h.assertTrue(s!=null,"Create cabin");
+   var driver=net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"ScreenDriver"));
+   var passenger=net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"ScreenPassenger"));
+   s.setInstalled(MultimediaState.Feature.DISPLAY,true);
+   h.assertTrue(!s.displayPowered(),"Empty cabin stays dark");
+   h.assertTrue(driver.startRiding(car,true)&&s.displayPowered(),"Driver powers display");
+   var saved=new CompoundTag();s.save(saved);var data=saved.getCompound("Multimedia");data.putInt("Page",MultimediaState.Page.GPS.ordinal());saved.put("Multimedia",data);s.load(saved);
+   h.assertTrue(passenger.startRiding(car,true)&&s.displayPowered(),"Passenger also powers display");
+   driver.stopRiding();h.assertTrue(s.displayPowered(),"Passenger keeps display on");
+   passenger.stopRiding();h.assertTrue(!s.displayPowered()&&s.page()==MultimediaState.Page.GPS,"Last passenger out, screen off, page preserved");
+   h.assertTrue(driver.startRiding(car,true)&&s.displayPowered()&&s.page()==MultimediaState.Page.GPS,"Re-entry restores prior page");
+   s.setInstalled(MultimediaState.Feature.DISPLAY,false);h.assertTrue(!s.displayPowered(),"Detached display stays off");
+   driver.stopRiding();car.discard();
+  }
+  h.succeed();
+ }
 }

@@ -26,15 +26,20 @@ public final class DashboardTexture {
  private static TextureTarget target;private record ScreenTexture(DynamicTexture texture,ResourceLocation key){}
  private static final LinkedHashMap<Entity,ScreenTexture> cache=new LinkedHashMap<>(4,.75f,true);
  private static Entity displayed;private static Object world;private static long last;private static boolean drawing,disabled;
- public static ResourceLocation texture(Entity e){ScreenTexture t=cache.get(e);return t==null?null:t.key();}
+ private static boolean powered(Entity e){var s=MultimediaState.of(e);return s!=null&&s.displayPowered();}
+ public static ResourceLocation texture(Entity e){if(!powered(e))return null;ScreenTexture t=cache.get(e);return t==null?null:t.key();}
  public static boolean drawing(){return drawing;}
  public static void clip(GuiGraphics g,int x,int y,int X,int Y){if(drawing){g.flush();RenderSystem.enableScissor(x,MultimediaView.HEIGHT-Y,X-x,Y-y);}else g.enableScissor(x,y,X,Y);}
  public static void unclip(GuiGraphics g){if(drawing){g.flush();RenderSystem.disableScissor();}else g.disableScissor();}
  @SubscribeEvent public static void render(TickEvent.RenderTickEvent e){if(e.phase!=TickEvent.Phase.START)return;var mc=Minecraft.getInstance();if(mc.level!=world){for(var entry:cache.values())mc.getTextureManager().release(entry.key());cache.clear();world=mc.level;displayed=null;last=0;disabled=false;}
-  if(mc.level==null||mc.player==null||disabled)return;long now=System.nanoTime();if(now-last<180_000_000L)return;last=now;
+  if(mc.level==null||mc.player==null||disabled)return;
+  // Drop parked displays before rendering any scene, preventing a stale luminous frame.
+  for(var it=cache.entrySet().iterator();it.hasNext();){var entry=it.next();if(!powered(entry.getKey())){mc.getTextureManager().release(entry.getValue().key());it.remove();}}
+  if(!powered(displayed))displayed=null;
+  long now=System.nanoTime();if(now-last<180_000_000L)return;last=now;
   Entity car=mc.player.getVehicle();MultimediaState s=MultimediaState.of(car);
-  if(s==null||!s.installed(MultimediaState.Feature.DISPLAY)){car=mc.level.getEntities(mc.player,mc.player.getBoundingBox().inflate(9),v->{var state=MultimediaState.of(v);return state!=null&&state.installed(MultimediaState.Feature.DISPLAY);}).stream().min(java.util.Comparator.comparingDouble(v->v.distanceToSqr(mc.player))).orElse(null);s=MultimediaState.of(car);}
-  if(s==null){displayed=null;return;}
+  if(s==null||!s.displayPowered()){car=mc.level.getEntities(mc.player,mc.player.getBoundingBox().inflate(9),DashboardTexture::powered).stream().min(java.util.Comparator.comparingDouble(v->v.distanceToSqr(mc.player))).orElse(null);s=MultimediaState.of(car);}
+  if(s==null||!s.displayPowered()){displayed=null;return;}
   if(s.displayedPage()==MultimediaState.Page.CAMERA)ReverseCameraFeed.update(car);
   boolean saved=false,pushed=false;int oldDraw=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING),oldRead=GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);int[] oldViewport=new int[4];GL11.glGetIntegerv(GL11.GL_VIEWPORT,oldViewport);boolean depth=GL11.glIsEnabled(GL11.GL_DEPTH_TEST),blend=GL11.glIsEnabled(GL11.GL_BLEND),scissor=GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);int[] oldScissor=new int[4];if(scissor)GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX,oldScissor);
   try{

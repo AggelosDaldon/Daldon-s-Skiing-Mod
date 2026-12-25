@@ -22,6 +22,9 @@ public final class MultimediaState {
  private void replace(CompoundTag value){car.getEntityData().set(key,value.copy());}
  public boolean installed(Feature feature){return (data().getInt("Features")&(1<<feature.ordinal()))!=0;}
  public boolean setInstalled(Feature f,boolean present){if(car.level().isClientSide)return false;CompoundTag t=data().copy();int mask=t.getInt("Features");t.putInt("Features",present?mask|(1<<f.ordinal()):mask&~(1<<f.ordinal()));replace(t);return true;}
+ /** Cabin power follows actual direct human occupants, not engine state,
+  * pets, camper seats or a saved flag. The passenger list is synchronized by vanilla. */
+ public boolean displayPowered(){return !car.isRemoved()&&installed(Feature.DISPLAY)&&car.getPassengers().stream().anyMatch(e->e instanceof Player p&&p.isAlive()&&!p.isSpectator());}
  public Page page(){return Page.values()[Math.max(0,Math.min(Page.values().length-1,data().getInt("Page")))];}
  public Page displayedPage(){return autoReverse()&&installed(Feature.REAR_CAMERA)&&VehicleWorkshop.speed(car)<-.025f?Page.CAMERA:page();}
  public int theme(){return THEMES[Math.max(0,Math.min(THEMES.length-1,data().getInt("Theme")))];}
