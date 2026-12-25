@@ -26,8 +26,15 @@ public final class PickupPicking {
   // Cover frame, glass, inside handle and outside handle; no whole-vehicle hitbox.
   return volume(best,e,part,da,db,new AABB(side<0?-5:-10,-94,-3,side<0?10:5,3,80),max);
  }
+ private static AABB beaconBox(PickupEntity e){
+  AABB b=com.daldon.skiing.multimedia.BeaconMount.sourceBox(e);
+  return new AABB(b.minX*4,-b.maxY*4,b.minZ*4,b.maxX*4,-b.minY*4,b.maxZ*4);
+ }
  private static Selection cockpit(Selection best,PickupEntity e,Vec3 a,Vec3 b,double max){
-    if(e.multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.DISPLAY))best=volume(best,e,com.daldon.skiing.multimedia.MultimediaParts.DISPLAY,a,b,new AABB(1.0,-106.5,-38.4,23.0,-88.0,-34.4),max);
+    if(e.multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.DISPLAY)){
+     double d=com.daldon.skiing.multimedia.DisplayGeometry.distance(false,new Vec3(a.x/4,-a.y/4,a.z/4),new Vec3(b.x/4,-b.y/4,b.z/4));
+     if(d<=max&&(best==null||d<best.distance()))best=new Selection(e,com.daldon.skiing.multimedia.MultimediaParts.DISPLAY,d);
+    }
     if(e.multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.ROOF_TENT))best=volume(best,e,com.daldon.skiing.multimedia.MultimediaParts.TENT_DEPLOY,a,b,new AABB(-5.12,-87.8,-38.92,-.48,-86,-34.28),max);
     best=volume(best,e,HORN,a,b,new AABB(-33,-90,-27,-25,-82,-23),max);
     best=volume(best,e,IGNITION,a,b,new AABB(-18,-83,-37,-9,-74,-25),max);
@@ -71,7 +78,7 @@ public final class PickupPicking {
    // The tool can target the actual fitted hardware rather than the chassis.
    if(e.hasEquipment(PickupEquipment.RACK))best=volume(best,e,PickupEquipment.RACK.part,from,to,new AABB(-58,-188,-44,58,-157,45),max);
    if(p.getMainHandItem().is(Skiing.ATTACHMENT_TOOL.get())){
-    if(e.hasEquipment(PickupEquipment.BEACON))best=volume(best,e,PickupEquipment.BEACON.part,from,to,new AABB(-12,-179,20,12,-157,42),max);
+    if(e.hasEquipment(PickupEquipment.BEACON))best=volume(best,e,PickupEquipment.BEACON.part,from,to,beaconBox(e),max);
     if(e.hasEquipment(PickupEquipment.ROOF_LIGHTS))best=volume(best,e,PickupEquipment.ROOF_LIGHTS.part,from,to,new AABB(-43,-174,-53,43,-151,-30),max);
     if(e.hasEquipment(PickupEquipment.PLOW))best=volume(best,e,PickupEquipment.PLOW.part,from,to,new AABB(-122,-46,-171,122,1,-152),max);
    }

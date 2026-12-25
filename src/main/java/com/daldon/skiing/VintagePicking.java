@@ -27,7 +27,10 @@ public final class VintagePicking {
   return volume(best,e,part,da,db,new AABB(-4.5,0,-.7,4.5,26.5,18.5),max);
  }
  private static Selection cockpit(Selection best,VintageEntity e,Vec3 a,Vec3 b,double max){
-    if(e.multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.DISPLAY))best=volume(best,e,com.daldon.skiing.multimedia.MultimediaParts.DISPLAY,a,b,new AABB(.25,22.35,-8.4,5.75,26.9,-7.35),max);
+    if(e.multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.DISPLAY)){
+     double d=com.daldon.skiing.multimedia.DisplayGeometry.distance(true,a,b);
+     if(d<=max&&(best==null||d<best.distance()))best=new Selection(e,com.daldon.skiing.multimedia.MultimediaParts.DISPLAY,d);
+    }
     if(e.multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.ROOF_TENT))best=volume(best,e,com.daldon.skiing.multimedia.MultimediaParts.TENT_DEPLOY,a,b,new AABB(-1.28,21.75,-8.53,-.12,22.2,-7.37),max);
     best=volume(best,e,HORN,a,b,new AABB(-7.5,19.5,-6.2,-5.5,21.5,-5.0),max);
     best=volume(best,e,IGNITION,a,b,new AABB(-3.25,18.7,-8,-1,21,-4.8),max);
@@ -72,7 +75,7 @@ public final class VintagePicking {
    if(e.hasEquipment(VintageEquipment.RACK))best=volume(best,e,VintageEquipment.RACK.part,from,to,new AABB(-12.2,43.65,-8.7,12.2,51,22.7),max);
    if(e.hasEquipment(VintageEquipment.ROOF_LIGHTS))best=volume(best,e,VintageEquipment.ROOF_LIGHTS.part,from,to,new AABB(-11.2,43.65,-12.4,11.2,48,-9),max);
    if(e.hasEquipment(VintageEquipment.REAR_FLOODLIGHT))best=volume(best,e,VintageEquipment.REAR_FLOODLIGHT.part,from,to,new AABB(-3,43.65,23,3,49,26),max);
-   if(e.hasEquipment(VintageEquipment.ROOF_BEACON))best=volume(best,e,VintageEquipment.ROOF_BEACON.part,from,to,new AABB(10,44,22,14,49,26),max);
+   if(e.hasEquipment(VintageEquipment.ROOF_BEACON))best=volume(best,e,VintageEquipment.ROOF_BEACON.part,from,to,com.daldon.skiing.multimedia.BeaconMount.sourceBox(e),max);
    if(e.hasEquipment(VintageEquipment.PLOW))best=volume(best,e,VintageEquipment.PLOW.part,from,to,new AABB(-27.3,.15,-40.3,27.3,12,-31.2),max);
 
    for(int side:new int[]{-1,1})best=door(best,e,side,from,to,max);

@@ -86,7 +86,7 @@ public final class ExpeditionVisual {
   NordcrestVisual.car(entity,jeep,color,pose,buffers,light,part,gate,wheel);
   if(!preview)CabinDashboardVisual.draw(com.daldon.skiing.VehicleCabin.of(entity),jeep,pose,buffers,light,part);
   switchLabels(pose,buffers,light,jeep,cabin);
-  if(beacon&&!camper&&(jeep||!p.multimedia.installed(com.daldon.skiing.multimedia.MultimediaState.Feature.ROOF_TENT)))legacyBeacon(pose,buffers,light,entity,jeep,beaconOn,part,preview,yaw);
+  if(beacon)BeaconVisual.draw(pose,buffers,light,entity,beaconOn,part,preview,yaw);
   if(preview){if(buffers instanceof MultiBufferSource.BufferSource source)source.endBatch();for(var draw:previewGlass)draw.run();}
   pose.popPose();
  }
@@ -101,32 +101,6 @@ public final class ExpeditionVisual {
    float[][] points={{x-size/2,y,z-size/2,lo,1},{x+size/2,y,z-size/2,hi,1},{x+size/2,y,z+size/2,hi,0},{x-size/2,y,z+size/2,lo,0}};
    for(float[] a:points)v.vertex(p.pose(),a[0],a[1],a[2]).color(255,255,255,255).uv(a[3],a[4]).overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).uv2(lit).normal(p.normal(),0,-1,0).endVertex();
   }
- }
- private static void legacyBeacon(PoseStack pose,MultiBufferSource buffers,int light,Entity entity,boolean jeep,boolean on,float part,boolean preview,float yaw){
-  pose.pushPose();pose.translate(jeep?-.725:0,jeep?44.45/16:40.5/16,jeep?-23.8/16:-7.75/16);
-  if(jeep)pose.scale(.7f,.7f,.7f);
-  var tex=ExpeditionMesh.texture("beacon_legacy_atlas");var glowTex=ExpeditionMesh.texture("beacon_legacy_glow");
-  float angle=jeep?((VintageEntity)entity).beaconAngle(part):((PickupEntity)entity).beaconAngle(part);
-  var camera=net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(entity.position());
-  float view=preview?(float)Math.toRadians(yaw):(float)(Math.atan2(-camera.x,camera.z)-Math.toRadians(entity.getYRot()));
-  float pulse=(float)Math.pow(.5+.5*Math.cos(angle-view),5);
-  float strobe=(float)Math.pow(.5+.5*Math.sin((entity.tickCount+part)*.76),4);
-  float flash=Math.max(pulse,.72f*strobe);
-  for(var group:ExpeditionMesh.groups("beacon_legacy")){
-   String n=group.name();pose.pushPose();pose.translate(group.x(),group.y(),group.z());
-   if(n.equals("beacon_rotor")&&on)pose.mulPose(Axis.YP.rotation(angle));
-   boolean lens=n.equals("beacon_lens"),rotor=n.equals("beacon_rotor");
-   int glow=on?(rotor?15:lens?3+(int)(flash*12):0):lens?2:0;
-   int lit=LightTexture.pack(Math.max(LightTexture.block(light),glow),LightTexture.sky(light));
-   int shade=lens&&on?((int)(115+140*flash)<<16)|((int)(110+145*flash)<<8)|(int)(90+165*flash):0xffffff;
-   ExpeditionMesh.draw(group,pose,buffers.getBuffer(lens?RenderType.entityTranslucent(tex):RenderType.entityCutoutNoCull(tex)),lit,shade);
-   if(lens&&on){
-    int g=(int)(18+237*flash),b=(int)(12+198*flash);
-    ExpeditionMesh.draw(group,pose,buffers.getBuffer(RenderType.eyes(glowTex)),LightTexture.FULL_BRIGHT,(g<<16)|(g<<8)|b,.0016f,group.vertices().length/32);
-   }
-   pose.popPose();
-  }
-  pose.popPose();
  }
  static int stage(String n){char c=n.charAt(n.length()-1);return c>='0'&&c<='9'?c-'0':0;}
  public static void trailer(SnowTrailer t,float yaw,float part,PoseStack pose,MultiBufferSource buffers,int light){

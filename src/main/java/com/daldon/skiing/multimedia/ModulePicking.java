@@ -12,11 +12,11 @@ import java.util.function.Predicate;
 public final class ModulePicking {
  public static final int TENT_DOOR=70,TENT_ENTER=71,TENT_CRAFT=72,TENT_PANEL=73,CAMPER_DOOR=74,CAMPER_ENTER=75,CAMPER_TERMINAL=76,CAMPER_CRAFT=77,CAMPER_LEFT=78,CAMPER_RIGHT=79,CAMPER_ROOF=80,CAMPER_STORAGE=81,CAMPER_STEPS=82,CAMPER_LADDER=83,CAMPER_INTERIOR_LIGHT=84,CAMPER_EXTERIOR_LIGHT=85,CAMPER_HEATER=86,TENT_HEATER=87,TENT_LIGHT=88,TENT_BED=89,CAMPER_BED=90,CAMPER_SEAT=91,TENT_STORAGE=92;
  public record Selection(Entity car,int part,double distance){}
- private static Selection pick(Selection old,Entity e,int part,Vec3 a,Vec3 b,double max,List<ModuleGeometry.Part> list,String... groups){for(String g:groups){AABB bb=ModuleGeometry.group(list,g);if(bb==null)continue;bb=bb.inflate(.14);double d=(bb.contains(a)?0:bb.clip(a,b).map(a::distanceTo).orElse(Double.POSITIVE_INFINITY))/16;if(d<=max&&(old==null||old.distance()>d))old=new Selection(e,part,d);}return old;}
+ private static Selection pick(Selection old,Entity e,int part,Vec3 a,Vec3 b,double max,List<ModuleGeometry.Part> list,String... groups){for(String g:groups){for(var box:list){if(!box.group().equals(g))continue;AABB bb=box.box().inflate(.07);double d=(bb.contains(a)?0:bb.clip(a,b).map(a::distanceTo).orElse(Double.POSITIVE_INFINITY))/16;if(d<=max&&(old==null||old.distance()>d))old=new Selection(e,part,d);}}return old;}
  public static boolean sheltered(Player p,Entity car,boolean tent){ShelterPassenger a=ShelterPassenger.of(p);return a!=null&&a.belongs(car)&&a.tent()==tent||!p.isPassenger()&&ModuleCollision.inside(car,p,tent);}
  public static Selection select(Player p){if(p.isSpectator())return null;ShelterPassenger anchor=ShelterPassenger.of(p);if(p.isPassenger()&&anchor==null)return null;
   double reach=p.isCreative()?5:4.5;Vec3 eye=p.getEyePosition(),end=eye.add(p.getViewVector(1).scale(reach));var hit=p.level().clip(new ClipContext(eye,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));double max=hit.getType()==HitResult.Type.MISS?reach:eye.distanceTo(hit.getLocation());Selection best=null;
-  for(Entity e:p.level().getEntities(p,new AABB(eye,end).inflate(7),q->q instanceof PickupEntity||q instanceof VintageEntity)){if(anchor!=null&&!anchor.belongs(e))continue;var s=MultimediaState.of(e);Vec3 a=ModuleCollision.local(e,eye),b=ModuleCollision.local(e,end);boolean pickup=e instanceof PickupEntity,tent=sheltered(p,e,true),camper=sheltered(p,e,false);
+  for(Entity e:p.level().getEntities(p,new AABB(eye,end).inflate(7),q->q instanceof PickupEntity||q instanceof VintageEntity)){if(anchor!=null&&!anchor.belongs(e))continue;var s=MultimediaState.of(e);Vec3 a=ModuleCollision.pickLocal(e,eye),b=ModuleCollision.pickLocal(e,end);boolean pickup=e instanceof PickupEntity,tent=sheltered(p,e,true),camper=sheltered(p,e,false);
    var electronics=pickup?ModuleGeometry.PICKUP_ELECTRONICS_PICK:ModuleGeometry.JEEP_ELECTRONICS_PICK;
    if(anchor==null&&p.getMainHandItem().is(Skiing.ATTACHMENT_TOOL.get())){
     if(s.installed(MultimediaState.Feature.ROOF_TENT)&&!s.tentDeployed())best=pick(best,e,MultimediaParts.ROOF_TENT,a,b,max,pickup?ModuleGeometry.PICKUP_TRAVEL_PICK:ModuleGeometry.JEEP_TRAVEL_PICK,"tent_closed_cover","tent_base");
@@ -25,13 +25,13 @@ public final class ModulePicking {
     if(s.installed(MultimediaState.Feature.REAR_CAMERA))best=pick(best,e,MultimediaParts.REAR_CAMERA,a,b,max,s.installed(MultimediaState.Feature.CAMPER)?ModuleGeometry.CAMPER_PICK:electronics,s.installed(MultimediaState.Feature.CAMPER)?"camper_reverse_camera":"reverse_camera");
     if(best!=null&&best.car()==e)continue;
    }
-   if(s.installed(MultimediaState.Feature.ROOF_TENT)&&s.tentDeployed()&&(anchor==null||anchor.tent())){var g=pickup?ModuleGeometry.PICKUP_TENT_PICK:ModuleGeometry.JEEP_TENT_PICK;
+   if(s.installed(MultimediaState.Feature.ROOF_TENT)&&s.tentDeployed()&&(anchor==null||anchor.tent())){var g=pickup?(s.flag(MultimediaState.TENT_DOOR)?ModuleGeometry.PICKUP_TENT_OPEN_PICK:ModuleGeometry.PICKUP_TENT_PICK):(s.flag(MultimediaState.TENT_DOOR)?ModuleGeometry.JEEP_TENT_OPEN_PICK:ModuleGeometry.JEEP_TENT_PICK);
     if(!tent)best=pick(best,e,TENT_ENTER,a,b,max,g,"tent_ladder");
-    best=pick(best,e,TENT_DOOR,a,b,max,g,"tent_entry_door","tent_entry_trim");
-    if(tent){best=pick(best,e,TENT_CRAFT,a,b,max,g,"tent_crafting_station");best=pick(best,e,TENT_BED,a,b,max,g,"tent_bedding");best=pick(best,e,TENT_HEATER,a,b,max,g,"tent_heater_housing");best=pick(best,e,TENT_LIGHT,a,b,max,g,"tent_light_lens","tent_light_housing","tent_control_indicators");best=pick(best,e,TENT_PANEL,a,b,max,g,"tent_control_panel");}
+    best=pick(best,e,TENT_DOOR,a,b,max,g,"tent_entry_door","tent_entry_trim","tent_entry_rolled");
+    if(tent){best=pick(best,e,TENT_CRAFT,a,b,max,g,"tent_crafting_station");best=pick(best,e,TENT_BED,a,b,max,g,"tent_bedding");best=pick(best,e,TENT_HEATER,a,b,max,g,"tent_heater_housing");best=pick(best,e,TENT_LIGHT,a,b,max,g,"tent_light_lens","tent_light_housing","camp_button_1");best=pick(best,e,TENT_HEATER,a,b,max,g,"camp_button_2");best=pick(best,e,TENT_PANEL,a,b,max,g,"camp_button_0","tent_control_panel");}
    }
    if(s.installed(MultimediaState.Feature.CAMPER)&&(anchor==null||!anchor.tent())){var g=ModuleGeometry.CAMPER_PICK;
-    best=pick(best,e,CAMPER_DOOR,a,b,max,g,"camper_entry_door","camper_entry_seal");
+    Vec3 pivot=new Vec3(19,24,27.5);float angle=(float)Math.toRadians(s.flag(MultimediaState.CAMPER_DOOR)?90:0);best=pick(best,e,CAMPER_DOOR,a.subtract(pivot).yRot(-angle).add(pivot),b.subtract(pivot).yRot(-angle).add(pivot),max,g,"camper_entry_door");best=pick(best,e,CAMPER_DOOR,a,b,max,g,"camper_entry_seal");
     if(!camper){best=pick(best,e,s.flag(MultimediaState.CAMPER_STEPS)?CAMPER_ENTER:CAMPER_STEPS,a,b,max,g,s.flag(MultimediaState.CAMPER_STEPS)?"camper_side_steps_deployed":"camper_side_steps_stowed");
      best=pick(best,e,CAMPER_LADDER,a,b,max,g,"camper_roof_ladder_upper",s.flag(MultimediaState.CAMPER_LADDER)?"camper_roof_ladder_deployed":"camper_roof_ladder_stowed");
      best=pick(best,e,CAMPER_LEFT,a,b,max,g,"camper_L_side_rack","camper_L_compartment_stage_1","camper_L_compartment_stage_2","camper_L_compartment_stage_3");best=pick(best,e,CAMPER_RIGHT,a,b,max,g,"camper_R_side_rack","camper_R_compartment_stage_1","camper_R_compartment_stage_2","camper_R_compartment_stage_3");

@@ -61,6 +61,8 @@ public final class WarningBeaconAttachmentModel<T extends Entity> extends Entity
     }
     /** Render mast with an opaque buffer. Render rotor separately for optional full-bright. */
     public void renderMast(PoseStack pose, VertexConsumer buffer, int light, int overlay) {
+        mast.getChild("lamp_base").visible=false;
+        mast.getChild("lamp_base_lower").visible=false;
         renderPass(mast, pose, buffer, light, overlay);
     }
     public void renderRotor(PoseStack pose, VertexConsumer buffer, int light, int overlay) {

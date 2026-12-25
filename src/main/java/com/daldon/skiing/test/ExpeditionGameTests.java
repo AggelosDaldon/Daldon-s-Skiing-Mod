@@ -27,4 +27,33 @@ public final class ExpeditionGameTests{
   Vec3 local=new Vec3(4,28,21);truck.setPos(14,32,-14);truck.setYRot(127);h.assertTrue(ModuleCollision.local(truck,ModuleCollision.world(truck,local)).distanceTo(local)<.0001,"Vehicle-relative pose round trip");
   h.succeed();
  }
+ @GameTest(template="compat_empty",timeoutTicks=40)
+ public static void physicalDisplayAndTentEntry(GameTestHelper h){
+  for(boolean pickup:new boolean[]{true,false}){
+   var pivot=DisplayGeometry.pivot(!pickup);
+   var sample=pivot.add(1.7,1.3,-.08);
+   h.assertTrue(DisplayGeometry.original(!pickup,DisplayGeometry.installed(!pickup,sample)).distanceTo(sample)<.00001,"Tilted screen ray inverse");
+   var a=DisplayGeometry.installed(!pickup,pivot.add(0,0,3));
+   var b=DisplayGeometry.installed(!pickup,pivot.add(0,0,-3));
+   h.assertTrue(Double.isFinite(DisplayGeometry.distance(!pickup,a,b)),"Actual screen selectable");
+   var entry=TentAccess.of(pickup);
+   h.assertTrue(entry.fits(.6,1.8),"Standing player fits doorway");
+   Vec3 feet=new Vec3(entry.edge()+4,entry.floor()-2,entry.center()+1);
+   h.assertTrue(entry.near(feet,4.8),"Top rung stays climbable");
+   Vec3 step=entry.assist(feet,new Vec3(-.12,-.08,0),4.8,true);
+   h.assertTrue(step.y>0&&step.z<0,"Climb and align with doorway");
+   h.assertTrue(!entry.near(new Vec3(entry.edge()+4,entry.floor()+8,entry.center()),4.8),"No invisible ladder above tent");
+   var closed=pickup?ModuleGeometry.PICKUP_TENT_SOLID:ModuleGeometry.JEEP_TENT_SOLID;
+   var open=pickup?ModuleGeometry.PICKUP_TENT_OPEN_SOLID:ModuleGeometry.JEEP_TENT_OPEN_SOLID;
+   h.assertTrue(closed.stream().anyMatch(p->p.group().equals("tent_entry_door"))&&!open.stream().anyMatch(p->p.group().equals("tent_entry_door")),"Open flap removes actual door volume");
+   h.assertTrue(open.stream().anyMatch(p->p.group().equals("tent_ladder")),"Real ladder rungs solid");
+  }
+  var truck=Skiing.PICKUP_ENTITY.get().create(h.getLevel());h.assertTrue(truck!=null,"Create pickup");
+  Vec3 original=BeaconMount.position(truck);truck.multimedia.setInstalled(MultimediaState.Feature.ROOF_TENT,true);
+  h.assertTrue(BeaconMount.position(truck).distanceTo(original)>.5,"Roof tent relocates beacon");
+  truck.multimedia.setInstalled(MultimediaState.Feature.ROOF_TENT,false);truck.multimedia.setInstalled(MultimediaState.Feature.CAMPER,true);
+  h.assertTrue(BeaconMount.position(truck).y>original.y,"Camper relocates beacon to pole");
+  truck.multimedia.setInstalled(MultimediaState.Feature.CAMPER,false);h.assertTrue(BeaconMount.position(truck).equals(original),"Removing module restores original beacon");
+  h.succeed();
+ }
 }

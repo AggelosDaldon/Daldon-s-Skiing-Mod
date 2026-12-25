@@ -86,7 +86,8 @@ public final class SnowmobileEntity extends Entity {
     public float speed(){ return entityData.get(SPEED); }
     public float steer(){ return entityData.get(STEER); }
     public boolean drifting(){return entityData.get(DRIFT);}
-    public float trackDistance(float partial){return Mth.lerp(partial,previousTrackDistance,trackDistance);}
+    public boolean onCarrier(){return getVehicle() instanceof SnowTrailer carrier&&carrier.carrier();}
+    public float trackDistance(float partial){return onCarrier()?trackDistance:Mth.lerp(partial,previousTrackDistance,trackDistance);}
     public boolean headlightActive(){return entityData.get(HEADLIGHT);}
     public java.util.Set<BlockPos> headlightPositions(){
         java.util.Set<BlockPos> positions=new java.util.HashSet<>();
@@ -166,7 +167,7 @@ public final class SnowmobileEntity extends Entity {
     public void onCarrierMounted(){if(level().isClientSide)return;controls=0;physics.stop();verticalSpeed=0;entityData.set(ENGINE,false);entityData.set(HEADLIGHT,false);entityData.set(DRIFT,false);entityData.set(DRIFT_CHARGE,0);entityData.set(BOOSTING,false);entityData.set(SPEED,0f);setDeltaMovement(Vec3.ZERO);fallDistance=0;}
     @Override public void tick(){
         super.tick();
-        if(getVehicle() instanceof SnowTrailer carrier&&carrier.carrier()){if(!level().isClientSide)onCarrierMounted();controls=0;setDeltaMovement(Vec3.ZERO);fallDistance=0;return;}
+        if(onCarrier()){if(!level().isClientSide)onCarrierMounted();previousTrackDistance=trackDistance;prevPitchVisual=pitchVisual=0;prevRollVisual=rollVisual=0;prevHeightVisual=heightVisual=0;lerpSteps=0;controls=0;setDeltaMovement(Vec3.ZERO);fallDistance=0;return;}
         if(level().isClientSide){
             previousPlowVisual=plowVisual;plowVisual=Mth.approach(plowVisual,attachment(2)?0f:1f,.2f);
             previousTowVisual=towVisual;towVisual=Mth.approach(towVisual,entityData.get(TOW_ANGLE),18F);

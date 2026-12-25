@@ -41,7 +41,7 @@ public final class SnowmobilePicking {
         for(var e:level.getEntitiesOfClass(SnowmobileEntity.class,search,q->!q.isRemoved())){
             Vec3 a=local(e,start),b=local(e,end);
             if(e.attachment(4)){
-                best=volume(best,e,BEACON,a,b,new AABB(.23,1.58,-1.40,.52,1.97,-1.10),max);
+                best=volume(best,e,BEACON,a,b,new AABB(.25,1.609375,-1.375,.5,1.90625,-1.125),max);
                 best=volume(best,e,BEACON,a,b,new AABB(.335,.53,-1.29,.415,1.70,-1.21),max);
             }
             if(e.attachment(1)){
