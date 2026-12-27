@@ -25,6 +25,9 @@ public final class SnowmobileRiderClient {
         if(p.getVehicle() instanceof com.daldon.skiing.CableCabin chair&&chair.chair()){
           SAVED.put(p,new float[]{p.yBodyRot,p.yBodyRotO,p.yHeadRot,p.yHeadRotO});p.yBodyRot=chair.getYRot();p.yBodyRotO=chair.yRotO;p.yHeadRot=p.yBodyRot+Mth.clamp(Mth.wrapDegrees(p.getYRot()-p.yBodyRot),-85,85);p.yHeadRotO=p.yHeadRot;event.getPoseStack().pushPose();return;
         }
+        if(p.getVehicle() instanceof com.daldon.skiing.FrostlineEntity truck){
+            SAVED.put(p,new float[]{p.yBodyRot,p.yBodyRotO,p.yHeadRot,p.yHeadRotO});p.yBodyRot=truck.getYRot();p.yBodyRotO=truck.yRotO;p.yHeadRot=p.yBodyRot+Mth.clamp(Mth.wrapDegrees(p.getYRot()-p.yBodyRot),-100,100);p.yHeadRotO=p.yHeadRot;event.getPoseStack().pushPose();return;
+        }
         if(p.getVehicle() instanceof com.daldon.skiing.VintageEntity truck){
             SAVED.put(p,new float[]{p.yBodyRot,p.yBodyRotO,p.yHeadRot,p.yHeadRotO});p.yBodyRot=truck.getYRot();p.yBodyRotO=truck.yRotO;
             p.yHeadRot=p.yBodyRot+Mth.clamp(Mth.wrapDegrees(p.getYRot()-p.yBodyRot),-100,100);p.yHeadRotO=p.yHeadRot;

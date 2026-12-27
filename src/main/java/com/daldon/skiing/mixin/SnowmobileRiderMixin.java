@@ -22,6 +22,10 @@ public abstract class SnowmobileRiderMixin {
             m.rightArm.xRot=-.35f;m.leftArm.xRot=-.35f;m.rightArm.zRot=.28f;m.leftArm.zRot=-.28f;
             return;
         }
+        if(entity.getVehicle() instanceof com.daldon.skiing.FrostlineEntity truck){
+            HumanoidModel<?> m=(HumanoidModel<?>)(Object)this;m.body.xRot=0;m.body.yRot=0;m.body.zRot=0;m.rightLeg.xRot=-1.38f;m.leftLeg.xRot=-1.38f;m.rightLeg.yRot=.07f;m.leftLeg.yRot=-.07f;m.rightLeg.zRot=.06f;m.leftLeg.zRot=-.06f;
+            if(truck.driver()==entity){float angle=truck.steer()*.55f;gadgets$vintageAim(m.rightArm,-1,angle);gadgets$vintageAim(m.leftArm,1,angle);}else{m.rightArm.xRot=-.3f;m.leftArm.xRot=-.3f;m.rightArm.zRot=.09f;m.leftArm.zRot=-.09f;m.rightArm.yRot=0;m.leftArm.yRot=0;}return;
+        }
         if(entity.getVehicle() instanceof com.daldon.skiing.VintageEntity truck){
             HumanoidModel<?> m=(HumanoidModel<?>)(Object)this;
             m.body.xRot=0;m.body.yRot=0;m.body.zRot=0;
