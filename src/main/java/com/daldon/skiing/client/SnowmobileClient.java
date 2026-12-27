@@ -39,6 +39,7 @@ public final class SnowmobileClient {
             e.registerLayerDefinition(CargoSledAttachmentModel.LAYER,CargoSledAttachmentModel::createBodyLayer);
         }
         @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e){
+            e.registerEntityRenderer(Skiing.FROSTLINE_ENTITY.get(),FrostlineRenderer::new);
             e.registerEntityRenderer(Skiing.VINTAGE_ENTITY.get(),VintageRenderer::new);
             e.registerEntityRenderer(Skiing.PICKUP_ENTITY.get(),PickupRenderer::new);
             e.registerEntityRenderer(Skiing.SNOWMOBILE_ENTITY.get(),SnowmobileRenderer::new);
@@ -58,6 +59,9 @@ public final class SnowmobileClient {
          if(target!=null){event.setCanceled(true);event.setSwingHand(false);if(!cockpitHeld){cockpitHeld=true;LiveryScreen.open(target);}return;}
         }
          var module=com.daldon.skiing.multimedia.ModulePicking.select(mc.player);
+         var frost=FrostlinePicking.select(mc.player);
+         if(frost!=null&&(mc.player.getVehicle()==frost.entity()||(hit==null||frost.distance()<hit.distance())&&(pickup==null||frost.distance()<pickup.distance())&&(vintage==null||frost.distance()<vintage.distance())&&(module==null||frost.distance()<module.distance()))){event.setCanceled(true);event.setSwingHand(true);if(!cockpitHeld){cockpitHeld=true;SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.FrostlineAction(frost.entity().getId(),frost.part()));}return;}
+         if(mc.player.getVehicle() instanceof FrostlineEntity)return;
         if(module!=null&&(com.daldon.skiing.multimedia.ModulePicking.sheltered(mc.player,module.car(),true)||com.daldon.skiing.multimedia.ModulePicking.sheltered(mc.player,module.car(),false)||(hit==null||module.distance()<hit.distance())&&(pickup==null||module.distance()<=pickup.distance()+.15)&&(vintage==null||module.distance()<=vintage.distance()+.15))){
          event.setCanceled(true);event.setSwingHand(true);if(!cockpitHeld){cockpitHeld=true;SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.ModuleAction(module.car().getId(),module.part()));}return;
         }
@@ -85,12 +89,12 @@ public final class SnowmobileClient {
             SOUNDS.clear();REVS.clear();TRAIL_POS.clear();lastLevel=mc.level;previous=-1;lastVehicle=-1;
         }
         if(mc.player==null||mc.level==null){cameraTruck=null;return;}
-        if(mc.player.getVehicle() instanceof PickupEntity||mc.player.getVehicle() instanceof VintageEntity||mc.player.getVehicle() instanceof SnowmobileEntity||mc.player.getVehicle() instanceof AlpineEntity){
+        if(mc.player.getVehicle() instanceof FrostlineEntity||mc.player.getVehicle() instanceof PickupEntity||mc.player.getVehicle() instanceof VintageEntity||mc.player.getVehicle() instanceof SnowmobileEntity||mc.player.getVehicle() instanceof AlpineEntity){
            Entity truck=mc.player.getVehicle();
            float yaw=truck.getYRot();
            if(cameraTruck==truck&&ClientOptions.PICKUP_FOLLOW_CAMERA.get()){
              var mode=ClientOptions.CAMERA.get();
-             boolean cameraSteering=(truck instanceof PickupEntity pe?pe.driver()==mc.player:truck instanceof VintageEntity ve?ve.driver()==mc.player:truck instanceof SnowmobileEntity sm?sm.driver()==mc.player:truck.getFirstPassenger()==mc.player)&&(mode==ClientOptions.Steering.ALWAYS||mode==ClientOptions.Steering.HOLD_CTRL&&net.minecraft.client.gui.screens.Screen.hasControlDown());
+             boolean cameraSteering=(truck instanceof FrostlineEntity fe?fe.driver()==mc.player:truck instanceof PickupEntity pe?pe.driver()==mc.player:truck instanceof VintageEntity ve?ve.driver()==mc.player:truck instanceof SnowmobileEntity sm?sm.driver()==mc.player:truck.getFirstPassenger()==mc.player)&&(mode==ClientOptions.Steering.ALWAYS||mode==ClientOptions.Steering.HOLD_CTRL&&net.minecraft.client.gui.screens.Screen.hasControlDown());
              if(!cameraSteering){
                float delta=PickupRules.cameraYawDelta(cameraTruckYaw,yaw);
                if(Math.abs(delta)<45f){mc.player.setYRot(mc.player.getYRot()+delta);mc.player.setYHeadRot(mc.player.getYHeadRot()+delta);}
@@ -99,7 +103,7 @@ public final class SnowmobileClient {
            cameraTruck=truck;cameraTruckYaw=yaw;
         }else cameraTruck=null;
         while(TOW.consumeClick()){if(mc.screen==null&&mc.player.getVehicle() instanceof SnowmobileEntity sled&&sled.driver()==mc.player)SnowmobileNetwork.CHANNEL.sendToServer(new SnowmobileNetwork.TowAction());}
-        if(mc.player.getVehicle() instanceof SnowmobileEntity || mc.player.getVehicle() instanceof AlpineEntity || mc.player.getVehicle() instanceof PickupEntity || mc.player.getVehicle() instanceof VintageEntity || mc.player.getVehicle() instanceof com.daldon.skiing.multimedia.ShelterPassenger){
+        if(mc.player.getVehicle() instanceof SnowmobileEntity || mc.player.getVehicle() instanceof AlpineEntity || mc.player.getVehicle() instanceof FrostlineEntity || mc.player.getVehicle() instanceof PickupEntity || mc.player.getVehicle() instanceof VintageEntity || mc.player.getVehicle() instanceof com.daldon.skiing.multimedia.ShelterPassenger){
             Entity e=mc.player.getVehicle();
             int keys=0;
             if(mc.screen==null){

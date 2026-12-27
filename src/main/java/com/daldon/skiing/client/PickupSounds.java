@@ -27,7 +27,7 @@ public final class PickupSounds {
   if(world==null||mc.player==null)return;
   Set<Integer> seen=new HashSet<>();
   for(Entity truck:world.entitiesForRendering()){
-   if(!(truck instanceof PickupEntity||truck instanceof VintageEntity)||truck.isRemoved())continue;
+   if(!(truck instanceof FrostlineEntity||truck instanceof PickupEntity||truck instanceof VintageEntity)||truck.isRemoved())continue;
    if(mc.player.getVehicle()!=truck&&mc.player.distanceToSqr(truck)>48*48)continue;
    seen.add(truck.getId());
    Mix mix=sounds.get(truck.getId());
@@ -36,11 +36,11 @@ public final class PickupSounds {
   }
   sounds.entrySet().removeIf(x->{if(seen.contains(x.getKey()))return false;x.getValue().close(mc);return true;});
  }
- private static boolean engine(Entity e){return e instanceof PickupEntity p?p.engine():((VintageEntity)e).engine();}
- private static boolean starting(Entity e){return e instanceof PickupEntity p?p.starting():((VintageEntity)e).starting();}
- private static float speed(Entity e){return e instanceof PickupEntity p?p.speed():((VintageEntity)e).speed();}
- private static boolean snow(Entity e){return e instanceof PickupEntity p?p.onSnow():((VintageEntity)e).onSnow();}
- private static int gear(Entity e){return e instanceof PickupEntity p?p.driveGear():((VintageEntity)e).driveGear();}
+ private static boolean engine(Entity e){return e instanceof FrostlineEntity f?f.engine():e instanceof PickupEntity p?p.engine():((VintageEntity)e).engine();}
+ private static boolean starting(Entity e){return e instanceof FrostlineEntity f?f.starting():e instanceof PickupEntity p?p.starting():((VintageEntity)e).starting();}
+ private static float speed(Entity e){return e instanceof FrostlineEntity f?f.speed():e instanceof PickupEntity p?p.speed():((VintageEntity)e).speed();}
+ private static boolean snow(Entity e){return e instanceof FrostlineEntity f?f.onSnow():e instanceof PickupEntity p?p.onSnow():((VintageEntity)e).onSnow();}
+ private static int gear(Entity e){return e instanceof FrostlineEntity f?f.driveGear():e instanceof PickupEntity p?p.driveGear():((VintageEntity)e).driveGear();}
  private static boolean inside(Minecraft mc,Entity e){return mc.player!=null&&mc.player.getVehicle()==e&&mc.options.getCameraType().isFirstPerson();}
  private static float clamp(float x){return Math.max(0,Math.min(1,x));}
  private enum Layer{
@@ -70,7 +70,7 @@ public final class PickupSounds {
    // Crossfade idle to running, preserving the continuous RPM-controlled running layer.
    layer(mc,Layer.IDLE,ready?.60f*(1-drive)*motor:0,1f);
    layer(mc,Layer.RUN,ready?(.35f+.39f*rpm)*drive*motor*(reverse?.48f:1f):0,.74f+rpm*.68f);
-   layer(mc,Layer.REVERSE,reverse?(.40f+.19f*clamp(absolute/.32f))*motor*movement:0,.86f+clamp(absolute/.33f)*.16f);
+   layer(mc,Layer.REVERSE,reverse&&!(truck instanceof FrostlineEntity)?(.40f+.19f*clamp(absolute/.32f))*motor*movement:0,.86f+clamp(absolute/.33f)*.16f);
    layer(mc,Layer.SNOW,snow(truck)&&!truck.isInWater()?movement*(.44f+.35f*rpm)*(cabin?.36f:1f):0,.86f+rpm*.20f);
    layer(mc,Layer.INTERIOR,cabin&&ready?movement*(.24f+.23f*rpm):0,.94f+rpm*.08f);
    if(cabin&&ready&&movement>.01f){if(weatherCheck--<=0){snowfall=VehicleSnowWeather.snowing(truck);weatherCheck=7;}}

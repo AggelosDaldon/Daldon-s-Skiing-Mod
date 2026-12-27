@@ -239,5 +239,11 @@
         "stream": false
       }
     ]
+  },
+  "frostline_reverse_beep": {
+    "subtitle": "subtitles.daldonsskiing.frostline_reverse_beep",
+    "sounds": [
+      "daldonsskiing:frostline_reverse_beep"
+    ]
   }
 }

@@ -16,6 +16,7 @@ public abstract class VehicleDismountMixin {
  private void skiing$doorFirst(CallbackInfoReturnable<Boolean> ci){
   Player p=(Player)(Object)this;
   if(p.getVehicle() instanceof com.daldon.skiing.multimedia.ShelterPassenger a&&p.isAlive()&&p.isShiftKeyDown()&&!a.mayExit()){ci.setReturnValue(false);return;}
+  if(p.getVehicle() instanceof com.daldon.skiing.FrostlineEntity f&&p.isAlive()&&p.isShiftKeyDown()&&(Math.abs(f.speed())>.05||!f.flag(f.seat(p)==1?com.daldon.skiing.FrostlineEntity.RIGHT:com.daldon.skiing.FrostlineEntity.LEFT))){if(p.level().isClientSide&&p.tickCount%20==0)p.displayClientMessage(Component.literal("Stop and open your side door before exiting."),true);ci.setReturnValue(false);return;}
   VehicleCabin cabin=VehicleCabin.of(p.getVehicle());
   if(cabin!=null&&p.isAlive()&&p.isShiftKeyDown()&&!cabin.mayExit(p)){
    if(p.level().isClientSide&&p.tickCount%20==0)p.displayClientMessage(Component.literal("Stop and open your side door before exiting."),true);
