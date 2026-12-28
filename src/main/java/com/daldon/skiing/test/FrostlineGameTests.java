@@ -4,6 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.gametest.*;
@@ -38,7 +41,7 @@ public final class FrostlineGameTests {
  @GameTest(template="compat_empty",timeoutTicks=40)
  public static void bladeAndReverse(GameTestHelper h){
   FrostlineEntity truck=Skiing.FROSTLINE_ENTITY.get().create(h.getLevel());
-  h.assertTrue(truck!=null&&Skiing.FROSTLINE_COLORS.size()==16,"Truck and all 16 dyes are registered");
+  h.assertTrue(truck!=null&&Skiing.FROSTLINE_COLORS.size()==16,"Legacy dye IDs remain registered for existing saves");
   BlockPos origin=h.absolutePos(BlockPos.ZERO).above(6);truck.setPos(origin.getX()+.5,origin.getY(),origin.getZ()+.5);truck.setYRot(0);
   Set<BlockPos> targets=truck.snowTargets();
   h.assertTrue(targets.stream().allMatch(p->Math.abs(p.getZ()-origin.getZ())<=4),"Blade footprint matches compact front edge");
@@ -52,6 +55,30 @@ public final class FrostlineGameTests {
   BlockPos snow=row.get(0),stone=row.get(1);var oldSnow=level.getBlockState(snow);var oldStone=level.getBlockState(stone);var oldBase=level.getBlockState(snow.below());
   try{level.setBlockAndUpdate(snow.below(),Blocks.STONE.defaultBlockState());level.setBlockAndUpdate(snow,Blocks.SNOW.defaultBlockState());level.setBlockAndUpdate(stone,Blocks.STONE.defaultBlockState());truck.clearSnow(fake);h.assertTrue(level.getBlockState(snow).isAir(),"Snow layer removed");h.assertTrue(level.getBlockState(stone).is(Blocks.STONE),"Solid block preserved");}
   finally{level.setBlockAndUpdate(snow,oldSnow);level.setBlockAndUpdate(stone,oldStone);level.setBlockAndUpdate(snow.below(),oldBase);}
-  truck.setColor(DyeColor.ORANGE.getId());CompoundTag n=truck.saveWithoutId(new CompoundTag());var restored=Skiing.FROSTLINE_ENTITY.get().create(level);restored.load(n);h.assertTrue(restored.color()==DyeColor.ORANGE.getId(),"Color survives save/load");truck.discard();restored.discard();h.succeed();
+  truck.setColor(DyeColor.BLUE.getId());CompoundTag n=truck.saveWithoutId(new CompoundTag());n.putInt("Color",DyeColor.BLUE.getId());var restored=Skiing.FROSTLINE_ENTITY.get().create(level);restored.load(n);h.assertTrue(restored.color()==-1&&truck.color()==-1,"Legacy dyed trucks normalize to original orange");h.assertTrue(restored.getPickResult().is(Skiing.FROSTLINE.get()),"Pick and drop use canonical orange item");var offers=new VendorMenu(0,fake.getInventory(),origin,VendorBlock.Kind.VEHICLE).offers;h.assertTrue(offers.stream().filter(o->o.item() instanceof FrostlineItem).count()==1&&offers.stream().anyMatch(o->o.item()==Skiing.FROSTLINE.get()),"Only orange Frostline sold");truck.discard();restored.discard();h.succeed();
+ }
+
+ @GameTest(template="compat_empty",timeoutTicks=40)
+ public static void raisedTerrainStep(GameTestHelper h){
+  var level=h.getLevel();var truck=Skiing.FROSTLINE_ENTITY.get().create(level);BlockPos origin=h.absolutePos(BlockPos.ZERO).above(9);
+  truck.setPos(origin.getX()+.5,origin.getY(),origin.getZ()+.5);truck.setYRot(0);
+  var fake=net.minecraftforge.common.util.FakePlayerFactory.get(level,new com.mojang.authlib.GameProfile(UUID.randomUUID(),"FrostlineTerrain"));
+  fake.setPos(truck.getX()+2,truck.getY(),truck.getZ());truck.interactPart(fake,FrostlineEntity.SWITCH_FIRST+3);
+  Map<BlockPos,BlockState> old=new HashMap<>();
+  try{
+   for(int x=-3;x<=3;x++)for(int z=-2;z<=5;z++){BlockPos p=origin.offset(x,-1,z);old.put(p,level.getBlockState(p));level.setBlockAndUpdate(p,Blocks.STONE.defaultBlockState());}
+   for(int x=-3;x<=3;x++)for(int z=2;z<=5;z++){
+    BlockPos p=origin.offset(x,0,z);old.put(p,level.getBlockState(p));level.setBlockAndUpdate(p,Blocks.STONE.defaultBlockState());
+    BlockPos snow=p.above();old.put(snow,level.getBlockState(snow));level.setBlockAndUpdate(snow,Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS,6));
+   }
+   h.assertTrue(truck.maxUpStep()>PickupRules.MAX_STEP_UP,"Snowplow can climb higher than passenger cars");
+   h.assertTrue(!truck.terrainBlocked(0,.35),"Lowered blade and nose allow a block topped with snow");
+   BlockPos wall=origin.offset(0,2,4);old.put(wall,level.getBlockState(wall));level.setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
+   h.assertTrue(truck.terrainBlocked(0,.35),"Tall solid obstacle is still blocked");level.setBlockAndUpdate(wall,old.get(wall));
+   truck.setOnGround(true);double z=truck.getZ();
+   truck.move(MoverType.SELF,new Vec3(0,-.10,.35));
+   h.assertTrue(truck.getY()>=origin.getY()+1.60&&truck.getZ()>z+.20,"Vanilla collision solver actually climbs a block plus six snow layers, not just a raised limit");
+  }finally{truck.discard();for(var entry:old.entrySet())level.setBlockAndUpdate(entry.getKey(),entry.getValue());}
+  h.succeed();
  }
 }

@@ -22,7 +22,7 @@ public final class VendorMenu extends AbstractContainerMenu {
   if(Set.of("pickup_bed_bar","vintage_roof_rack","vintage_roof_lights").contains(n))return false;
   return switch(kind){
    case SKI->n.endsWith("skis")||n.endsWith("snowboard")||Set.of("ski_pole","pole_rack","ski_rack","snowboard_rack").contains(n);
-   case VEHICLE->n.endsWith("frostline_6x6")||n.endsWith("nordic_vintage_4x4")||n.startsWith("vintage_")||n.endsWith("expedition_pickup")||n.endsWith("snowmobile")||n.startsWith("pickup_")||n.startsWith("expedition_attachment_")||Set.of("cargo_trailer","snowmobile_transport_trailer","snow_plow","amber_beacon","attachment_tool","livery_tool","vehicle_respray_kit").contains(n);
+   case VEHICLE->n.equals("frostline_6x6")||n.endsWith("nordic_vintage_4x4")||n.startsWith("vintage_")||n.endsWith("expedition_pickup")||n.endsWith("snowmobile")||n.startsWith("pickup_")||n.startsWith("expedition_attachment_")||Set.of("cargo_trailer","snowmobile_transport_trailer","snow_plow","amber_beacon","attachment_tool","livery_tool","vehicle_respray_kit").contains(n);
    case CABLE->n.startsWith("cable_")&&!n.equals("cable_vendor");
   };
  }

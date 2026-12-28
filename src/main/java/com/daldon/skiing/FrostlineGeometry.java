@@ -10,6 +10,7 @@ public final class FrostlineGeometry {
  public static final double UNIT=16,SEAT_X=7.568/UNIT,SEAT_Y=25.344/UNIT-.75,SEAT_Z=21.384/UNIT;
  public static final double WHEEL_RADIUS=9.592/UNIT,WHEEL_X=17.688/UNIT;
  public static final double[] WHEEL_Z={22/UNIT,-12.584/UNIT,-32.472/UNIT};
+ public static final float MAX_STEP_UP=1.75f;
  public static final double BODY_HALF=1.35,FRONT=39.82/UNIT,REAR=44.176/UNIT;
  public static final double BLADE_HALF=2.5,BLADE_EDGE_Z=54.4544/UNIT;
  public static final Vec3 LIFT_PIVOT=new Vec3(0,11.88/UNIT,39.6/UNIT);

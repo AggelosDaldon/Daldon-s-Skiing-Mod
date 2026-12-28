@@ -7,11 +7,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.entity.*;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.DyeColor;
 
 public final class FrostlineRenderer extends EntityRenderer<FrostlineEntity>{
  public FrostlineRenderer(EntityRendererProvider.Context c){super(c);shadowRadius=1.5f;}
- @Override public ResourceLocation getTextureLocation(FrostlineEntity e){return ExpeditionMesh.texture(e.color()<0?"frostline_atlas":"frostline_dye_"+DyeColor.byId(e.color()).getName());}
+ @Override public ResourceLocation getTextureLocation(FrostlineEntity e){return ExpeditionMesh.texture("frostline_atlas");}
  @Override public void render(FrostlineEntity e,float yaw,float part,PoseStack pose,MultiBufferSource buffers,int light){
   var tex=getTextureLocation(e);pose.pushPose();pose.mulPose(Axis.YP.rotationDegrees(-yaw));
   var cam=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(e.position());

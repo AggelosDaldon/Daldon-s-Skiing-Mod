@@ -32,10 +32,11 @@ public final class FrostlineEntity extends Entity {
  private final float[] switches=new float[4],oldSwitches=new float[4];
  private final float[] door={0,0},oldDoor={0,0};
  public static final int IGNITION=10,SWITCH_FIRST=11,HORN=15,HOPPER_LID=16,SEAT_FIRST=20;
- public FrostlineEntity(EntityType<? extends FrostlineEntity> t,Level l){super(t,l);setMaxUpStep(1.0f);blocksBuilding=true;}
+ public FrostlineEntity(EntityType<? extends FrostlineEntity> t,Level l){super(t,l);setMaxUpStep(FrostlineGeometry.MAX_STEP_UP);blocksBuilding=true;}
  @Override protected void defineSynchedData(){entityData.define(COLOR,-1);entityData.define(FLAGS,0);entityData.define(GEAR,0);entityData.define(SPEED,0f);entityData.define(STEER,0f);entityData.define(START,false);entityData.define(SNOW,false);entityData.define(REVERSE,false);entityData.define(BRAKE,false);entityData.define(DRIVER,Optional.empty());entityData.define(PASSENGER,Optional.empty());}
  public int color(){return entityData.get(COLOR);}
- public void setColor(int c){entityData.set(COLOR,Mth.clamp(c,-1,15));}
+ /** Normalize legacy dyed trucks without invalidating existing worlds. */
+ public void setColor(int c){entityData.set(COLOR,-1);}
  public boolean flag(int bit){return (entityData.get(FLAGS)&bit)!=0;}
  private void setFlag(int bit,boolean on){entityData.set(FLAGS,on?entityData.get(FLAGS)|bit:entityData.get(FLAGS)&~bit);}
  public boolean engine(){return flag(ENGINE);}
@@ -92,20 +93,27 @@ public final class FrostlineEntity extends Entity {
   if(starter>0&&--starter==0)entityData.set(START,false);
   boolean water=isInWater(),powered=engine()&&!starting()&&driver!=null&&!water;
   if(powered&&(controls&3)!=0||Math.abs(speed())>.05){setDoor(LEFT,false);setDoor(RIGHT,false);if(flag(HOPPER_OPEN)){setFlag(HOPPER_OPEN,false);sound(Skiing.PICKUP_SWITCH.get(),.65f);}}
-  boolean ground=level().getBlockCollisions(this,getBoundingBox().move(0,-.08,0)).iterator().hasNext();
+  boolean ground=supported(),near=!ground&&!water&&!isNoGravity()&&TerrainPose.isStepDown(supportDrop());
   if(ground)setOnGround(true);
   Block b=level().getBlockState(BlockPos.containing(getX(),getY()-.07,getZ())).getBlock();
   boolean snow=b instanceof SnowLayerBlock||b==Blocks.SNOW_BLOCK||b==Blocks.POWDER_SNOW||b.defaultBlockState().is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK,new net.minecraft.resources.ResourceLocation(Skiing.ID,"snowmobile_snow")));
   boolean ice=b==Blocks.ICE||b==Blocks.PACKED_ICE||b==Blocks.BLUE_ICE;
   
   var surface=new SnowmobilePhysics.Surface(flag(PLOW)?.25f:.46f,ice?.74f:.96f,.065f);
-  var m=physics.tick(surface,getYRot(),ground||onGround(),powered,water,controls);
+  var m=physics.tick(surface,getYRot(),ground||near||onGround(),powered,water,controls);
   setYRot(Mth.wrapDegrees(getYRot()+m.yawChange()*.50f));if(powered&&flag(PLOW)&&plow<.18f&&(controls&3)==1&&driver instanceof ServerPlayer sp&&sp.mayBuild())clearSnow(sp);entityData.set(STEER,m.steering());if(driver!=null)driver.setYBodyRot(getYRot());
-  fallSpeed=ground?-.10:Math.max(-1.18,fallSpeed-.08);if(water)fallSpeed=Math.max(-.12,fallSpeed);if(isNoGravity())fallSpeed=0;
-  Vec3 before=position();double dx=m.x(),dz=m.z();boolean crashed=wallAhead(dx,dz);
+  fallSpeed=ground||near?-.10:Math.max(-1.18,fallSpeed-.08);if(water)fallSpeed=Math.max(-.12,fallSpeed);if(isNoGravity())fallSpeed=0;
+  Vec3 before=position();double dx=m.x(),dz=m.z();boolean crashed=terrainBlocked(dx,dz);
   if(crashed){dx=0;dz=0;}
-  int steps=Math.max(1,(int)Math.ceil(Math.hypot(dx,dz)/.18));for(int i=0;i<steps;i++){move(MoverType.SELF,new Vec3(dx/steps,fallSpeed/steps,dz/steps));if(horizontalCollision){crashed=true;break;}}
-  Vec3 travelled=position().subtract(before);physics.afterMove(travelled.x,travelled.z,crashed);if(onGround())fallSpeed=0;
+  int steps=Math.max(1,(int)Math.ceil(Math.hypot(dx,dz)/.18));boolean follow=ground||near;
+  for(int i=0;i<steps;i++){
+   double dy=follow&&!water&&!isNoGravity()?-.10:fallSpeed/steps;
+   move(MoverType.SELF,new Vec3(dx/steps,dy,dz/steps));crashed|=horizontalCollision;
+   boolean support=supported();
+   if(follow&&!water&&!isNoGravity()&&!support){double drop=supportDrop();if(TerrainPose.isStepDown(drop)&&drop>.001){move(MoverType.SELF,new Vec3(0,-drop-.002,0));support=supported();}}
+   follow=support;if(horizontalCollision)break;
+  }
+  Vec3 travelled=position().subtract(before);physics.afterMove(travelled.x,travelled.z,crashed);if(follow)fallSpeed=0;
   entityData.set(SPEED,physics.actualSpeed());entityData.set(SNOW,snow&&onGround()&&!water);
   if(audio.update(engine()&&!starting(),speed(),powered?controls:0)!=0)sound(Skiing.PICKUP_SHIFT.get(),.78f);
   entityData.set(GEAR,audio.direction());boolean backing=reverseActive(powered,speed(),controls);entityData.set(REVERSE,backing);entityData.set(BRAKE,powered&&(controls&2)!=0&&speed()>=.015f);
@@ -117,10 +125,18 @@ public final class FrostlineEntity extends Entity {
  /** Sample a continuous 5-block cutting edge, including adjacent rows on turns. */
  public Set<BlockPos> snowTargets(){Set<BlockPos> out=new HashSet<>();for(int i=-5;i<=5;i++)for(double z:new double[]{FrostlineGeometry.BLADE_EDGE_Z-.16,FrostlineGeometry.BLADE_EDGE_Z+.30})for(double y:new double[]{-.20,.50,1.20})out.add(BlockPos.containing(world(i*(FrostlineGeometry.BLADE_HALF-.05)/5,y,z)));return out;}
  public void clearSnow(ServerPlayer p){for(BlockPos pos:snowTargets())if(level().hasChunkAt(pos)&&level().getBlockState(pos).getBlock() instanceof SnowLayerBlock&&net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(level(),p.gameMode.getGameModeForPlayer(),p,pos)!=-1)level().destroyBlock(pos,false,p);}
- private boolean wallAhead(double dx,double dz){
+ private boolean supported(){return level().getBlockCollisions(this,getBoundingBox().move(0,-.045,0)).iterator().hasNext();}
+ private double supportDrop(){
+  AABB box=getBoundingBox();double maxDrop=TerrainPose.MAX_STEP_DOWN;
+  AABB scan=new AABB(box.minX,box.minY-maxDrop-.01,box.minZ,box.maxX,box.minY+.02,box.maxZ);double top=Double.NEGATIVE_INFINITY;
+  for(var shape:level().getBlockCollisions(this,scan))for(AABB b:shape.toAabbs())if(b.maxY<=box.minY+.02)top=Math.max(top,b.maxY);
+  return Double.isFinite(top)?Math.max(0,box.minY-top):Double.POSITIVE_INFINITY;
+ }
+ /** Guard tall walls beyond the central collision box, never climbable terrain. */
+ public boolean terrainBlocked(double dx,double dz){
   if(Math.hypot(dx,dz)<.008)return false;boolean forward=dx*-Math.sin(Math.toRadians(getYRot()))+dz*Math.cos(Math.toRadians(getYRot()))>0;
-  double z=forward?FrostlineGeometry.FRONT:-FrostlineGeometry.REAR;for(double x:new double[]{-1.15,0,1.15}){Vec3 pos=world(x,1.02,z).add(dx,0,dz);if(level().getBlockCollisions(this,new AABB(pos.x-.18,pos.y,pos.z-.18,pos.x+.18,pos.y+1.6,pos.z+.18)).iterator().hasNext())return true;}
-  if(forward&&flag(PLOW))for(int i=-5;i<=5;i++){Vec3 pos=world(i*(FrostlineGeometry.BLADE_HALF-.05)/5,.25,FrostlineGeometry.BLADE_EDGE_Z).add(dx,0,dz);if(level().getBlockCollisions(this,new AABB(pos.x-.12,pos.y,pos.z-.12,pos.x+.12,pos.y+.95,pos.z+.12)).iterator().hasNext())return true;}
+  double z=forward?FrostlineGeometry.FRONT:-FrostlineGeometry.REAR;for(double x:new double[]{-1.15,0,1.15}){Vec3 pos=world(x,FrostlineGeometry.MAX_STEP_UP+.015,z).add(dx,0,dz);if(level().getBlockCollisions(this,new AABB(pos.x-.18,pos.y,pos.z-.18,pos.x+.18,pos.y+1.6,pos.z+.18)).iterator().hasNext())return true;}
+  if(forward&&flag(PLOW))for(int i=-5;i<=5;i++){Vec3 pos=world(i*(FrostlineGeometry.BLADE_HALF-.05)/5,FrostlineGeometry.MAX_STEP_UP+.015,FrostlineGeometry.BLADE_EDGE_Z).add(dx,0,dz);if(level().getBlockCollisions(this,new AABB(pos.x-.12,pos.y,pos.z-.12,pos.x+.12,pos.y+.95,pos.z+.12)).iterator().hasNext())return true;}
   return false;
  }
  public Set<BlockPos> lightPositions(){Set<BlockPos> p=new HashSet<>();if(flag(HEAD))for(double z:new double[]{2.85,5.5,8.5})p.add(BlockPos.containing(world(0,.8,z)));if(flag(ROOF))for(double z:new double[]{3,7,10})p.add(BlockPos.containing(world(0,2.9,z)));return p;}
@@ -133,7 +149,7 @@ public final class FrostlineEntity extends Entity {
  @Override public boolean causeFallDamage(float d,float m,DamageSource s){fallDistance=0;return false;}
  @Override public InteractionResult interactAt(Player p,Vec3 v,InteractionHand h){return interact(p,h);}
  @Override public InteractionResult interact(Player p,InteractionHand h){if(h!=InteractionHand.MAIN_HAND)return InteractionResult.PASS;var pick=FrostlinePicking.select(p);if(pick==null||pick.entity()!=this)return InteractionResult.PASS;if(!level().isClientSide)interactPart(p,pick.part());return InteractionResult.sidedSuccess(level().isClientSide);}
- private ItemStack item(){return new ItemStack(color()<0?Skiing.FROSTLINE.get():Skiing.FROSTLINE_COLORS.get(DyeColor.byId(color())).get());}
+ private ItemStack item(){return new ItemStack(Skiing.FROSTLINE.get());}
  @Override public ItemStack getPickResult(){return item();}
  @Override public boolean hurt(DamageSource s,float amount){if(WinterSafety.isFall(s)||isInvulnerableTo(s)||isRemoved())return false;if(!(s.getEntity() instanceof Player p)||!p.mayBuild()||p.getMainHandItem().is(Skiing.ATTACHMENT_TOOL.get()))return false;if(level().isClientSide)return true;damage+=amount;if(damage>=30||p.isCreative()){ejectPassengers();if(!p.isCreative()&&level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS))spawnAtLocation(item());discard();}return true;}
  @Override protected void addAdditionalSaveData(CompoundTag t){t.putInt("Color",color());t.putInt("Flags",entityData.get(FLAGS)&~ENGINE);t.putFloat("Damage",damage);for(int i=0;i<2;i++)if(entityData.get(seatKey(i)).isPresent())t.putUUID("Seat"+i,entityData.get(seatKey(i)).get());}
