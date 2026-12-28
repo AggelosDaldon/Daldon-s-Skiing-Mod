@@ -60,25 +60,31 @@ public final class FrostlineGameTests {
 
  @GameTest(template="compat_empty",timeoutTicks=40)
  public static void raisedTerrainStep(GameTestHelper h){
-  var level=h.getLevel();var truck=Skiing.FROSTLINE_ENTITY.get().create(level);BlockPos origin=h.absolutePos(BlockPos.ZERO).above(9);
+  var level=h.getLevel();var truck=Skiing.FROSTLINE_ENTITY.get().create(level);BlockPos origin=h.absolutePos(BlockPos.ZERO).above(24);
   truck.setPos(origin.getX()+.5,origin.getY(),origin.getZ()+.5);truck.setYRot(0);
   var fake=net.minecraftforge.common.util.FakePlayerFactory.get(level,new com.mojang.authlib.GameProfile(UUID.randomUUID(),"FrostlineTerrain"));
   fake.setPos(truck.getX()+2,truck.getY(),truck.getZ());truck.interactPart(fake,FrostlineEntity.SWITCH_FIRST+3);
   Map<BlockPos,BlockState> old=new HashMap<>();
   try{
-   for(int x=-3;x<=3;x++)for(int z=-2;z<=5;z++){BlockPos p=origin.offset(x,-1,z);old.put(p,level.getBlockState(p));level.setBlockAndUpdate(p,Blocks.STONE.defaultBlockState());}
+   // GameTest worlds can have generated terrain and neighboring test structures.
+   // Isolate a collision fixture in the air so only our floor and ledge exist.
+   for(int x=-4;x<=4;x++)for(int z=-4;z<=6;z++)for(int y=0;y<=6;y++){
+    BlockPos p=origin.offset(x,y,z);old.put(p,level.getBlockState(p));if(!level.getBlockState(p).isAir())level.setBlockAndUpdate(p,Blocks.AIR.defaultBlockState());
+   }
+   for(int x=-3;x<=3;x++)for(int z=-2;z<=5;z++){BlockPos p=origin.offset(x,-1,z);old.putIfAbsent(p,level.getBlockState(p));level.setBlockAndUpdate(p,Blocks.STONE.defaultBlockState());}
    for(int x=-3;x<=3;x++)for(int z=2;z<=5;z++){
-    BlockPos p=origin.offset(x,0,z);old.put(p,level.getBlockState(p));level.setBlockAndUpdate(p,Blocks.STONE.defaultBlockState());
-    BlockPos snow=p.above();old.put(snow,level.getBlockState(snow));level.setBlockAndUpdate(snow,Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS,6));
+    BlockPos p=origin.offset(x,0,z);old.putIfAbsent(p,level.getBlockState(p));level.setBlockAndUpdate(p,Blocks.STONE.defaultBlockState());
+    BlockPos snow=p.above();old.putIfAbsent(snow,level.getBlockState(snow));level.setBlockAndUpdate(snow,Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS,6));
    }
    h.assertTrue(truck.maxUpStep()>PickupRules.MAX_STEP_UP,"Snowplow can climb higher than passenger cars");
-   h.assertTrue(!truck.terrainBlocked(0,.35),"Lowered blade and nose allow a block topped with snow");
-   BlockPos wall=origin.offset(0,2,4);old.put(wall,level.getBlockState(wall));level.setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
-   h.assertTrue(truck.terrainBlocked(0,.35),"Tall solid obstacle is still blocked");level.setBlockAndUpdate(wall,old.get(wall));
+   h.assertTrue(level.getBlockState(origin.offset(0,1,3)).is(Blocks.SNOW)&&level.getBlockState(origin.offset(0,2,3)).isAir(),"Isolated test ledge has snow and no ceiling");
+   h.assertTrue(!truck.terrainBlocked(0,.35),"Lowered blade and nose allow a block topped with snow (position "+truck.position()+", origin "+origin+")");
+   BlockPos wall=origin.offset(0,2,4);old.putIfAbsent(wall,level.getBlockState(wall));level.setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
+   h.assertTrue(truck.terrainBlocked(0,.35),"Tall solid obstacle is still blocked");level.setBlockAndUpdate(wall,Blocks.AIR.defaultBlockState());
    truck.setOnGround(true);double z=truck.getZ();
    truck.move(MoverType.SELF,new Vec3(0,-.10,.35));
-   h.assertTrue(truck.getY()>=origin.getY()+1.60&&truck.getZ()>z+.20,"Vanilla collision solver actually climbs a block plus six snow layers, not just a raised limit");
-  }finally{truck.discard();for(var entry:old.entrySet())level.setBlockAndUpdate(entry.getKey(),entry.getValue());}
+   h.assertTrue(truck.getY()>=origin.getY()+1.60&&truck.getZ()>z+.20,"Vanilla collision solver actually climbs a block plus six snow layers, not just a raised limit (position "+truck.position()+", origin "+origin+")");
+  }finally{truck.discard();for(var entry:old.entrySet().stream().sorted(Comparator.comparingInt(e->e.getKey().getY())).toList())level.setBlockAndUpdate(entry.getKey(),entry.getValue());}
   h.succeed();
  }
 }

@@ -135,8 +135,12 @@ public final class FrostlineEntity extends Entity {
  /** Guard tall walls beyond the central collision box, never climbable terrain. */
  public boolean terrainBlocked(double dx,double dz){
   if(Math.hypot(dx,dz)<.008)return false;boolean forward=dx*-Math.sin(Math.toRadians(getYRot()))+dz*Math.cos(Math.toRadians(getYRot()))>0;
-  double z=forward?FrostlineGeometry.FRONT:-FrostlineGeometry.REAR;for(double x:new double[]{-1.15,0,1.15}){Vec3 pos=world(x,FrostlineGeometry.MAX_STEP_UP+.015,z).add(dx,0,dz);if(level().getBlockCollisions(this,new AABB(pos.x-.18,pos.y,pos.z-.18,pos.x+.18,pos.y+1.6,pos.z+.18)).iterator().hasNext())return true;}
-  if(forward&&flag(PLOW))for(int i=-5;i<=5;i++){Vec3 pos=world(i*(FrostlineGeometry.BLADE_HALF-.05)/5,FrostlineGeometry.MAX_STEP_UP+.015,FrostlineGeometry.BLADE_EDGE_Z).add(dx,0,dz);if(level().getBlockCollisions(this,new AABB(pos.x-.12,pos.y,pos.z-.12,pos.x+.12,pos.y+.95,pos.z+.12)).iterator().hasNext())return true;}
+  double z=forward?FrostlineGeometry.FRONT:-FrostlineGeometry.REAR;for(double x:new double[]{-1.15,0,1.15}){Vec3 pos=world(x,FrostlineGeometry.MAX_STEP_UP+.015,z).add(dx,0,dz);if(tallObstruction(new AABB(pos.x-.18,pos.y,pos.z-.18,pos.x+.18,pos.y+1.6,pos.z+.18)))return true;}
+  if(forward&&flag(PLOW))for(int i=-5;i<=5;i++){Vec3 pos=world(i*(FrostlineGeometry.BLADE_HALF-.05)/5,FrostlineGeometry.MAX_STEP_UP+.015,FrostlineGeometry.BLADE_EDGE_Z).add(dx,0,dz);if(tallObstruction(new AABB(pos.x-.12,pos.y,pos.z-.12,pos.x+.12,pos.y+.95,pos.z+.12)))return true;}
+  return false;
+ }
+ private boolean tallObstruction(AABB probe){
+  for(var shape:level().getBlockCollisions(this,probe))for(AABB box:shape.toAabbs())if(box.intersects(probe)&&box.maxY>getY()+FrostlineGeometry.MAX_STEP_UP+.014)return true;
   return false;
  }
  public Set<BlockPos> lightPositions(){Set<BlockPos> p=new HashSet<>();if(flag(HEAD))for(double z:new double[]{2.85,5.5,8.5})p.add(BlockPos.containing(world(0,.8,z)));if(flag(ROOF))for(double z:new double[]{3,7,10})p.add(BlockPos.containing(world(0,2.9,z)));return p;}
