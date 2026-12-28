@@ -26,7 +26,7 @@ public final class Skiing {
  public static final DeferredRegister<SoundEvent> SOUNDS=DeferredRegister.create(ForgeRegistries.SOUND_EVENTS,ID);
  public static final DeferredRegister<CreativeModeTab> TABS=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,ID);
  public static final RegistryObject<EntityType<SnowmobileEntity>> SNOWMOBILE_ENTITY=VEHICLES.register("snowmobile",()->EntityType.Builder.<SnowmobileEntity>of(SnowmobileEntity::new,MobCategory.MISC).sized(1.75F,1.65F).clientTrackingRange(10).updateInterval(1).build(ID+":snowmobile"));
- public static final RegistryObject<EntityType<FrostlineEntity>> FROSTLINE_ENTITY=VEHICLES.register("frostline_6x6",()->EntityType.Builder.<FrostlineEntity>of(FrostlineEntity::new,MobCategory.MISC).sized(2.90F,3.55F).clientTrackingRange(16).updateInterval(1).build(ID+":frostline_6x6"));
+ public static final RegistryObject<EntityType<FrostlineEntity>> FROSTLINE_ENTITY=VEHICLES.register("frostline_6x6",()->EntityType.Builder.<FrostlineEntity>of(FrostlineEntity::new,MobCategory.MISC).sized(2.70F,3.48F).clientTrackingRange(16).updateInterval(1).build(ID+":frostline_6x6"));
  public static final RegistryObject<Item> FROSTLINE=ITEMS.register("frostline_6x6",()->new FrostlineItem(-1));
  public static final Map<DyeColor,RegistryObject<Item>> FROSTLINE_COLORS=new EnumMap<>(DyeColor.class);
  public static final RegistryObject<SoundEvent> FROSTLINE_REVERSE_BEEP=SOUNDS.register("frostline_reverse_beep",()->SoundEvent.createVariableRangeEvent(new ResourceLocation(ID,"frostline_reverse_beep")));

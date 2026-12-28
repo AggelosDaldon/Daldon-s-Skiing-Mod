@@ -1,21 +1,23 @@
 {
-  "name": "NORDCREST Frostline 6x6",
+  "name": "NORDCREST Frostline 6x6 Compact",
   "model_units_per_block": 16,
   "forward": "-Z",
   "up": "+Y",
-  "blade_width_blocks": 5.044,
-  "body_width_blocks": 2.8,
-  "overall_length_blocks": 7.25,
+  "blade_width_blocks": 5.02,
+  "body_width_blocks": 2.464,
+  "overall_length_blocks": 6.38,
+  "scale_from_original": 0.88,
+  "paint_color": "orange",
   "seat_anchors": {
     "driver": [
-      -8.6,
-      28.8,
-      -21.1
+      -7.568,
+      25.344,
+      -21.384
     ],
     "passenger": [
-      8.6,
-      28.8,
-      -21.1
+      7.568,
+      25.344,
+      -21.384
     ]
   },
   "groups": {
@@ -45,14 +47,14 @@
       0.0
     ],
     "wiper_-1": [
-      -9.0,
-      38.55,
-      -40.45
+      -7.92,
+      33.924,
+      -35.596
     ],
     "wiper_1": [
-      9.0,
-      38.55,
-      -40.45
+      7.92,
+      33.924,
+      -35.596
     ],
     "headlamp_housings": [
       0.0,
@@ -70,104 +72,109 @@
       0.0
     ],
     "door_left": [
-      -19.22,
-      25.0,
-      -37.36
+      -16.9136,
+      22.0,
+      -32.8768
     ],
     "door_right": [
-      19.22,
-      25.0,
-      -37.36
+      16.9136,
+      22.0,
+      -32.8768
     ],
     "driver_seat": [
-      -8.6,
-      27.8,
-      -21.0
+      -7.568,
+      24.464,
+      -21.296
     ],
     "passenger_seat": [
-      8.6,
-      27.8,
-      -21.0
+      7.568,
+      24.464,
+      -21.296
     ],
     "steering_wheel": [
-      -8.6,
-      38.6,
-      -32.3
+      -7.568,
+      33.968,
+      -28.424
     ],
     "multimedia_screen_surface": [
       0.0,
-      37.7,
-      -34.35
+      33.176,
+      -30.228
     ],
     "dash_switch_1": [
-      -2.0,
-      31.9,
-      -28.0
+      -2.376,
+      28.4504,
+      -25.52
     ],
     "dash_switch_2": [
-      -0.65,
-      31.9,
-      -28.0
+      -0.792,
+      28.4504,
+      -25.52
     ],
     "dash_switch_3": [
-      0.65,
-      31.9,
-      -28.0
+      0.792,
+      28.4504,
+      -25.52
     ],
     "dash_switch_4": [
-      2.0,
-      31.9,
-      -28.0
+      2.376,
+      28.4504,
+      -25.52
+    ],
+    "ignition_key": [
+      -4.972,
+      30.9584,
+      -30.096
     ],
     "gear_lever": [
       0.0,
-      31.8,
-      -22.5
+      27.984,
+      -19.8
     ],
     "roof_lights": [
       0.0,
-      0.0,
+      2.64,
       0.0
     ],
     "roof_light_mount": [
       0.0,
-      0.0,
+      2.64,
       0.0
     ],
     "beacon_mount_-1": [
-      -15.25,
-      55.0,
-      -12.1
+      -13.42,
+      51.04,
+      -10.648
     ],
     "beacon_rotor_-1": [
-      -15.25,
-      57.35,
-      -12.1
+      -13.42,
+      53.108,
+      -10.648
     ],
     "beacon_lens_-1": [
-      -15.25,
-      57.35,
-      -12.1
+      -13.42,
+      53.108,
+      -10.648
     ],
     "beacon_mount_1": [
-      15.25,
-      55.0,
-      -12.1
+      13.42,
+      51.04,
+      -10.648
     ],
     "beacon_rotor_1": [
-      15.25,
-      57.35,
-      -12.1
+      13.42,
+      53.108,
+      -10.648
     ],
     "beacon_lens_1": [
-      15.25,
-      57.35,
-      -12.1
+      13.42,
+      53.108,
+      -10.648
     ],
     "radio_antenna": [
       0.0,
-      55.3,
-      -10.6
+      51.304,
+      -9.328
     ],
     "exhaust": [
       0.0,
@@ -176,13 +183,13 @@
     ],
     "axle_1": [
       0.0,
-      11.25,
-      -25.0
+      9.9,
+      -22.0
     ],
     "wheel_1_L": [
-      -20.1,
-      11.15,
-      -25.0
+      -17.688,
+      9.812,
+      -22.0
     ],
     "fender_1_L": [
       0.0,
@@ -190,9 +197,9 @@
       0.0
     ],
     "wheel_1_R": [
-      20.1,
-      11.15,
-      -25.0
+      17.688,
+      9.812,
+      -22.0
     ],
     "fender_1_R": [
       0.0,
@@ -201,13 +208,13 @@
     ],
     "axle_2": [
       0.0,
-      11.25,
-      14.3
+      9.9,
+      12.584
     ],
     "wheel_2_L": [
-      -20.1,
-      11.15,
-      14.3
+      -17.688,
+      9.812,
+      12.584
     ],
     "fender_2_L": [
       0.0,
@@ -215,9 +222,9 @@
       0.0
     ],
     "wheel_2_R": [
-      20.1,
-      11.15,
-      14.3
+      17.688,
+      9.812,
+      12.584
     ],
     "fender_2_R": [
       0.0,
@@ -226,13 +233,13 @@
     ],
     "axle_3": [
       0.0,
-      11.25,
-      36.9
+      9.9,
+      32.472
     ],
     "wheel_3_L": [
-      -20.1,
-      11.15,
-      36.9
+      -17.688,
+      9.812,
+      32.472
     ],
     "fender_3_L": [
       0.0,
@@ -240,9 +247,9 @@
       0.0
     ],
     "wheel_3_R": [
-      20.1,
-      11.15,
-      36.9
+      17.688,
+      9.812,
+      32.472
     ],
     "fender_3_R": [
       0.0,
@@ -274,6 +281,11 @@
       0.0,
       0.0
     ],
+    "hopper_lid": [
+      -17.996,
+      39.072,
+      16.896
+    ],
     "spreader_housing": [
       0.0,
       0.0,
@@ -281,8 +293,8 @@
     ],
     "salt_spinner": [
       0.0,
-      12.0,
-      46.65
+      10.56,
+      41.052
     ],
     "taillights": [
       0.0,
@@ -306,13 +318,13 @@
     ],
     "plow_lift": [
       0.0,
-      13.5,
-      -45.0
+      11.88,
+      -39.6
     ],
     "plow_yaw": [
       0.0,
-      9.0,
-      -55.0
+      7.92,
+      -48.4
     ]
   },
   "parents": {
@@ -336,6 +348,7 @@
     "dash_switch_2": null,
     "dash_switch_3": null,
     "dash_switch_4": null,
+    "ignition_key": null,
     "gear_lever": null,
     "roof_lights": null,
     "roof_light_mount": null,
@@ -367,6 +380,7 @@
     "hopper_fill_stage_2": null,
     "hopper_fill_stage_3": null,
     "hopper_grille": null,
+    "hopper_lid": null,
     "spreader_housing": null,
     "salt_spinner": null,
     "taillights": null,
@@ -409,7 +423,7 @@
       "wheel_1_R"
     ],
     "steer_axis": "Y",
-    "radius": 10.9
+    "radius": 9.592
   },
   "hopper_stages": {
     "0": [],
@@ -436,24 +450,24 @@
     "face": "south",
     "quad_xyz": [
       [
-        -2.5,
-        36.40383,
-        -33.951121
+        -2.2,
+        32.03537,
+        -29.876986
       ],
       [
-        2.5,
-        36.40383,
-        -33.951121
+        2.2,
+        32.03537,
+        -29.876986
       ],
       [
-        2.5,
-        38.722052,
-        -34.572287
+        2.2,
+        34.075406,
+        -30.423612
       ],
       [
-        -2.5,
-        38.722052,
-        -34.572287
+        -2.2,
+        34.075406,
+        -30.423612
       ]
     ],
     "normal": [
@@ -462,13 +476,13 @@
       0.965926
     ],
     "uv_rect_pixels": [
-      210,
+      823,
       754,
       15,
       7
     ],
-    "width": 5,
-    "height": 2.4,
+    "width": 4.4,
+    "height": 2.112,
     "render_offset_outward": 0.015
   },
   "lights": {
@@ -486,12 +500,46 @@
     "tail": "taillights",
     "reverse": "reverse_lights"
   },
+  "ignition": {
+    "group": "ignition_key",
+    "axis": "Z",
+    "rotation_degrees": [
+      0,
+      65
+    ]
+  },
+  "hopper_lid": {
+    "group": "hopper_lid",
+    "axis": "Z",
+    "rotation_degrees": [
+      0,
+      80
+    ],
+    "closed": 0
+  },
   "switches": {
     "dash_switch_1": "headlights",
     "dash_switch_2": "beacon",
     "dash_switch_3": "roof_lights",
     "dash_switch_4": "plow"
   },
-  "body_width_including_mirrors_blocks": 3.25,
-  "overall_height_blocks": 3.76
+  "driver_side": "left",
+  "left_axis": "-X",
+  "right_axis": "+X",
+  "seat_order": [
+    "driver_seat",
+    "passenger_seat"
+  ],
+  "steering_group": "steering_wheel",
+  "body_width_including_mirrors_blocks": 2.86,
+  "overall_height_blocks": 3.48,
+  "switch_animation": {
+    "axis": "X",
+    "rotation_degrees": [
+      0,
+      10
+    ],
+    "alternative_downward_press_model_units": 0.18
+  },
+  "roof_headroom_model_units": 23.408
 }

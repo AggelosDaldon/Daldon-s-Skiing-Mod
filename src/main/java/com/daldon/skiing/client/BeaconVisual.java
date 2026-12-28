@@ -8,15 +8,20 @@ import net.minecraft.world.entity.Entity;
 /** Single shared amber beacon optic, rotor and directional flash. */
 public final class BeaconVisual {
  private BeaconVisual(){}
+ /** Shared pulse and strobe used by all amber beacons, including the two
+  * compact Frostline heads that keep their supplied individual meshes. */
+ public static float flash(float angle,float view,float ticks){
+  float pulse=(float)Math.pow(.5+.5*Math.cos(angle-view),5);
+  float strobe=(float)Math.pow(.5+.5*Math.sin(ticks*.76),4);
+  return Math.max(pulse,.72f*strobe);
+ }
  public static void draw(PoseStack pose,MultiBufferSource buffers,int light,Entity entity,boolean on,float part,boolean preview,float yaw){
   pose.pushPose();var pos=BeaconMount.position(entity);pose.translate(pos.x,pos.y,pos.z);
   var tex=ExpeditionMesh.texture("beacon_legacy_atlas");var glowTex=ExpeditionMesh.texture("beacon_legacy_glow");
   float angle=entity instanceof VintageEntity j?j.beaconAngle(part):entity instanceof PickupEntity p?p.beaconAngle(part):(entity.tickCount+part)*.38f;
   var camera=net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(entity.position());
   float view=preview?(float)Math.toRadians(yaw):(float)(Math.atan2(-camera.x,camera.z)-Math.toRadians(entity.getYRot()));
-  float pulse=(float)Math.pow(.5+.5*Math.cos(angle-view),5);
-  float strobe=(float)Math.pow(.5+.5*Math.sin((entity.tickCount+part)*.76),4);
-  float flash=Math.max(pulse,.72f*strobe);
+  float flash=flash(angle,view,entity.tickCount+part);
   for(var group:ExpeditionMesh.groups("beacon_legacy")){
    String n=group.name();pose.pushPose();pose.translate(group.x(),group.y(),group.z());
    if(n.equals("beacon_rotor")&&on)pose.mulPose(Axis.YP.rotation(angle));

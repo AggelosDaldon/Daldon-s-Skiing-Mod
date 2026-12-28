@@ -24,7 +24,7 @@ public abstract class SnowmobileRiderMixin {
         }
         if(entity.getVehicle() instanceof com.daldon.skiing.FrostlineEntity truck){
             HumanoidModel<?> m=(HumanoidModel<?>)(Object)this;m.body.xRot=0;m.body.yRot=0;m.body.zRot=0;m.rightLeg.xRot=-1.38f;m.leftLeg.xRot=-1.38f;m.rightLeg.yRot=.07f;m.leftLeg.yRot=-.07f;m.rightLeg.zRot=.06f;m.leftLeg.zRot=-.06f;
-            if(truck.driver()==entity){float angle=truck.steer()*.55f;gadgets$vintageAim(m.rightArm,-1,angle);gadgets$vintageAim(m.leftArm,1,angle);}else{m.rightArm.xRot=-.3f;m.leftArm.xRot=-.3f;m.rightArm.zRot=.09f;m.leftArm.zRot=-.09f;m.rightArm.yRot=0;m.leftArm.yRot=0;}return;
+            if(truck.driver()==entity){float angle=truck.steer()*.55f;gadgets$frostlineAim(m.rightArm,-1,angle);gadgets$frostlineAim(m.leftArm,1,angle);}else{m.rightArm.xRot=-.3f;m.leftArm.xRot=-.3f;m.rightArm.zRot=.09f;m.leftArm.zRot=-.09f;m.rightArm.yRot=0;m.leftArm.yRot=0;}return;
         }
         if(entity.getVehicle() instanceof com.daldon.skiing.VintageEntity truck){
             HumanoidModel<?> m=(HumanoidModel<?>)(Object)this;
@@ -53,6 +53,13 @@ public abstract class SnowmobileRiderMixin {
         model.rightLeg.xRot=-.38F;model.leftLeg.xRot=-.38F;
         model.rightLeg.yRot=0;model.leftLeg.yRot=0;
         model.rightLeg.zRot=.78F;model.leftLeg.zRot=-.78F;
+    }
+    @Unique private static void gadgets$frostlineAim(net.minecraft.client.model.geom.ModelPart arm,int side,float angle){
+        double scale=16/.9375;
+        double gripX=side*(2.73/16)*Math.cos(angle),gripY=33.968/16+side*(2.73/16)*Math.sin(angle),gripZ=28.424/16;
+        double x=gripX*scale-arm.x,y=(com.daldon.skiing.FrostlineGeometry.SEAT_Y+1.50-gripY)*scale-arm.y;
+        double z=-(gripZ-com.daldon.skiing.FrostlineGeometry.SEAT_Z)*scale-arm.z;
+        arm.xRot=(float)Math.atan2(z,Math.hypot(x,y));arm.yRot=0;arm.zRot=(float)-Math.atan2(x,y);
     }
     @Unique private static void gadgets$vintageAim(net.minecraft.client.model.geom.ModelPart arm,int side,float angle){
         double scale=16/.9375;

@@ -20,5 +20,5 @@ public final class FrostlineItem extends Item {
   if(!c.getPlayer().getAbilities().instabuild)c.getItemInHand().shrink(1);
   l.gameEvent(c.getPlayer(),GameEvent.ENTITY_PLACE,e.position());return InteractionResult.CONSUME;
  }
- @Override public void appendHoverText(ItemStack s,Level l,List<Component> lines,TooltipFlag f){lines.add(Component.literal("Heavy 6x6 snowplow. Open a door and click a seat. Gear lever: ignition. Dashboard switches: headlights, beacons, roof lights, plow.").withStyle(net.minecraft.ChatFormatting.GRAY));}
+ @Override public void appendHoverText(ItemStack s,Level l,List<Component> lines,TooltipFlag f){lines.add(Component.literal("Compact 6x6 snowplow. Open a door and click a seat. Turn the ignition key; W/S select forward/reverse. Dashboard: headlights, beacons, roof lights, blade lift. Wheel hub: horn. Right-click the hopper lid to open it.").withStyle(net.minecraft.ChatFormatting.GRAY));}
 }
